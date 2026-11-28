@@ -1,3 +1,10 @@
+## [2.16.31] — 2026-11-28
+
+### Corregido
+
+- El widget escucha el nombre **vigente** `convoca_gateway_payment_completed` y deja el retirado
+  `convoca_payment_completed`. La corrección anterior había elegido el nombre equivocado.
+
 ## [2.16.30] — 2026-11-28
 
 ### Corregido
