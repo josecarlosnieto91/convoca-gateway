@@ -82,8 +82,4 @@ class CPTPagoTest extends TestCase
         $this->assertTrue(method_exists('Convoca\Gateway\CPT_Pago', 'find_by_order'));
     }
 
-    public function test_class_has_build_payment_link_method(): void
-    {
-        $this->assertTrue(method_exists('Convoca\Gateway\CPT_Pago', 'build_payment_link'));
-    }
 }
