@@ -22,7 +22,7 @@ namespace Convoca\Gateway\Tests {
 		public function test_ciento_cincuenta_enlaces_generan_ciento_cincuenta_avisos(): void {
 			$expira = time() + 3600;
 			for ( $i = 1; $i <= 150; $i++ ) {
-				$GLOBALS['__gw_hijos'][] = (object) array( 'ID' => $i, 'post_type' => 'pago' );
+				$GLOBALS['__gw_hijos'][] = $i;
 				update_post_meta( $i, '_convoca_recipient_email', 'socio' . $i . '@example.test' );
 				update_post_meta( $i, '_convoca_expires_at', $expira );
 				update_post_meta( $i, '_convoca_status', 'pending' );
@@ -37,7 +37,7 @@ namespace Convoca\Gateway\Tests {
 		public function test_la_segunda_pasada_no_duplica_avisos(): void {
 			$expira = time() + 3600;
 			for ( $i = 1; $i <= 120; $i++ ) {
-				$GLOBALS['__gw_hijos'][] = (object) array( 'ID' => $i, 'post_type' => 'pago' );
+				$GLOBALS['__gw_hijos'][] = $i;
 				update_post_meta( $i, '_convoca_recipient_email', 'socio' . $i . '@example.test' );
 				update_post_meta( $i, '_convoca_expires_at', $expira );
 			}
@@ -49,7 +49,7 @@ namespace Convoca\Gateway\Tests {
 			$GLOBALS['__gw_hijos'] = array_values(
 				array_filter(
 					$GLOBALS['__gw_hijos'],
-					static fn( $pago ) => '' === (string) get_post_meta( $pago->ID, '_convoca_expiry_notice_sent', true )
+					static fn( $pago ) => '' === (string) get_post_meta( $pago, '_convoca_expiry_notice_sent', true )
 				)
 			);
 			$GLOBALS['__gw_emails'] = array();
