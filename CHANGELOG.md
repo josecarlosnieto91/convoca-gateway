@@ -1,3 +1,11 @@
+## [2.16.28] — 2026-11-27
+
+### Corregido
+
+- **Notificación y retorno comparten cerradura (#20).** El retorno síncrono abre transacción y bloquea
+  la misma fila (`FOR UPDATE`) que la notificación; si ambas coinciden, solo una confirma y dispara
+  el hook. Una prueba recorre las dos entradas sobre el mismo cobro.
+
 ## [2.16.27] — 2026-11-27
 
 ### Corregido

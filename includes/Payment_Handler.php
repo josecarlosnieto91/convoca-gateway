@@ -1436,14 +1436,22 @@ class Payment_Handler {
 		$order_id      = $data['Ds_Order'] ?? '';
 		$response_code = $data['Ds_Response'] ?? '9999';
 		$auth_code     = $data['Ds_AuthorisationCode'] ?? '';
-		$pago_id       = CPT_Pago::find_by_order( $order_id );
+
+		// La notificación y el retorno son dos entradas al mismo cobro. Comparten la fila
+		// bloqueada (`FOR UPDATE`) dentro de una transacción: la segunda espera a la primera
+		// y, al ver `paid`, no vuelve a disparar hooks ni recibo (#20).
+		global $wpdb;
+		$wpdb->query( 'START TRANSACTION' );
+		$pago_id = CPT_Pago::find_by_order_locked( $order_id );
 
 		if ( ! $pago_id ) {
+			$wpdb->query( 'ROLLBACK' );
 			return new \WP_Error( 'order_not_found', 'Order not found in payment return' );
 		}
 
 		// Idempotente: si ya está pagado no re-procesar (evita duplicar hooks).
 		if ( get_post_meta( $pago_id, '_convoca_status', true ) === 'paid' ) {
+			$wpdb->query( 'COMMIT' );
 			return true;
 		}
 
@@ -1452,10 +1460,12 @@ class Payment_Handler {
 		$notif_cents    = isset( $data['Ds_Amount'] ) ? (int) $data['Ds_Amount'] : -1;
 		if ( $notif_cents !== $expected_cents ) {
 			\Convoca\Core\Logger::error( "Importe del retorno ($notif_cents) no coincide con el pago esperado ($expected_cents) para Order $order_id.", 'Gateway/Return', $pago_id );
+			$wpdb->query( 'ROLLBACK' );
 			return new \WP_Error( 'amount_mismatch', 'Amount mismatch in payment return' );
 		}
 		if ( ! in_array( (string) ( $data['Ds_MerchantCode'] ?? '' ), array( Redsys_Client::merchant_code() ), true ) ) {
 			\Convoca\Core\Logger::error( "Merchant code del retorno no coincide para Order $order_id.", 'Gateway/Return', $pago_id );
+			$wpdb->query( 'ROLLBACK' );
 			return new \WP_Error( 'merchant_mismatch', 'Merchant code mismatch in payment return' );
 		}
 
@@ -1486,6 +1496,8 @@ class Payment_Handler {
 		} else {
 			\Convoca\Core\Utils::do_action( 'convoca_gateway_payment_failed', 'convoca_payment_failed', $pago_id, $response_code );
 		}
+
+		$wpdb->query( 'COMMIT' );
 
 		return true;
 	}

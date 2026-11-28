@@ -70,6 +70,7 @@ class PagoNotificacionYRetornoTest extends TestCase
     private function pago(int $id, array $meta = []): void
     {
         $GLOBALS['__gw_posts'][$id] = 'pago';
+        $GLOBALS['__gw_get_var'] = $id;
         foreach ($meta as $clave => $valor) {
             $GLOBALS['__gw_meta'][$id]['_convoca_' . $clave] = $valor;
         }
@@ -328,6 +329,33 @@ class PagoNotificacionYRetornoTest extends TestCase
 
         $this->assertTrue($resultado);
         $this->assertSame([], \Convoca\Core\Utils::$lanzados, 'la confirmación se aplica una sola vez');
+    }
+
+    public function test_notificacion_y_retorno_del_mismo_cobro_completan_una_sola_vez(): void
+    {
+        $this->pago(95, ['order_id' => 'PED-77', 'status' => 'pending', 'amount_cents' => 3000, 'origin' => 'enroll', 'origin_id' => 9]);
+        $payload = $this->notificacion($this->parametros(3000));
+
+        $handler = new Payment_Handler();
+        $handler->process_notification($payload);
+        $handler->process_return($payload);
+
+        $completados = array_values(array_filter(
+            \Convoca\Core\Utils::$lanzados,
+            static fn(array $accion): bool => 'convoca_gateway_payment_completed' === $accion[0]
+        ));
+
+        $this->assertCount(1, $completados, 'dos entradas al mismo cobro no duplican la activación');
+        $this->assertSame('paid', $GLOBALS['__gw_meta'][95]['_convoca_status']);
+    }
+
+    public function test_el_retorno_bloquea_la_fila_igual_que_la_notificacion(): void
+    {
+        $fuente = (string) file_get_contents(dirname(__DIR__, 2) . '/includes/Payment_Handler.php');
+        $this->assertStringContainsString('FOR UPDATE', (string) file_get_contents(dirname(__DIR__, 2) . '/includes/CPT_Pago.php'));
+        $this->assertStringContainsString('START TRANSACTION', $fuente);
+        $this->assertStringContainsString('find_by_order_locked', $fuente);
+        $this->assertSame(2, substr_count($fuente, 'find_by_order_locked'), 'notificación y retorno usan la misma cerradura');
     }
 
     public function test_un_retorno_con_importe_distinto_no_confirma(): void
