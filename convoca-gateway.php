@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Gateway — Payment Gateway
  * Plugin URI:        https://getconvoca.app
  * Description:       Redsys payment gateway (card + Bizum).
- * Version: 2.16.18
+ * Version: 2.16.19
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -145,6 +145,20 @@ add_action(
 
 		// Upgrade Manager (checks for DB version upgrades on admin_init).
 		new Gateway_Upgrade_Manager();
+	}
+);
+
+/**
+ * Aviso al desinstalar: enumera qué se conserva y qué se borra (#29).
+ */
+add_action(
+	'admin_notices',
+	function () {
+		$pantalla = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $pantalla || 'plugins' !== $pantalla->id || ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+		echo '<div class="notice notice-info"><p><strong>Convoca Gateway:</strong> al desinstalar se borran sus ajustes, la sal de firma y los avisos temporales; <strong>los pagos y recibos se conservan</strong>. La confirmación de WordPress permite cancelar. Para borrar también el histórico, define <code>CONVOCA_GATEWAY_DELETE_PAYMENTS_ON_UNINSTALL</code> en <code>wp-config.php</code>.</p></div>';
 	}
 );
 

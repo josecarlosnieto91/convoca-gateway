@@ -1,3 +1,11 @@
+## [2.16.19] — 2026-11-27
+
+### Corregido
+
+- **Desinstalar conserva el historial económico (#29).** Los pagos y recibos se mantienen por
+  defecto; solo se borran con `CONVOCA_GATEWAY_DELETE_PAYMENTS_ON_UNINSTALL` o la opción expresa.
+  Aviso en Plugins con lo que se conserva y lo que se borra.
+
 ## [2.16.18] — 2026-11-27
 
 ### Corregido
