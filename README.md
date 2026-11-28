@@ -5,7 +5,7 @@ Pasarela de pago Redsys (tarjeta + Bizum) para la Asociación Convoca.
 ## Requirements
 
 - WordPress 6.4+
-- PHP 8.1+
+- PHP 8.2+
 - convoca-core plugin active
 - Cuenta Redsys activa (TPV virtual)
 
@@ -35,11 +35,11 @@ La documentación completa (manual de usuario, API REST, hooks, instalación) vi
 
 ## Dependencies
 
-convoca-core, WordPress 6.4+, PHP 8.1+, Cuenta Redsys activa
+convoca-core, WordPress 6.4+, PHP 8.2+, Cuenta Redsys activa
 
 ## Version
 
-2.13.0
+2.16.14
 
 ## Changelog
 

@@ -27,6 +27,8 @@ jobs:
         with:
           dependency-versions: highest
           composer-options: '--ignore-platform-req=ext-iconv'
+      - name: README coherente con la cabecera
+        run: bash bin/comprobar-readme.sh
       - run: vendor/bin/phpcs --standard=.phpcs.xml.dist
 
   phpstan:
