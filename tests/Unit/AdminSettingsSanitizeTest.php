@@ -191,7 +191,7 @@ class AdminSettingsSanitizeTest extends TestCase
         $salida = $this->ajustes()->sanitize([]);
 
         $this->assertSame('0', $salida['email_confirmation']);
-        $this->assertSame('0', $salida['recurring_enabled']);
+        $this->assertArrayNotHasKey('recurring_enabled', $salida, 'La recurrencia retirada no se guarda (#26).');
     }
 
     public function test_las_casillas_marcadas_son_uno(): void
@@ -199,7 +199,7 @@ class AdminSettingsSanitizeTest extends TestCase
         $salida = $this->ajustes()->sanitize(['email_confirmation' => '1', 'recurring_enabled' => '1']);
 
         $this->assertSame('1', $salida['email_confirmation']);
-        $this->assertSame('1', $salida['recurring_enabled']);
+        $this->assertArrayNotHasKey('recurring_enabled', $salida, 'Aunque llegue en el POST, no se guarda.');
     }
 
     // ── el aviso de la clave que no se pudo descifrar ────────────────────────────────────

@@ -1,3 +1,11 @@
+## [2.16.22] — 2026-11-27
+
+### Corregido
+
+- **Retirados los ajustes de recurrencia sin consumidor (#26).** No había ningún código que
+  aplicara periodicidad, máximo de cobros ni gracia; se quitan de la pantalla y del guardado, y se
+  limpian las claves antiguas al entrar en Configuración.
+
 ## [2.16.21] — 2026-11-27
 
 ### Corregido
