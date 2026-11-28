@@ -39,7 +39,7 @@ convoca-core, WordPress 6.4+, PHP 8.2+, Cuenta Redsys activa
 
 ## Version
 
-2.16.29
+2.16.30
 
 ## Changelog
 

@@ -1,3 +1,10 @@
+## [2.16.30] — 2026-11-28
+
+### Corregido
+
+- El widget del panel deja de escuchar el hook deprecado `convoca_gateway_payment_completed`;
+  invalida la caché con `convoca_payment_completed`. La batería de salud ya no marca el fallo.
+
 ## [2.16.29] — 2026-11-27
 
 ### Corregido
