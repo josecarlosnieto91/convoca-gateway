@@ -1,3 +1,10 @@
+## [2.16.23] — 2026-11-27
+
+### Corregido
+
+- **Curso y reembolso parcial tienen etiqueta y filtro (#25).** `courses` y `partially_refunded`
+  aparecen traducidos en panel y CSV, y en los desplegables de estado y origen.
+
 ## [2.16.22] — 2026-11-27
 
 ### Corregido

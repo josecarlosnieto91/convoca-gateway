@@ -190,6 +190,7 @@ class Admin_Payments extends \WP_List_Table {
 			'members'  => 'Socio/a',
 			'donativo' => 'Donaciones',
 			'enlace'   => 'Cobros con enlace',
+			'courses'  => 'Cursos',
 		);
 		echo '<select name="origin_filter">';
 		printf( '<option value="">— %s —</option>', esc_html__( 'Todos los orígenes', 'convoca-gateway' ) );

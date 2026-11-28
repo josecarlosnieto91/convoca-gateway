@@ -102,7 +102,7 @@ class CSV_Exporter {
 				number_format( $meta['amount_cents'] / 100, 2, ',', '.' ),
 				ucfirst( $meta['method'] ),
 				CPT_Pago::status()[ $meta['status'] ] ?? $meta['status'],
-				self::format_origin( $meta['origin'] ),
+				CPT_Pago::origin_label( $meta['origin'] ),
 				self::get_user_email( (string) $meta['origin'], (int) $meta['origin_id'] ),
 				$meta['created_at'],
 				$meta['paid_at'] ?: '—',
@@ -132,10 +132,6 @@ class CSV_Exporter {
 	 * Format origin label.
 	 */
 	public static function format_origin( string $origin ): string {
-		return match ( $origin ) {
-			'enroll' => __( 'Inscripción', 'convoca-gateway' ),
-			'members' => __( 'Socio/a', 'convoca-gateway' ),
-			default => $origin,
-		};
+		return CPT_Pago::origin_label( $origin );
 	}
 }
