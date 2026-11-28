@@ -64,24 +64,23 @@ class Receipt_Generator {
 
 		$key = 'convoca_gateway_receipt_seq_' . $series . '_' . $year;
 
-		// Reserva atómica en la propia fila de opciones: dos peticiones simultáneas hacen cola
-		// en el UNIQUE de option_name y cada una se queda con un número distinto (#19).
-		$wpdb->query(
-			$wpdb->prepare(
-				"INSERT INTO {$wpdb->options} (option_name, option_value, autoload)
-                 VALUES (%s, LAST_INSERT_ID(1), 'no')
-                 ON DUPLICATE KEY UPDATE option_value = LAST_INSERT_ID(option_value + 1)",
-				$key
-			)
-		);
-
-		$seq = (int) $wpdb->get_var( 'SELECT LAST_INSERT_ID()' );
-		if ( function_exists( 'wp_cache_delete' ) ) {
-			wp_cache_delete( $key, 'options' );
+		// Cerrojo de MySQL: dos peticiones simultáneas se serializan y cada una reserva un
+		// número distinto y consecutivo (#19). No se usa leer-modificar-escribir sin guarda.
+		$lock = 'convoca_receipt_seq_' . $series . '_' . $year;
+		$got  = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) );
+		if ( '1' !== $got ) {
+			throw new \RuntimeException( 'No se pudo reservar el número de recibo.' );
 		}
 
-		if ( $seq < 1 ) {
-			throw new \RuntimeException( 'No se pudo reservar el número de recibo.' );
+		try {
+			if ( function_exists( 'wp_cache_delete' ) ) {
+				wp_cache_delete( $key, 'options' );
+			}
+			$seq = (int) get_option( $key, 0 );
+			++$seq;
+			update_option( $key, $seq, false );
+		} finally {
+			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
 		}
 
 		return $seq;
