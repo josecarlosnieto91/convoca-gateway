@@ -1,3 +1,10 @@
+## [2.16.24] — 2026-11-27
+
+### Corregido
+
+- **El export de tesorería ya no se corta y concilia (#24).** Recorre todos los lotes, admite rango
+  desde/hasta, añade importe devuelto, recibo y NIF, y usa el email del pagador en cualquier origen.
+
 ## [2.16.23] — 2026-11-27
 
 ### Corregido

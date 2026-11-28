@@ -115,6 +115,9 @@ namespace {
 		public $found_posts = 0;
 		public function __construct( $args = array() ) {
 			self::$ultimo = $args;
+			if ( isset( $GLOBALS['__gw_query_pages'] ) ) {
+				$this->posts = (array) ( $GLOBALS['__gw_query_pages'][ (int) ( $args['paged'] ?? 1 ) ] ?? array() );
+			}
 		}
 	}
 

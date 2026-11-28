@@ -199,6 +199,13 @@ class Admin_Payments extends \WP_List_Table {
 		}
 		echo '</select>';
 
+		$desde = (string) ( $get_data['from_date'] ?? '' );
+		$hasta = (string) ( $get_data['to_date'] ?? '' );
+		echo '<label class="screen-reader-text" for="convoca_from_date">' . esc_html__( 'Desde', 'convoca-gateway' ) . '</label>';
+		echo '<input type="date" id="convoca_from_date" name="from_date" value="' . esc_attr( $desde ) . '" title="' . esc_attr__( 'Desde', 'convoca-gateway' ) . '">';
+		echo '<label class="screen-reader-text" for="convoca_to_date">' . esc_html__( 'Hasta', 'convoca-gateway' ) . '</label>';
+		echo '<input type="date" id="convoca_to_date" name="to_date" value="' . esc_attr( $hasta ) . '" title="' . esc_attr__( 'Hasta', 'convoca-gateway' ) . '">';
+
 		submit_button( __( 'Filtrar', 'convoca-gateway' ), '', 'filter_action', false );
 
 		// Export CSV button.
@@ -267,6 +274,11 @@ class Admin_Payments extends \WP_List_Table {
 					'value' => sanitize_text_field( $get_data[ $key . '_filter' ] ),
 				);
 			}
+		}
+
+		$rango = Payment_Date_Filter::meta( $get_data );
+		if ( $rango ) {
+			$args['meta_query'][] = $rango;
 		}
 
 		$query       = new \WP_Query( $args );
@@ -593,6 +605,11 @@ class Admin_Payments extends \WP_List_Table {
 					'value' => sanitize_text_field( $get_data[ $key . '_filter' ] ),
 				);
 			}
+		}
+
+		$rango = Payment_Date_Filter::meta( $get_data );
+		if ( $rango ) {
+			$args['meta_query'][] = $rango;
 		}
 
 		return $args;
