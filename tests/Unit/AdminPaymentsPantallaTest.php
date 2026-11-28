@@ -302,6 +302,23 @@ class AdminPaymentsPantallaTest extends TestCase
         $this->assertSame( 'Reembolso parcial', \Convoca\Gateway\CPT_Pago::status()['partially_refunded'] );
     }
 
+    public function test_el_rango_de_fechas_entra_en_listado_y_export(): void
+    {
+        $_GET = [ 'from_date' => '2026-01-01', 'to_date' => '2026-03-31' ];
+
+        $tabla = $this->pantalla();
+        $tabla->prepare_items();
+        $fechas = array_values( array_filter( \WP_Query::$ultimo['meta_query'], static fn ( $c ) => is_array( $c ) && ( $c['key'] ?? '' ) === '_convoca_created_at' ) );
+        $this->assertCount( 1, $fechas );
+        $this->assertSame( 'BETWEEN', $fechas[0]['compare'] );
+        $this->assertSame( [ '2026-01-01 00:00:00', '2026-03-31 23:59:59' ], $fechas[0]['value'] );
+
+        $args = $this->privado( 'build_export_query_args' );
+        $fechas = array_values( array_filter( $args['meta_query'], static fn ( $c ) => is_array( $c ) && ( $c['key'] ?? '' ) === '_convoca_created_at' ) );
+        $this->assertCount( 1, $fechas, 'El CSV usa el mismo rango' );
+        $this->assertSame( 'BETWEEN', $fechas[0]['compare'] );
+    }
+
     // ── la consulta de las exportaciones ───────────────────────────────────────────────
 
     public function test_la_exportacion_respeta_busqueda_y_filtros(): void
