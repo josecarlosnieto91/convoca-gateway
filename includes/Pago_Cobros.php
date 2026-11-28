@@ -365,11 +365,6 @@ final class Pago_Cobros {
 	 * La sal de firma de la pasarela (no es la de Core: otra opción, otro secreto).
 	 */
 	public static function salt(): string {
-		$salt = get_option( 'convoca_gateway_persistent_salt' );
-		if ( ! $salt ) {
-			$salt = wp_generate_password( 64, true, true );
-			update_option( 'convoca_gateway_persistent_salt', $salt, false );
-		}
-		return $salt;
+		return CPT_Pago::persistent_salt();
 	}
 }

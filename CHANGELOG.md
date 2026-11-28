@@ -1,3 +1,11 @@
+## [2.16.13] — 2026-11-27
+
+### Corregido
+
+- **La sal persistente se crea con `add_option()` atómico (#33).** Dos primeras peticiones
+  simultáneas ya no pueden sobrescribirse: una gana y la otra lee el mismo valor; los enlaces de
+  ambas validan.
+
 ## [2.16.12] — 2026-11-27
 
 ### Corregido

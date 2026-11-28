@@ -32,7 +32,7 @@ class PaymentSaltTest extends TestCase {
 	}
 
 	public function test_usa_su_opcion_y_no_la_del_ecosistema(): void {
-		$f = $this->fuente();
+		$f = $this->fuente() . (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/CPT_Pago.php' );
 		$this->assertStringContainsString( "'convoca_gateway_persistent_salt'", $f, 'la sal vive en la opción de la pasarela' );
 		$this->assertStringNotContainsString( "get_option( 'convoca_persistent_salt' )", $f, 'no se lee la sal del ecosistema: cambiarla rompería las firmas ya emitidas' );
 	}

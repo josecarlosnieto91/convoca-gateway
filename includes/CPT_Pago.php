@@ -246,13 +246,31 @@ class CPT_Pago {
 	 * @return string Token.
 	 */
 	public static function generate_link_token( int $post_id, int $expires_ts ): string {
-		$salt = get_option( 'convoca_gateway_persistent_salt' );
+		return hash_hmac( 'sha256', $post_id . '|' . $expires_ts, self::persistent_salt() );
+	}
+
+	/**
+	 * Sal persistente de la pasarela, creada una sola vez de forma atómica (#33).
+	 *
+	 * `add_option()` usa el UNIQUE de `option_name`: si dos primeras peticiones coinciden,
+	 * una gana y la otra lee el valor ganador; nunca se sobrescribe la sal ya usada.
+	 *
+	 * @return string
+	 */
+	public static function persistent_salt(): string {
+		$key  = 'convoca_gateway_persistent_salt';
+		$salt = get_option( $key );
+
 		if ( ! $salt ) {
-			$salt = wp_generate_password( 64, true, true );
-			update_option( 'convoca_gateway_persistent_salt', $salt, false );
+			$candidate = wp_generate_password( 64, true, true );
+			add_option( $key, $candidate, '', false );
+			if ( function_exists( 'wp_cache_delete' ) ) {
+				wp_cache_delete( $key, 'options' );
+			}
+			$salt = get_option( $key );
 		}
 
-		return hash_hmac( 'sha256', $post_id . '|' . $expires_ts, (string) $salt );
+		return (string) $salt;
 	}
 
 	/**
