@@ -1,3 +1,10 @@
+## [2.16.17] — 2026-11-27
+
+### Corregido
+
+- **Los avisos de caducidad ya no se cortan en 100 pagos (#30).** El cron recorre todos los lotes
+  de la ventana; la marca `_convoca_expiry_notice_sent` evita repetir el aviso en la pasada siguiente.
+
 ## [2.16.16] — 2026-11-27
 
 ### Corregido

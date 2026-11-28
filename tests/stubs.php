@@ -225,7 +225,15 @@ namespace {
 		$id = is_object( $post ) ? (int) $post->ID : (int) $post;
 		return $GLOBALS['__gw_posts'][ $id ] ?? false;
 	}
-	function get_posts( $args = array() ) { return $GLOBALS['__gw_hijos'] ?? array(); }
+	function get_posts( $args = array() ) {
+		$todos = $GLOBALS['__gw_hijos'] ?? array();
+		if ( empty( $GLOBALS['__gw_paginar_posts'] ) ) {
+			return $todos;
+		}
+		$pagina = max( 1, (int) ( $args['paged'] ?? 1 ) );
+		$tamano = (int) ( $args['posts_per_page'] ?? -1 );
+		return $tamano > 0 ? array_slice( $todos, ( $pagina - 1 ) * $tamano, $tamano ) : $todos;
+	}
 	function post_type_exists( $tipo ) { return 'pago' === $tipo; }
 	/**
 	 * Busca una página por su slug, como WordPress: devuelve la que exista, sea cual sea su estado.

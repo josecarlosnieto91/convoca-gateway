@@ -215,43 +215,49 @@ class Link_Expiry {
 		$now            = time();
 		$soon           = $now + $notice_seconds;
 
-		$payments = get_posts(
-			array(
-				'post_type'      => 'pago',
-				'post_status'    => 'publish',
-				'posts_per_page' => 100,
-				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-					array(
-						'key'     => '_convoca_expires_at',
-						'value'   => $now,
-						'compare' => '>=',
-						'type'    => 'NUMERIC',
-					),
-					array(
-						'key'     => '_convoca_expires_at',
-						'value'   => $soon,
-						'compare' => '<=',
-						'type'    => 'NUMERIC',
-					),
-					array(
-						'key'     => '_convoca_expiry_notice_sent',
-						'compare' => 'NOT EXISTS',
-					),
-				),
-			)
-		);
-
 		$notifier = new Email_Notifications();
+		$page     = 1;
 
-		foreach ( $payments as $payment ) {
-			$email = get_post_meta( $payment->ID, '_convoca_recipient_email', true );
-			if ( empty( $email ) || 'paid' === get_post_meta( $payment->ID, '_convoca_status', true ) ) {
-				continue;
+		do {
+			$payments = get_posts(
+				array(
+					'post_type'      => 'pago',
+					'post_status'    => 'publish',
+					'posts_per_page' => 100,
+					'paged'          => $page,
+					'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+						array(
+							'key'     => '_convoca_expires_at',
+							'value'   => $now,
+							'compare' => '>=',
+							'type'    => 'NUMERIC',
+						),
+						array(
+							'key'     => '_convoca_expires_at',
+							'value'   => $soon,
+							'compare' => '<=',
+							'type'    => 'NUMERIC',
+						),
+						array(
+							'key'     => '_convoca_expiry_notice_sent',
+							'compare' => 'NOT EXISTS',
+						),
+					),
+				)
+			);
+
+			foreach ( $payments as $payment ) {
+				$email = get_post_meta( $payment->ID, '_convoca_recipient_email', true );
+				if ( empty( $email ) || 'paid' === get_post_meta( $payment->ID, '_convoca_status', true ) ) {
+					continue;
+				}
+
+				if ( $notifier->send_expiry_notice( $payment->ID ) ) {
+					update_post_meta( $payment->ID, '_convoca_expiry_notice_sent', time() );
+				}
 			}
 
-			if ( $notifier->send_expiry_notice( $payment->ID ) ) {
-				update_post_meta( $payment->ID, '_convoca_expiry_notice_sent', time() );
-			}
-		}
+			++$page;
+		} while ( count( $payments ) === 100 );
 	}
 }
