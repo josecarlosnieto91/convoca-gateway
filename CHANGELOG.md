@@ -1,3 +1,11 @@
+## [2.16.18] — 2026-11-27
+
+### Corregido
+
+- **Los avisos de caducidad recorren todos los lotes de verdad (#30).** La primera versión paginaba
+  mientras escribía la marca de enviado y la demo dio 100 de 150; ahora se recogen todos los IDs
+  antes de enviar y después se marcan, sin saltar lotes.
+
 ## [2.16.17] — 2026-11-27
 
 ### Corregido

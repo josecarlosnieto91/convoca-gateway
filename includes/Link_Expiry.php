@@ -215,16 +215,20 @@ class Link_Expiry {
 		$now            = time();
 		$soon           = $now + $notice_seconds;
 
-		$notifier = new Email_Notifications();
-		$page     = 1;
+		$ids  = array();
+		$page = 1;
 
+		// Se recogen todos los IDs ANTES de marcar avisos: si se paginara mientras se escribe
+		// `_convoca_expiry_notice_sent`, los ya avisados saldrían de la consulta y el offset
+		// saltaría lotes enteros (#30).
 		do {
-			$payments = get_posts(
+			$lote = get_posts(
 				array(
 					'post_type'      => 'pago',
 					'post_status'    => 'publish',
 					'posts_per_page' => 100,
 					'paged'          => $page,
+					'fields'         => 'ids',
 					'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 						array(
 							'key'     => '_convoca_expires_at',
@@ -245,19 +249,21 @@ class Link_Expiry {
 					),
 				)
 			);
+			$ids  = array_merge( $ids, array_map( 'intval', (array) $lote ) );
+			++$page;
+		} while ( count( $lote ) === 100 );
 
-			foreach ( $payments as $payment ) {
-				$email = get_post_meta( $payment->ID, '_convoca_recipient_email', true );
-				if ( empty( $email ) || 'paid' === get_post_meta( $payment->ID, '_convoca_status', true ) ) {
-					continue;
-				}
+		$notifier = new Email_Notifications();
 
-				if ( $notifier->send_expiry_notice( $payment->ID ) ) {
-					update_post_meta( $payment->ID, '_convoca_expiry_notice_sent', time() );
-				}
+		foreach ( $ids as $pago_id ) {
+			$email = get_post_meta( $pago_id, '_convoca_recipient_email', true );
+			if ( empty( $email ) || 'paid' === get_post_meta( $pago_id, '_convoca_status', true ) ) {
+				continue;
 			}
 
-			++$page;
-		} while ( count( $payments ) === 100 );
+			if ( $notifier->send_expiry_notice( $pago_id ) ) {
+				update_post_meta( $pago_id, '_convoca_expiry_notice_sent', time() );
+			}
+		}
 	}
 }
