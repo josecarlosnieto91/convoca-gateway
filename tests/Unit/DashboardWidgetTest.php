@@ -28,6 +28,7 @@ class DashboardWidgetTest extends TestCase
         $GLOBALS['__gw_caps'] = ['convoca_view_payments' => true];
         $GLOBALS['__gw_widgets'] = [];
         $GLOBALS['__gw_meta_cache'] = [];
+        $GLOBALS['__gw_results_sql'] = [];
     }
 
     protected function tearDown(): void
@@ -182,6 +183,73 @@ class DashboardWidgetTest extends TestCase
         $this->assertSame(10000, $guardado['total_month']);
         $this->assertSame(2, $guardado['count_month']);
         $this->assertSame(1, $guardado['count_today'], 'solo uno de los dos pagos es de hoy');
+    }
+
+    // ── devoluciones parciales (gateway#21) ────────────────────────────────────────────────
+
+    public function test_un_pago_con_devolucion_parcial_aporta_lo_que_queda(): void
+    {
+        $GLOBALS['__gw_get_col'] = [101];
+        $GLOBALS['__gw_meta'] = [
+            101 => [
+                '_convoca_amount_cents' => '10000',
+                '_convoca_refunded_cents' => '3000',
+                '_convoca_status' => 'partially_refunded',
+                '_convoca_method' => 'tarjeta',
+                '_convoca_paid_at' => gmdate('Y-m-d H:i:s'),
+            ],
+        ];
+
+        $html = $this->pintar();
+
+        $this->assertStringContainsString('70,00', $html, '100 cobrados menos 30 devueltos aportan 70');
+        $guardado = $GLOBALS['__gw_transients']['convoca_gateway_dashboard_stats'];
+        $this->assertSame(7000, $guardado['total_month']);
+    }
+
+    public function test_un_pago_devuelto_del_todo_no_aporta_al_total(): void
+    {
+        $GLOBALS['__gw_get_col'] = [102];
+        $GLOBALS['__gw_meta'] = [
+            102 => [
+                '_convoca_amount_cents' => '7500',
+                '_convoca_refunded_cents' => '7500',
+                '_convoca_status' => 'refunded',
+                '_convoca_method' => 'bizum',
+                '_convoca_paid_at' => '',
+            ],
+        ];
+
+        $html = $this->pintar();
+
+        $this->assertStringContainsString('0,00', $html);
+        $this->assertSame(0, $GLOBALS['__gw_transients']['convoca_gateway_dashboard_stats']['total_month']);
+    }
+
+    public function test_la_grafica_de_siete_dias_tambien_resta_lo_devuelto(): void
+    {
+        $this->conDosPagos();
+
+        $this->pintar();
+
+        $sql = end( $GLOBALS['__gw_results_sql'] );
+        $this->assertStringContainsString( "IN ('paid', 'partially_refunded')", $sql, 'la devolución parcial sigue siendo un cobro' );
+        $this->assertStringContainsString( 'GREATEST', $sql, 'el total del día resta lo devuelto' );
+        $this->assertStringContainsString( '_convoca_refunded_cents', $sql );
+    }
+
+    public function test_cobrar_o_devolver_invalida_el_resumen(): void
+    {
+        $GLOBALS['__gw_transients']['convoca_gateway_dashboard_stats'] = ['total_month' => 1];
+        $GLOBALS['__gw_hooks'] = [];
+        $widget = new Dashboard_Widget();
+
+        $hooks = array_column($GLOBALS['__gw_hooks'], 0);
+        $this->assertContains('convoca_gateway_payment_completed', $hooks);
+        $this->assertContains('convoca_gateway_payment_refunded', $hooks);
+
+        $widget->flush_cache(101);
+        $this->assertArrayNotHasKey('convoca_gateway_dashboard_stats', $GLOBALS['__gw_transients'], 'el resumen no espera la hora de caché');
     }
 
     // ── los enlaces ───────────────────────────────────────────────────────────────────────

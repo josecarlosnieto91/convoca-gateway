@@ -1,3 +1,10 @@
+## [2.16.27] — 2026-11-27
+
+### Corregido
+
+- **El resumen resta lo devuelto, no el pago entero (#21).** Un cobro de 100 € con 30 € devueltos
+  aporta 70 € al total y a la gráfica; cobrar o devolver invalida la caché al momento.
+
 ## [2.16.26] — 2026-11-27
 
 ### Corregido
