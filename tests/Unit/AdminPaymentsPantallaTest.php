@@ -275,6 +275,33 @@ class AdminPaymentsPantallaTest extends TestCase
         $this->assertContains('_convoca_origin', $claves);
     }
 
+    public function test_curso_y_devolucion_parcial_salen_en_los_filtros_y_en_la_consulta(): void
+    {
+        $_GET = [ 'status_filter' => 'partially_refunded', 'origin_filter' => 'courses' ];
+
+        ob_start();
+        $this->privado( 'extra_tablenav', [ 'top' ] );
+        $html = (string) ob_get_clean();
+
+        $this->assertStringContainsString( '<option value="partially_refunded"', $html );
+        $this->assertStringContainsString( '<option value="courses"', $html );
+
+        $tabla = $this->pantalla();
+        $tabla->prepare_items();
+        $valores = array_map(
+            static fn ( $c ) => is_array( $c ) ? ( $c['value'] ?? '' ) : '',
+            \WP_Query::$ultimo['meta_query']
+        );
+        $this->assertContains( 'partially_refunded', $valores );
+        $this->assertContains( 'courses', $valores );
+    }
+
+    public function test_las_etiquetas_de_curso_y_devolucion_parcial(): void
+    {
+        $this->assertSame( 'Curso', \Convoca\Gateway\CPT_Pago::origin_label( 'courses' ) );
+        $this->assertSame( 'Reembolso parcial', \Convoca\Gateway\CPT_Pago::status()['partially_refunded'] );
+    }
+
     // ── la consulta de las exportaciones ───────────────────────────────────────────────
 
     public function test_la_exportacion_respeta_busqueda_y_filtros(): void

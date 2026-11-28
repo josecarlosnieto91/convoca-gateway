@@ -75,19 +75,21 @@ class CPT_Pago {
 	 */
 	public static function status(): array {
 		return array(
-			'pending'  => __( 'Pendiente', 'convoca-gateway' ),
-			'paid'     => __( 'Pagado', 'convoca-gateway' ),
-			'failed'   => __( 'Fallido', 'convoca-gateway' ),
-			'refunded' => __( 'Reembolsado', 'convoca-gateway' ),
+			'pending'            => __( 'Pendiente', 'convoca-gateway' ),
+			'paid'               => __( 'Pagado', 'convoca-gateway' ),
+			'failed'             => __( 'Fallido', 'convoca-gateway' ),
+			'refunded'           => __( 'Reembolsado', 'convoca-gateway' ),
+			'partially_refunded' => __( 'Reembolso parcial', 'convoca-gateway' ),
 		);
 	}
 
 	/** Status badge classes. */
 	public const BADGE = array(
-		'pending'  => 'convoca-badge convoca-badge--warning',
-		'paid'     => 'convoca-badge convoca-badge--success',
-		'failed'   => 'convoca-badge convoca-badge--danger',
-		'refunded' => 'convoca-badge convoca-badge--info',
+		'pending'            => 'convoca-badge convoca-badge--warning',
+		'paid'               => 'convoca-badge convoca-badge--success',
+		'failed'             => 'convoca-badge convoca-badge--danger',
+		'refunded'           => 'convoca-badge convoca-badge--info',
+		'partially_refunded' => 'convoca-badge convoca-badge--warning',
 	);
 
 	public function __construct() {
@@ -375,6 +377,7 @@ class CPT_Pago {
 			'manual'   => __( 'Formulario web', 'convoca-gateway' ),
 			'enlace'   => __( 'Cobro con enlace', 'convoca-gateway' ),
 			'donativo' => __( 'Donación', 'convoca-gateway' ),
+			'courses'  => __( 'Curso', 'convoca-gateway' ),
 			default    => $origin,
 		};
 	}
