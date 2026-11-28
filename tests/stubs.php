@@ -285,7 +285,7 @@ namespace {
 	}
 	function wp_mail( $to, $subject, $message, $headers = '', $attachments = array() ) {
 		$GLOBALS['__gw_emails'][] = compact( 'to', 'subject', 'message' );
-		return true;
+		return $GLOBALS['__gw_mail_result'] ?? true;
 	}
 	function apply_filters( $tag, $value, ...$args ) {
 		if ( empty( $GLOBALS['__gw_filtros'][ $tag ] ) ) {

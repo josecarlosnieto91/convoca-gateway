@@ -33,6 +33,7 @@ namespace Convoca\Gateway\Tests {
 			$GLOBALS['__gw_meta']     = array();
 			$GLOBALS['__gw_hijos']    = array();
 			$GLOBALS['__gw_emails']   = array();
+			unset( $GLOBALS['__gw_mail_result'] );
 			$GLOBALS['__gw_options']  = array(
 				'convoca_gateway_settings' => array(),
 				'gmt_offset'               => 2,
@@ -216,12 +217,28 @@ namespace Convoca\Gateway\Tests {
 			$this->assertCount( 1, $GLOBALS['__gw_emails'], 'No se manda dos veces el mismo aviso.' );
 		}
 
-		public function test_el_barrido_marca_tambien_los_que_no_se_pudieron_avisar(): void {
+		public function test_el_barrido_no_marca_si_no_hay_correo_y_deja_el_motivo(): void {
 			$GLOBALS['__gw_meta'][ 602 ] = $this->meta( array( '_convoca_payer_email' => '' ) );
 			$GLOBALS['__gw_hijos']       = array( 602 );
 
 			$this->assertSame( 0, \Convoca\Gateway\Email_Notifications::maybe_send_pending_reminders( self::AHORA ) );
-			$this->assertNotSame( '', (string) get_post_meta( 602, '_convoca_reminder_sent', true ), 'Se marca para no repasarlo cada cuarto de hora.' );
+			$this->assertSame( '', (string) get_post_meta( 602, '_convoca_reminder_sent', true ), 'Sin envío no se quema el aviso.' );
+			$this->assertSame( 'sin_email', (string) get_post_meta( 602, '_convoca_reminder_error', true ) );
+		}
+
+		public function test_si_el_mailer_falla_no_se_marca_y_se_puede_reintentar(): void {
+			$GLOBALS['__gw_meta'][ 603 ] = $this->meta();
+			$GLOBALS['__gw_hijos']       = array( 603 );
+			$GLOBALS['__gw_mail_result'] = false;
+
+			$this->assertSame( 0, \Convoca\Gateway\Email_Notifications::maybe_send_pending_reminders( self::AHORA ) );
+			$this->assertSame( '', (string) get_post_meta( 603, '_convoca_reminder_sent', true ) );
+			$this->assertSame( 'envio_fallido', (string) get_post_meta( 603, '_convoca_reminder_error', true ) );
+
+			$GLOBALS['__gw_mail_result'] = true;
+			$this->assertSame( 1, \Convoca\Gateway\Email_Notifications::maybe_send_pending_reminders( self::AHORA + 900 ) );
+			$this->assertNotSame( '', (string) get_post_meta( 603, '_convoca_reminder_sent', true ) );
+			$this->assertSame( '', (string) get_post_meta( 603, '_convoca_reminder_error', true ) );
 		}
 	}
 }
