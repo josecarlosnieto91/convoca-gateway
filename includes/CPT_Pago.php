@@ -384,6 +384,38 @@ class CPT_Pago {
 	}
 
 	/**
+	 * Convierte la caducidad pedida en marca de tiempo, rechazando fechas imposibles (#31).
+	 *
+	 * - `never`: sin caducidad (elección explícita).
+	 * - vacío: los días por defecto configurados.
+	 * - `Y-m-d`: ese día a las 23:59:59; cualquier otra cosa es error, nunca un enlace eterno.
+	 *
+	 * @param string $expires_at Caducidad recibida.
+	 * @return int|\WP_Error
+	 */
+	public static function resolve_expiry_timestamp( string $expires_at ): int|\WP_Error {
+		$expires_at = trim( $expires_at );
+
+		if ( 'never' === $expires_at ) {
+			return 0;
+		}
+
+		if ( '' === $expires_at ) {
+			return Link_Expiry::compute_expiry_timestamp( Link_Expiry::default_expiry_days() );
+		}
+
+		$zona  = function_exists( 'wp_timezone' ) ? wp_timezone() : new \DateTimeZone( 'UTC' );
+		$fecha = \DateTimeImmutable::createFromFormat( '!Y-m-d', $expires_at, $zona );
+		$error = \DateTimeImmutable::getLastErrors();
+
+		if ( false === $fecha || $fecha->format( 'Y-m-d' ) !== $expires_at || ( is_array( $error ) && ( $error['warning_count'] > 0 || $error['error_count'] > 0 ) ) ) {
+			return new \WP_Error( 'invalid_expiry', __( 'La fecha de caducidad no es válida. Usa el selector de fecha.', 'convoca-gateway' ) );
+		}
+
+		return $fecha->setTime( 23, 59, 59 )->getTimestamp();
+	}
+
+	/**
 	 * Create a payment from the link generator.
 	 *
 	 * @param array<string, mixed> $data {
@@ -454,14 +486,10 @@ class CPT_Pago {
 			update_post_meta( $post_id, '_convoca_' . $key, $val );
 		}
 
-		$expires_at = $data['expires_at'] ?? '';
-		if ( $expires_at === 'never' ) {
-			$expires_ts = 0;
-		} else {
-			// Default validity is configurable (convoca_gateway_link_expiry_days, 7 by default).
-			$expires_ts = ! empty( $expires_at )
-				? strtotime( $expires_at . ' 23:59:59' )
-				: Link_Expiry::compute_expiry_timestamp( Link_Expiry::default_expiry_days() );
+		$expires_ts = self::resolve_expiry_timestamp( (string) ( $data['expires_at'] ?? '' ) );
+		if ( is_wp_error( $expires_ts ) ) {
+			wp_delete_post( $post_id, true );
+			return $expires_ts;
 		}
 
 		$token = self::generate_link_token( $post_id, (int) $expires_ts );

@@ -1,3 +1,11 @@
+## [2.16.16] — 2026-11-27
+
+### Corregido
+
+- **Una fecha de caducidad inválida ya no crea un enlace eterno (#31).** El generador valida
+  `Y-m-d` real, rechaza fechas imposibles con un aviso y solo `never` deja el enlace sin caducidad;
+  el vacío mantiene los 7 días por defecto.
+
 ## [2.16.15] — 2026-11-27
 
 ### Corregido
