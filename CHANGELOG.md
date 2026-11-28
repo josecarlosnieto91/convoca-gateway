@@ -1,3 +1,10 @@
+## [2.16.14] — 2026-11-27
+
+### Corregido
+
+- **El README declara la versión y el PHP reales (#34).** Versión 2.16.14 y PHP 8.2+, con
+  `bin/comprobar-readme.sh` en CI y una prueba que falla si divergen.
+
 ## [2.16.13] — 2026-11-27
 
 ### Corregido
