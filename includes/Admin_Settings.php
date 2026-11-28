@@ -90,7 +90,35 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		);
 	}
 
+	/**
+	 * Quita del ajuste guardado las claves de recurrencia retiradas (#26).
+	 *
+	 * @param array<string, mixed> $settings Ajustes.
+	 * @return array<string, mixed>
+	 */
+	public static function strip_recurring_settings( array $settings ): array {
+		foreach ( array( 'recurring_enabled', 'recurring_period', 'recurring_max_charges', 'recurring_grace_period' ) as $clave ) {
+			unset( $settings[ $clave ] );
+		}
+		return $settings;
+	}
+
+	/**
+	 * Limpia una vez los ajustes de recurrencia que quedaron guardados sin consumidor (#26).
+	 */
+	private function limpiar_recurrencia_guardada(): void {
+		$settings = get_option( 'convoca_gateway_settings', array() );
+		if ( ! is_array( $settings ) ) {
+			return;
+		}
+		$limpio = self::strip_recurring_settings( $settings );
+		if ( $limpio !== $settings ) {
+			update_option( 'convoca_gateway_settings', $limpio );
+		}
+	}
+
 	public function register_settings(): void {
+		$this->limpiar_recurrencia_guardada();
 		register_setting(
 			'convoca_gateway_settings_group',
 			self::OPTION,
@@ -416,47 +444,6 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 				'convoca_gateway_pages'
 			);
 		}
-
-		// Recurring payments fields (PRO).
-		if ( \Convoca\Core\License_Manager::has_pro( 'gateway' ) ) {
-			$recurring_fields = array(
-				'recurring_enabled'      => array(
-					'label' => __( 'Habilitar pagos recurrentes', 'convoca-gateway' ),
-					'type'  => 'checkbox',
-					'desc'  => __( 'Permite configurar suscripciones y domiciliaciones para cuotas periódicas.', 'convoca-gateway' ),
-				),
-				'recurring_period'       => array(
-					'label'   => __( 'Periodo por defecto', 'convoca-gateway' ),
-					'type'    => 'select',
-					'options' => array(
-						'monthly'   => 'Mensual',
-						'quarterly' => 'Trimestral',
-						'yearly'    => 'Anual',
-					),
-					'desc'    => __( 'Periodicidad por defecto para nuevas suscripciones.', 'convoca-gateway' ),
-				),
-				'recurring_max_charges'  => array(
-					'label' => __( 'Número máximo de cobros', 'convoca-gateway' ),
-					'type'  => 'number',
-					'desc'  => __( '0 = ilimitado (hasta que se cancele).', 'convoca-gateway' ),
-				),
-				'recurring_grace_period' => array(
-					'label' => __( 'Días de gracia', 'convoca-gateway' ),
-					'type'  => 'number',
-					'desc'  => __( 'Días de espera antes de marcar un recibo como fallido.', 'convoca-gateway' ),
-				),
-			);
-
-			foreach ( $recurring_fields as $key => $field ) {
-				add_settings_field(
-					'convoca_gateway_' . $key,
-					$field['label'],
-					fn() => $this->render_form_field( $key, $field ),
-					'conv-gateway-settings',
-					'convoca_gateway_recurring'
-				);
-			}
-		}
 	}
 
 	/**
@@ -670,10 +657,6 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			'email_success_body'       => wp_kses_post( $input['email_success_body'] ?? '' ),
 			'email_failed_subject'     => sanitize_text_field( $input['email_failed_subject'] ?? '' ),
 			'email_failed_body'        => wp_kses_post( $input['email_failed_body'] ?? '' ),
-			'recurring_enabled'        => isset( $input['recurring_enabled'] ) ? '1' : '0',
-			'recurring_period'         => in_array( $input['recurring_period'] ?? '', array( 'monthly', 'quarterly', 'yearly' ), true ) ? $input['recurring_period'] : 'monthly',
-			'recurring_max_charges'    => absint( $input['recurring_max_charges'] ?? 0 ),
-			'recurring_grace_period'   => absint( $input['recurring_grace_period'] ?? 7 ),
 			'link_expiry_days'         => max( 1, absint( $input['link_expiry_days'] ?? 7 ) ),
 			'link_expiry_notice_hours' => max( 1, absint( $input['link_expiry_notice_hours'] ?? 24 ) ),
 			'org_name'                 => sanitize_text_field( $input['org_name'] ?? '' ),
