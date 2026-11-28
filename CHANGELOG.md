@@ -1,3 +1,11 @@
+## [2.16.11] — 2026-11-27
+
+### Corregido
+
+- **La numeración anual de recibos se reserva de forma atómica (#19).** El contador se incrementa
+  en la propia fila de `wp_options` con `LAST_INSERT_ID`, sin leer-modificar-escribir; dos cobros
+  simultáneos reciben números distintos y consecutivos.
+
 ## [2.16.10] — 2026-11-12
 
 ### Cambiado
