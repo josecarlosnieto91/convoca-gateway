@@ -396,29 +396,38 @@ class Email_Notifications {
 	}
 
 	/**
+	 * ¿Se enviará el correo de confirmación de este pago? (#28)
+	 *
+	 * Reúne las mismas condiciones que `maybe_send()`: aviso general, donativo/recibo
+	 * forzado o recibo PRO de cuota, y que haya correo del pagador.
+	 *
+	 * @param int $payment_id Pago.
+	 * @return bool
+	 */
+	public static function will_send_confirmation( int $payment_id ): bool {
+		$settings = get_option( 'convoca_gateway_settings', array() );
+		$enabled  = ( $settings['email_confirmation'] ?? '0' ) === '1';
+		$forced   = '1' === (string) get_post_meta( $payment_id, '_convoca_receipt_always', true );
+
+		if ( ! $enabled && ! $forced && ! self::envia_recibo_de_cuota( $payment_id ) ) {
+			return false;
+		}
+
+		return '' !== (string) get_post_meta( $payment_id, '_convoca_payer_email', true );
+	}
+
+	/**
 	 * Envía el correo del pago si toca.
 	 *
 	 * @param array<string, mixed> $extra
 	 */
 	private function maybe_send( int $payment_id, string $type, array $extra = array() ): void {
+		if ( ! self::will_send_confirmation( $payment_id ) ) {
+			return;
+		}
+
 		$settings = get_option( 'convoca_gateway_settings', array() );
-		$enabled  = ( $settings['email_confirmation'] ?? '0' ) === '1';
-
-		// Los donativos llevan marca propia: el donante espera su recibo y no depende
-		// del aviso general de confirmaciones, que puede estar apagado.
-		$forced = '1' === (string) get_post_meta( $payment_id, '_convoca_receipt_always', true );
-
-		// Cuotas e inscripciones: el recibo automático tiene su propio interruptor
-		// (activado por defecto) y es una funcionalidad PRO. Si está apagado o no hay
-		// licencia, se sigue rigiendo por el aviso general de confirmaciones.
-		if ( ! $enabled && ! $forced && ! self::envia_recibo_de_cuota( $payment_id ) ) {
-			return;
-		}
-
-		$email = get_post_meta( $payment_id, '_convoca_payer_email', true );
-		if ( empty( $email ) ) {
-			return;
-		}
+		$email    = (string) get_post_meta( $payment_id, '_convoca_payer_email', true );
 
 		$subject = $settings[ "email_{$type}_subject" ] ?? '';
 		$body    = $settings[ "email_{$type}_body" ] ?? '';

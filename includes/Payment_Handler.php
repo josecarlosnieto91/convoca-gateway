@@ -1553,12 +1553,23 @@ class Payment_Handler {
 					<?php echo esc_html( $meta['product_desc'] ); ?>
 				</p>
 			<?php endif; ?>
-			<p>Recibir&aacute;s un email de confirmaci&oacute;n en breve.</p>
+			<?php echo wp_kses_post( $this->confirmation_notice( $pago_id ) ); ?>
 			<p><a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="convoca-btn convoca-btn-primary">&larr; Volver al inicio</a></p>
 		</div>
 		<?php wp_enqueue_style( 'convoca-gateway' ); ?>
 		<?php
 		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Texto de confirmación de la página de éxito, según si el correo sale de verdad (#28).
+	 */
+	private function confirmation_notice( int $pago_id ): string {
+		if ( Email_Notifications::will_send_confirmation( $pago_id ) ) {
+			return '<p>Recibir&aacute;s un email de confirmaci&oacute;n en breve.</p>';
+		}
+
+		return '<p>El pago ha quedado registrado. No se enviar&aacute; un correo autom&aacute;tico de confirmaci&oacute;n.</p>';
 	}
 
 	/**
