@@ -31,6 +31,9 @@ class Dashboard_Widget {
 
 	public function __construct() {
 		add_action( 'wp_dashboard_setup', array( $this, 'register_widget' ) );
+		add_action( 'convoca_gateway_payment_completed', array( $this, 'flush_cache' ) );
+		add_action( 'convoca_payment_completed', array( $this, 'flush_cache' ) );
+		add_action( 'convoca_gateway_payment_refunded', array( $this, 'flush_cache' ) );
 	}
 
 	/**
@@ -153,6 +156,15 @@ class Dashboard_Widget {
 	}
 
 	/**
+	 * Invalida el resumen al cobrar o devolver (#21).
+	 *
+	 * @param mixed ...$args Argumentos del hook; no se usan.
+	 */
+	public function flush_cache( ...$args ): void {
+		delete_transient( 'convoca_gateway_dashboard_stats' );
+	}
+
+	/**
 	 * Get data for the dashboard widget with caching.
 	 *
 	 * @return array<string, mixed>
@@ -175,7 +187,7 @@ class Dashboard_Widget {
 		$paid_posts = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT p.ID FROM $posts p
-             INNER JOIN $postmeta m ON m.post_id = p.ID AND m.meta_key = '_convoca_status' AND m.meta_value = 'paid'
+             INNER JOIN $postmeta m ON m.post_id = p.ID AND m.meta_key = '_convoca_status' AND m.meta_value IN ('paid', 'partially_refunded')
              WHERE p.post_type = 'pago'
                AND p.post_status = 'publish'
                AND p.post_date >= %s",
@@ -208,7 +220,9 @@ class Dashboard_Widget {
 		);
 
 		foreach ( $paid_posts as $pid ) {
-			$total_month += (int) get_post_meta( $pid, '_convoca_amount_cents', true );
+			$importe      = (int) get_post_meta( $pid, '_convoca_amount_cents', true );
+			$devuelto     = (int) get_post_meta( $pid, '_convoca_refunded_cents', true );
+			$total_month += max( 0, $importe - $devuelto );
 			$method       = get_post_meta( $pid, '_convoca_method', true );
 			if ( isset( $methods_count[ $method ] ) ) {
 				++$methods_count[ $method ];
@@ -232,10 +246,11 @@ class Dashboard_Widget {
 			$wpdb->prepare(
 				"SELECT DATE(p.post_date) AS day,
                     COUNT(*) AS cnt,
-                    COALESCE(SUM(CAST(ma.meta_value AS UNSIGNED)), 0) AS total
+                    COALESCE(SUM(GREATEST(CAST(ma.meta_value AS SIGNED) - COALESCE(CAST(mr.meta_value AS SIGNED), 0), 0)), 0) AS total
              FROM $posts p
-             INNER JOIN $postmeta ms ON ms.post_id = p.ID AND ms.meta_key = '_convoca_status' AND ms.meta_value = 'paid'
+             INNER JOIN $postmeta ms ON ms.post_id = p.ID AND ms.meta_key = '_convoca_status' AND ms.meta_value IN ('paid', 'partially_refunded')
              INNER JOIN $postmeta ma ON ma.post_id = p.ID AND ma.meta_key = '_convoca_amount_cents'
+             LEFT JOIN $postmeta mr ON mr.post_id = p.ID AND mr.meta_key = '_convoca_refunded_cents'
              WHERE p.post_type = 'pago'
                AND p.post_status = 'publish'
                AND p.post_date >= %s

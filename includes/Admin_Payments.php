@@ -641,6 +641,7 @@ class Admin_Payments extends \WP_List_Table {
 	private function handle_manual_paid( int $id ): void {
 		update_post_meta( $id, '_convoca_status', 'paid' );
 		update_post_meta( $id, '_convoca_paid_at', current_time( 'mysql' ) );
+		delete_transient( 'convoca_gateway_dashboard_stats' );
 
 		\Convoca\Core\Logger::log(
 			__( 'Pago marcado como PAGADO manualmente.', 'convoca-gateway' ),
