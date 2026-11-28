@@ -1,3 +1,10 @@
+## [2.16.20] — 2026-11-27
+
+### Corregido
+
+- **La página de éxito no promete un correo que no se envía (#28).** `will_send_confirmation()` reúne
+  las condiciones reales (aviso, donativo, recibo PRO y correo); el texto cambia según el resultado.
+
 ## [2.16.19] — 2026-11-27
 
 ### Corregido

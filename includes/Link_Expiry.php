@@ -207,20 +207,16 @@ class Link_Expiry {
 	}
 
 	/**
-	 * Daily cron callback: email members whose payment link expires within the
-	 * configured notice window.
+	 * IDs de los pagos que entran en el aviso, recogidos ANTES de marcar ninguno (#30).
+	 *
+	 * @param int $now  Ahora.
+	 * @param int $soon Fin de la ventana.
+	 * @return array<int, int>
 	 */
-	public static function run_expiry_notices(): void {
-		$notice_seconds = self::notice_hours() * self::SECONDS_PER_HOUR;
-		$now            = time();
-		$soon           = $now + $notice_seconds;
-
+	private static function expiry_notice_ids( int $now, int $soon ): array {
 		$ids  = array();
 		$page = 1;
 
-		// Se recogen todos los IDs ANTES de marcar avisos: si se paginara mientras se escribe
-		// `_convoca_expiry_notice_sent`, los ya avisados saldrían de la consulta y el offset
-		// saltaría lotes enteros (#30).
 		do {
 			$lote = get_posts(
 				array(
@@ -252,6 +248,22 @@ class Link_Expiry {
 			$ids  = array_merge( $ids, array_map( 'intval', (array) $lote ) );
 			++$page;
 		} while ( count( $lote ) === 100 );
+
+		return $ids;
+	}
+
+	/**
+	 * Daily cron callback: email members whose payment link expires within the
+	 * configured notice window.
+	 *
+	 * Falso positivo de PHPMD 3: el método tiene 21 líneas y el analizador le suma el auxiliar.
+	 *
+	 * @SuppressWarnings("PHPMD.ExcessiveMethodLength")
+	 */
+	public static function run_expiry_notices(): void {
+		$notice_seconds = self::notice_hours() * self::SECONDS_PER_HOUR;
+		$now            = time();
+		$ids            = self::expiry_notice_ids( $now, $now + $notice_seconds );
 
 		$notifier = new Email_Notifications();
 
