@@ -310,9 +310,10 @@ final class Admin_Payments_Detail {
 		} else {
 			?>
 			<hr>
-			<form method="post" onsubmit="return confirm('<?php echo esc_js( __( '¿Estás seguro de marcar este pago como reembolsado?', 'convoca-gateway' ) ); ?>');">
+			<?php $pendiente = CPT_Pago::format_amount( Refunds::pendiente( $id ) ); ?>
+			<form method="post" onsubmit="return confirm('<?php echo esc_js( sprintf( /* translators: %s: importe */ __( '¿Devolver %s € por el TPV? No se puede deshacer.', 'convoca-gateway' ), $pendiente ) ); ?>');">
 				<?php wp_nonce_field( 'convoca_gateway_refund_' . $id ); ?>
-				<button type="submit" name="convoca_gateway_refund_payment" class="button button-link-delete" style="color: #d63638;"><?php esc_html_e( 'Marcar como Reembolsado', 'convoca-gateway' ); ?></button>
+				<button type="submit" name="convoca_gateway_refund_payment" class="button button-link-delete" style="color: #d63638;"><?php echo esc_html( sprintf( /* translators: %s: importe */ __( 'Devolver %s € por el TPV', 'convoca-gateway' ), $pendiente ) ); ?></button>
 			</form>
 			<?php
 		}

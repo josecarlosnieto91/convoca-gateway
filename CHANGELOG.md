@@ -1,3 +1,11 @@
+## [2.16.25] — 2026-11-27
+
+### Corregido
+
+- **La devolución solo se inicia por POST y dice el importe (#23).** El listado deja el enlace GET
+  y usa un formulario con nonce; la ficha dice «Devolver X € por el TPV» y la confirmación incluye
+  el importe pendiente.
+
 ## [2.16.24] — 2026-11-27
 
 ### Corregido
