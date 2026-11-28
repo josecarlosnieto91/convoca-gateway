@@ -60,10 +60,29 @@ class Receipt_Generator {
 	 * @return int Next sequence (1-based).
 	 */
 	public static function next_sequence( string $series, int $year ): int {
+		global $wpdb;
+
 		$key = 'convoca_gateway_receipt_seq_' . $series . '_' . $year;
-		$seq = (int) get_option( $key, 0 );
-		++$seq;
-		update_option( $key, $seq, false );
+
+		// Reserva atómica en la propia fila de opciones: dos peticiones simultáneas hacen cola
+		// en el UNIQUE de option_name y cada una se queda con un número distinto (#19).
+		$wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO {$wpdb->options} (option_name, option_value, autoload)
+                 VALUES (%s, LAST_INSERT_ID(1), 'no')
+                 ON DUPLICATE KEY UPDATE option_value = LAST_INSERT_ID(option_value + 1)",
+				$key
+			)
+		);
+
+		$seq = (int) $wpdb->get_var( 'SELECT LAST_INSERT_ID()' );
+		if ( function_exists( 'wp_cache_delete' ) ) {
+			wp_cache_delete( $key, 'options' );
+		}
+
+		if ( $seq < 1 ) {
+			throw new \RuntimeException( 'No se pudo reservar el número de recibo.' );
+		}
 
 		return $seq;
 	}
