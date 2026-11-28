@@ -4,9 +4,9 @@
  * Desinstalación del gateway.
  *
  * `uninstall.php` estaba al 0 % (29 statements) y corre en cualquier desinstalación: es el sitio
- * donde se borran las opciones del TPV —incluida la sal de firma— y los pagos del CPT. Lo que se
- * fija aquí: con la guarda de conservar datos NO se borra nada, y sin la guarda se borra todo lo
- * que el plugin escribió (ni media desinstalación, ni datos huérfanos para siempre).
+ * donde se borran las opciones del TPV —incluida la sal de firma—. Lo que se fija aquí: con la
+ * guarda de conservar datos NO se borra nada; sin ella se borra la configuración, pero los pagos
+ * se conservan salvo petición expresa (#29).
  */
 
 namespace Convoca\Gateway\Tests;
@@ -83,9 +83,9 @@ class DesinstalarTest extends TestCase
     }
 
     /**
-     * Sin la guarda: opciones fuera, los cuatro cron limpios y los pagos borrados de verdad.
+     * Sin la guarda: opciones fuera, los cuatro cron limpios y los pagos conservados.
      */
-    public function test_sin_la_guarda_se_borra_lo_del_plugin(): void
+    public function test_sin_la_guarda_se_borra_la_configuracion_pero_no_los_pagos(): void
     {
         $this->sembrarOpciones();
         $GLOBALS['__gw_hijos'] = [(object) ['ID' => 501], (object) ['ID' => 502]];
@@ -115,12 +115,9 @@ class DesinstalarTest extends TestCase
         );
 
         $this->assertSame(
-            [
-                ['id' => 501, 'force' => true],
-                ['id' => 502, 'force' => true],
-            ],
+            [],
             $GLOBALS['__gw_deleted'],
-            'los pagos se borran forzados (uno en la papelera sigue en la base)'
+            'los pagos son el libro económico: se conservan por defecto'
         );
         $this->assertNotEmpty($GLOBALS['__gw_sql'], 'los transients del plugin se limpian');
         $this->assertStringContainsString('_transient_convoca_gateway_%', $GLOBALS['__gw_sql'][0]);

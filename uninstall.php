@@ -30,6 +30,7 @@ global $wpdb;
 // ─── Keep data mode ───
 // Define CONVOCA_KEEP_DATA_ON_UNINSTALL in wp-config.php to preserve all data
 // when uninstalling. Useful for temporary deactivation + reactivation.
+// Sin esa constante, los pagos se conservan igualmente (ver más abajo).
 if (
 	( defined( 'CONVOCA_KEEP_DATA_ON_UNINSTALL' ) && CONVOCA_KEEP_DATA_ON_UNINSTALL )
 	|| 1 === (int) get_option( 'convoca_uninstall_keep_data', 0 )
@@ -55,16 +56,22 @@ delete_option( 'convoca_gateway_settings' );
 delete_option( 'convoca_gateway_persistent_salt' );
 delete_option( 'convoca_gateway_secret_needs_reentry' );
 
-// Delete posts of CPT 'pago'.
-$payments = get_posts(
-	array(
-		'post_type'   => 'pago',
-		'numberposts' => -1,
-		'post_status' => 'any',
-	)
-);
-foreach ( $payments as $payment ) {
-	wp_delete_post( $payment->ID, true );
+// Los pagos son el libro económico y la referencia de los recibos: por defecto se conservan.
+// Solo se borran si alguien lo pide expresamente, con la constante o la opción de abajo (#29).
+$borrar_pagos = ( defined( 'CONVOCA_GATEWAY_DELETE_PAYMENTS_ON_UNINSTALL' ) && CONVOCA_GATEWAY_DELETE_PAYMENTS_ON_UNINSTALL )
+	|| 1 === (int) get_option( 'convoca_gateway_uninstall_delete_payments', 0 );
+
+if ( $borrar_pagos ) {
+	$payments = get_posts(
+		array(
+			'post_type'   => 'pago',
+			'numberposts' => -1,
+			'post_status' => 'any',
+		)
+	);
+	foreach ( $payments as $payment ) {
+		wp_delete_post( $payment->ID, true );
+	}
 }
 
 // ─── Transients con prefijo del plugin ───
