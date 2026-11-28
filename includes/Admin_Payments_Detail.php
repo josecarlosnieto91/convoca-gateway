@@ -225,12 +225,14 @@ final class Admin_Payments_Detail {
 			<h2 class="hndle"><span><?php esc_html_e( 'Acciones', 'convoca-gateway' ); ?></span></h2>
 			<div class="inside">
 				<?php
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML propio, escapado dentro.
-				echo $this->accion_reenvio( $id, $pagado );
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- idem.
-				echo $this->accion_donacion( $id, $meta );
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- idem.
-				echo $this->accion_estado( $id, $pagado );
+				if ( Admin_Record_Actions::user_can() ) {
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML propio, escapado dentro.
+					echo $this->accion_reenvio( $id, $pagado );
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- idem.
+					echo $this->accion_donacion( $id, $meta );
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- idem.
+					echo $this->accion_estado( $id, $pagado );
+				}
 				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- idem.
 				echo $this->enlace_origen( $meta );
 				?>
