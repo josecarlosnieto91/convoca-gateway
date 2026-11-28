@@ -15,16 +15,14 @@ namespace Convoca\Gateway\Tests {
 			$GLOBALS['__gw_sql']     = array();
 		}
 
-		public function test_reserva_en_la_fila_de_opciones_y_devuelve_la_secuencia(): void {
+		public function test_reserva_bajo_cerrojo_y_devuelve_secuencias_consecutivas(): void {
 			$GLOBALS['__gw_get_var'] = 1;
 			$this->assertSame( 1, \Convoca\Gateway\Receipt_Generator::next_sequence( 'recibo', 2026 ) );
-			$sql = implode( "\n", $GLOBALS['__gw_sql'] );
-			$this->assertStringContainsString( 'LAST_INSERT_ID(option_value + 1)', $sql );
-			$this->assertStringContainsString( 'VALUES (%s, LAST_INSERT_ID(1)', $sql );
-			$this->assertArrayNotHasKey( 'convoca_gateway_receipt_seq_recibo_2026', $GLOBALS['__gw_options'], 'No se reserva con leer-modificar-escribir' );
-
-			$GLOBALS['__gw_get_var'] = 2;
 			$this->assertSame( 2, \Convoca\Gateway\Receipt_Generator::next_sequence( 'recibo', 2026 ) );
+			$this->assertSame( 2, $GLOBALS['__gw_options']['convoca_gateway_receipt_seq_recibo_2026'] );
+			$src = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/Receipt_Generator.php' );
+			$this->assertStringContainsString( 'SELECT GET_LOCK(%s, 5)', $src );
+			$this->assertStringContainsString( 'SELECT RELEASE_LOCK(%s)', $src );
 		}
 
 		public function test_un_pago_repetido_conserva_su_numero(): void {

@@ -1,3 +1,11 @@
+## [2.16.12] — 2026-11-27
+
+### Corregido
+
+- **La secuencia de recibos se reserva con `GET_LOCK` (#19).** El incremento atómico anterior no
+  fijaba `LAST_INSERT_ID` en la inserción (demo: 65585,2); con cerrojo de MySQL las dos peticiones
+  se serializan y devuelven 1 y 2.
+
 ## [2.16.11] — 2026-11-27
 
 ### Corregido
