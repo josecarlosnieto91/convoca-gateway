@@ -456,7 +456,8 @@ class AdminPaymentsPantallaTest extends TestCase
         $this->assertStringContainsString('Ver justificante', $html);
         $this->assertStringContainsString('Pago completado', $html, 'el registro de eventos es lo que hace útil la ficha');
         $this->assertStringContainsString('Ver inscripción original', $html, 'un pago de inscripción enlaza a su inscripción');
-        $this->assertStringContainsString('Reembolsado', $html, 'un pago cobrado se puede reembolsar');
+        $this->assertStringContainsString('Devolver', $html, 'un pago cobrado se puede devolver');
+        $this->assertStringContainsString('por el TPV', $html);
     }
 
     public function test_una_ficha_sin_eventos_lo_dice(): void

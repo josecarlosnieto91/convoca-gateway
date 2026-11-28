@@ -316,17 +316,15 @@ class Admin_Payments extends \WP_List_Table {
 			return '—';
 		}
 
-		$url = wp_nonce_url(
-			admin_url( 'admin-post.php?action=convoca_gateway_refund&pago=' . $pago_id ),
-			'convoca_refund_' . $pago_id
-		);
-
 		$total = CPT_Pago::format_amount( Refunds::pendiente( $pago_id ) );
+		$nonce = wp_nonce_field( 'convoca_refund_' . $pago_id, '_wpnonce', true, false );
 
 		return sprintf(
-			'<a href="%1$s" class="button" onclick="return confirm(%2$s);">%3$s</a><br><small>%4$s</small>',
-			esc_url( $url ),
-			esc_js( sprintf( /* translators: %s: importe */ __( '¿Devolver %s? No se puede deshacer.', 'convoca-gateway' ), $total ) ),
+			'<form method="post" action="%1$s" style="display:inline" onsubmit="return confirm(%2$s);">%3$s<input type="hidden" name="action" value="convoca_gateway_refund"><input type="hidden" name="pago" value="%4$d"><button type="submit" class="button">%5$s</button></form><br><small>%6$s</small>',
+			esc_url( admin_url( 'admin-post.php' ) ),
+			esc_js( sprintf( /* translators: %s: importe */ __( '¿Devolver %s € por el TPV? No se puede deshacer.', 'convoca-gateway' ), $total ) ),
+			$nonce,
+			$pago_id,
 			esc_html__( 'Devolver', 'convoca-gateway' ),
 			esc_html( $total )
 		);
@@ -338,7 +336,7 @@ class Admin_Payments extends \WP_List_Table {
 	 * @return void
 	 */
 	public function handle_refund_request(): void {
-		$pago_id = isset( $_GET['pago'] ) ? absint( wp_unslash( $_GET['pago'] ) ) : 0;
+		$pago_id = isset( $_POST['pago'] ) ? absint( wp_unslash( $_POST['pago'] ) ) : 0;
 
 		check_admin_referer( 'convoca_refund_' . $pago_id );
 
