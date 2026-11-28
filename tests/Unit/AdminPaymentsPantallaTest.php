@@ -36,6 +36,7 @@ class AdminPaymentsPantallaTest extends TestCase
         $GLOBALS['__gw_paginacion'] = [];
         $GLOBALS['__gw_list_table_args'] = [];
         $GLOBALS['__gw_nonce_ok'] = true;
+        $GLOBALS['__gw_get_var'] = '1';
         unset($GLOBALS['__gw_submit_buttons']);
         Logger::$escritos = [];
         Logger::$logs = [];

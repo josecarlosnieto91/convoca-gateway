@@ -90,77 +90,116 @@ class Refunds {
 	 * @return array<string,mixed>|\WP_Error
 	 */
 	public static function ejecutar( int $pago_id, int $cents = 0, string $motivo = '' ): array|\WP_Error {
-		if ( ! self::disponible( $pago_id ) ) {
-			return new \WP_Error( 'no_disponible', __( 'Este pago no admite devolución.', 'convoca-gateway' ) );
+		global $wpdb;
+
+		// Un solo cerrojo por pago, tomado ANTES de comprobar saldo y de hablar con el TPV.
+		// Si otra devolución está en curso, esta no espera ni vuelve a llamar al TPV: devuelve
+		// el resultado idempotente de lo ya devuelto (#18).
+		$lock = 'convoca_refund_' . $pago_id;
+		$got  = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) );
+
+		if ( '1' !== $got ) {
+			return self::resultado_idempotente( $pago_id );
 		}
 
-		$pendiente = self::pendiente( $pago_id );
-		$cents     = $cents > 0 ? $cents : $pendiente;
+		try {
+			if ( ! self::disponible( $pago_id ) ) {
+				if ( 'refunded' === (string) get_post_meta( $pago_id, '_convoca_status', true ) ) {
+					return self::resultado_idempotente( $pago_id );
+				}
 
-		if ( $cents > $pendiente ) {
-			return new \WP_Error( 'importe_excesivo', __( 'No se puede devolver más de lo cobrado.', 'convoca-gateway' ) );
-		}
+				return new \WP_Error( 'no_disponible', __( 'Este pago no admite devolución.', 'convoca-gateway' ) );
+			}
 
-		$order = (string) get_post_meta( $pago_id, '_convoca_order_id', true );
+			$pendiente = self::pendiente( $pago_id );
+			$cents     = $cents > 0 ? $cents : $pendiente;
 
-		/**
-		 * Permite sustituir la llamada al TPV (otra pasarela, o una prueba).
-		 *
-		 * Con `null` se habla con Redsys, que es lo que pasa en producción.
-		 *
-		 * @param array<string,mixed>|\WP_Error|null $resultado Resultado ya calculado, o null.
-		 * @param int                                 $pago_id   Pago.
-		 * @param int                                 $cents     Céntimos a devolver.
-		 */
-		$resultado = apply_filters( 'convoca_gateway_refund_result', null, $pago_id, $cents );
+			if ( $cents > $pendiente ) {
+				return new \WP_Error( 'importe_excesivo', __( 'No se puede devolver más de lo cobrado.', 'convoca-gateway' ) );
+			}
 
-		if ( null === $resultado ) {
-			$resultado = Redsys_Client::refund(
-				array(
-					'order_id'     => $order,
-					'amount_cents' => $cents,
-				)
+			$order = (string) get_post_meta( $pago_id, '_convoca_order_id', true );
+
+			/**
+			 * Permite sustituir la llamada al TPV (otra pasarela, o una prueba).
+			 *
+			 * Con `null` se habla con Redsys, que es lo que pasa en producción.
+			 *
+			 * @param array<string,mixed>|\WP_Error|null $resultado Resultado ya calculado, o null.
+			 * @param int                                 $pago_id   Pago.
+			 * @param int                                 $cents     Céntimos a devolver.
+			 */
+			$resultado = apply_filters( 'convoca_gateway_refund_result', null, $pago_id, $cents );
+
+			if ( null === $resultado ) {
+				$resultado = Redsys_Client::refund(
+					array(
+						'order_id'     => $order,
+						'amount_cents' => $cents,
+					)
+				);
+			}
+
+			if ( is_wp_error( $resultado ) ) {
+				return $resultado;
+			}
+
+			if ( empty( $resultado['approved'] ) ) {
+				return new \WP_Error(
+					'rechazada',
+					sprintf(
+						/* translators: %s: código de respuesta del TPV */
+						__( 'El TPV rechazó la devolución (código %s).', 'convoca-gateway' ),
+						(string) ( $resultado['response'] ?? '' )
+					)
+				);
+			}
+
+			$devuelto = self::devuelto( $pago_id ) + $cents;
+			$total    = (int) get_post_meta( $pago_id, '_convoca_amount_cents', true );
+			$parcial  = $devuelto < $total;
+
+			update_post_meta( $pago_id, self::META_CENTS, $devuelto );
+			update_post_meta( $pago_id, self::META_AT, current_time( 'mysql' ) );
+			update_post_meta( $pago_id, self::META_REF, (string) ( $resultado['response'] ?? '' ) );
+			update_post_meta( $pago_id, self::META_REASON, sanitize_text_field( $motivo ) );
+			update_post_meta( $pago_id, '_convoca_status', $parcial ? 'partially_refunded' : 'refunded' );
+
+			/**
+			 * Un pago se ha devuelto.
+			 *
+			 * @param int  $pago_id Pago.
+			 * @param int  $cents   Céntimos devueltos en esta operación.
+			 * @param bool $parcial Si queda algo por devolver.
+			 */
+			do_action( 'convoca_gateway_payment_refunded', $pago_id, $cents, $parcial );
+
+			return array(
+				'cents'   => $cents,
+				'parcial' => $parcial,
+				'estado'  => $parcial ? 'partially_refunded' : 'refunded',
 			);
+		} finally {
+			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
 		}
+	}
 
-		if ( is_wp_error( $resultado ) ) {
-			return $resultado;
-		}
-
-		if ( empty( $resultado['approved'] ) ) {
-			return new \WP_Error(
-				'rechazada',
-				sprintf(
-					/* translators: %s: código de respuesta del TPV */
-					__( 'El TPV rechazó la devolución (código %s).', 'convoca-gateway' ),
-					(string) ( $resultado['response'] ?? '' )
-				)
-			);
-		}
-
-		$devuelto = self::devuelto( $pago_id ) + $cents;
+	/**
+	 * Resultado de una solicitud que no debe mover dinero otra vez.
+	 *
+	 * @param int $pago_id Pago.
+	 * @return array<string,mixed>
+	 */
+	private static function resultado_idempotente( int $pago_id ): array {
 		$total    = (int) get_post_meta( $pago_id, '_convoca_amount_cents', true );
-		$parcial  = $devuelto < $total;
-
-		update_post_meta( $pago_id, self::META_CENTS, $devuelto );
-		update_post_meta( $pago_id, self::META_AT, current_time( 'mysql' ) );
-		update_post_meta( $pago_id, self::META_REF, (string) ( $resultado['response'] ?? '' ) );
-		update_post_meta( $pago_id, self::META_REASON, sanitize_text_field( $motivo ) );
-		update_post_meta( $pago_id, '_convoca_status', $parcial ? 'partially_refunded' : 'refunded' );
-
-		/**
-		 * Un pago se ha devuelto.
-		 *
-		 * @param int  $pago_id Pago.
-		 * @param int  $cents   Céntimos devueltos en esta operación.
-		 * @param bool $parcial Si queda algo por devolver.
-		 */
-		do_action( 'convoca_gateway_payment_refunded', $pago_id, $cents, $parcial );
+		$devuelto = self::devuelto( $pago_id );
+		$parcial  = $devuelto > 0 && $devuelto < $total;
 
 		return array(
-			'cents'   => $cents,
-			'parcial' => $parcial,
-			'estado'  => $parcial ? 'partially_refunded' : 'refunded',
+			'cents'       => 0,
+			'parcial'     => $parcial,
+			'estado'      => $parcial ? 'partially_refunded' : ( $devuelto > 0 ? 'refunded' : 'paid' ),
+			'idempotente' => true,
 		);
 	}
 }

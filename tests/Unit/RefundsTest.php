@@ -29,6 +29,7 @@ final class RefundsTest extends TestCase {
 		$GLOBALS['__gw_inserted'] = array();
 		$GLOBALS['__gw_options']  = array();
 		$GLOBALS['__gw_filtros']  = array();
+		$GLOBALS['__gw_get_var']  = '1';
 
 		$this->pago = CPT_Pago::create(
 			array(
@@ -89,9 +90,39 @@ final class RefundsTest extends TestCase {
 
 		remove_filter( 'convoca_gateway_refund_result', array( $this, 'aprobar' ), 10 );
 
-		$this->assertInstanceOf( \WP_Error::class, $segunda );
-		$this->assertSame( 'no_disponible', $segunda->get_error_code() );
+		$this->assertIsArray( $segunda );
+		$this->assertTrue( $segunda['idempotente'], 'la segunda solicitud recibe un resultado idempotente' );
+		$this->assertSame( 0, $segunda['cents'], 'no se mueve dinero otra vez' );
 		$this->assertSame( 5000, $GLOBALS['__gw_meta'][ $this->pago ][ Refunds::META_CENTS ] );
+	}
+
+	/**
+	 * Dos solicitudes solapadas: la segunda no llama al TPV ni suma al devuelto.
+	 */
+	public function test_dos_solicitudes_solapadas_mueven_dinero_una_sola_vez(): void {
+		$llamadas = 0;
+		add_filter(
+			'convoca_gateway_refund_result',
+			static function () use ( &$llamadas ) {
+				++$llamadas;
+				return array( 'approved' => true, 'response' => 'OK' );
+			},
+			10,
+			3
+		);
+
+		// El otro proceso tiene el cerrojo del pago: esta solicitud no espera ni cobra.
+		$GLOBALS['__gw_get_var'] = '0';
+		$resultado               = Refunds::ejecutar( $this->pago, 2000, 'Doble clic' );
+		$GLOBALS['__gw_get_var'] = '1';
+
+		remove_filter( 'convoca_gateway_refund_result', array( $this, 'aprobar' ), 10 );
+
+		$this->assertIsArray( $resultado );
+		$this->assertTrue( $resultado['idempotente'] );
+		$this->assertSame( 0, $resultado['cents'] );
+		$this->assertSame( 0, $llamadas, 'la segunda solicitud no habla con el TPV' );
+		$this->assertSame( 0, Refunds::devuelto( $this->pago ) );
 	}
 
 	/**
