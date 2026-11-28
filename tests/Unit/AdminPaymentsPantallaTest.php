@@ -194,6 +194,36 @@ class AdminPaymentsPantallaTest extends TestCase
         $this->assertSame([], $this->privado('get_bulk_actions'), 'una acción que no se puede hacer no se pinta');
     }
 
+    public function test_quien_solo_ve_pagos_no_recibe_formularios_de_accion(): void
+    {
+        $this->pago( 60, [ 'order_id' => 'PED-60', 'status' => 'paid', 'amount_cents' => 5000, 'method' => 'tarjeta' ] );
+        $GLOBALS['__gw_caps'] = [ 'convoca_view_payments' => true, 'convoca_manage_payments' => false, 'manage_options' => false ];
+        $_GET = [ 'page' => 'conv-gateway-payments-detail', 'id' => 60 ];
+
+        ob_start();
+        $this->pantalla()->render_page();
+        $html = (string) ob_get_clean();
+
+        $this->assertStringNotContainsString( 'Reenviar email de confirmación', $html );
+        $this->assertStringNotContainsString( 'Devolver', $html );
+        $this->assertStringNotContainsString( 'Este pago es una donación', $html );
+        $this->assertStringNotContainsString( 'Confirmar Pago Manual', $html );
+    }
+
+    public function test_un_post_de_accion_sin_gestion_devuelve_403(): void
+    {
+        $GLOBALS['__gw_caps'] = [ 'convoca_view_payments' => true, 'convoca_manage_payments' => false, 'manage_options' => false ];
+        $_POST = [ 'convoca_gateway_refund_payment' => '1' ];
+        $tabla = new Admin_Payments();
+        $meta  = [];
+
+        $this->expectException( \RuntimeException::class );
+        $this->expectExceptionMessage( 'No tienes permiso para modificar pagos.' );
+
+        $ref = new \ReflectionMethod( Admin_Payments::class, 'handle_detail_actions' );
+        $ref->invokeArgs( $tabla, [ 60, &$meta ] );
+    }
+
     // ── la barra de filtros ────────────────────────────────────────────────────────────
 
     public function test_los_filtros_solo_salen_arriba(): void

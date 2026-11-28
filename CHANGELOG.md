@@ -1,3 +1,11 @@
+## [2.16.26] — 2026-11-27
+
+### Corregido
+
+- **Ver pagos ya no permite mover dinero (#22).** Devolución, pago manual y donativo exigen
+  `convoca_manage_payments` o administrador; con solo `convoca_view_payments` no se pintan los
+  formularios y un POST directo devuelve 403.
+
 ## [2.16.25] — 2026-11-27
 
 ### Corregido

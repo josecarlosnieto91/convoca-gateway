@@ -312,7 +312,7 @@ class Admin_Payments extends \WP_List_Table {
 	public function column_refund( $item ): string {
 		$pago_id = (int) $item->ID;
 
-		if ( ! Refunds::disponible( $pago_id ) ) {
+		if ( ! Refunds::disponible( $pago_id ) || ! Admin_Record_Actions::user_can() ) {
 			return '—';
 		}
 
@@ -340,8 +340,8 @@ class Admin_Payments extends \WP_List_Table {
 
 		check_admin_referer( 'convoca_refund_' . $pago_id );
 
-		if ( ! current_user_can( 'convoca_view_payments' ) ) {
-			wp_die( esc_html__( 'No tienes permiso para devolver pagos.', 'convoca-gateway' ) );
+		if ( ! Admin_Record_Actions::user_can() ) {
+			wp_die( esc_html__( 'No tienes permiso para devolver pagos.', 'convoca-gateway' ), '', array( 'response' => 403 ) );
 		}
 
 		$resultado = Refunds::ejecutar( $pago_id, 0, __( 'Devolución desde el panel', 'convoca-gateway' ) );
@@ -533,6 +533,13 @@ class Admin_Payments extends \WP_List_Table {
 	 * @return void
 	 */
 	private function handle_detail_actions( int $id, array &$meta ): void {
+		// Cualquier acción de la ficha mueve el libro de caja: exige gestión, no solo lectura (#22).
+		$acciones = array( 'convoca_gateway_resend_email', 'convoca_gateway_refund_payment', 'convoca_gateway_mark_paid', 'convoca_gateway_toggle_donacion' );
+		$intento  = array_intersect_key( $_POST, array_flip( $acciones ) );
+		if ( ! empty( $intento ) && ! Admin_Record_Actions::user_can() ) {
+			wp_die( esc_html__( 'No tienes permiso para modificar pagos.', 'convoca-gateway' ), '', array( 'response' => 403 ) );
+		}
+
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- cada rama verifica su nonce con check_admin_referer().
 		if ( isset( $_POST['convoca_gateway_resend_email'] ) && check_admin_referer( 'convoca_gateway_resend_' . $id ) ) {
 			do_action( 'convoca_gateway_resend_email', $id );
