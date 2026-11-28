@@ -1,3 +1,10 @@
+## [2.16.21] — 2026-11-27
+
+### Corregido
+
+- **El recordatorio solo se marca si el correo sale (#27).** Si no hay correo o falla el mailer,
+  queda `_convoca_reminder_error` con el motivo y el siguiente barrido reintenta, sin quemar el aviso.
+
 ## [2.16.20] — 2026-11-27
 
 ### Corregido

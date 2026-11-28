@@ -306,6 +306,33 @@ class Email_Notifications {
 	}
 
 	/**
+	 * Motivo por el que un recordatorio no sale, para poder reintentarlo (#27).
+	 *
+	 * @param array<string, mixed> $meta Meta del pago.
+	 * @param int                  $now  Ahora.
+	 * @return string
+	 */
+	private static function reminder_failure_reason( array $meta, int $now ): string {
+		if ( '' !== (string) ( $meta['_convoca_reminder_sent'] ?? '' ) ) {
+			return 'ya_avisado';
+		}
+		if ( 'pending' !== (string) ( $meta['_convoca_status'] ?? '' ) ) {
+			return 'no_pendiente';
+		}
+		if ( '' === self::reminder_email( $meta ) ) {
+			return 'sin_email';
+		}
+		$expira = (int) ( $meta['_convoca_expires_at'] ?? 0 );
+		if ( $expira > 0 && $expira < $now ) {
+			return 'enlace_caducado';
+		}
+		if ( ! Pending_Payments::is_stuck( $meta, $now ) ) {
+			return 'demasiado_reciente';
+		}
+		return 'envio_fallido';
+	}
+
+	/**
 	 * Recuerda a quien dejó su correo que dejó un pago a medias.
 	 *
 	 * @param int      $pago_id Pago.
@@ -320,6 +347,7 @@ class Email_Notifications {
 		}
 
 		if ( ! self::should_remind( $meta, $now ) ) {
+			update_post_meta( $pago_id, '_convoca_reminder_error', self::reminder_failure_reason( $meta, $now ) );
 			return false;
 		}
 
@@ -334,11 +362,18 @@ class Email_Notifications {
 		$instancia = new self();
 		$vars      = $instancia->get_template_vars( $pago_id );
 
-		return $instancia->deliver(
+		$enviado = $instancia->deliver(
 			self::reminder_email( $meta ),
 			str_replace( array_keys( $vars ), array_values( $vars ), $subject ),
 			str_replace( array_keys( $vars ), array_values( $vars ), $body )
 		);
+		if ( ! $enviado ) {
+			update_post_meta( $pago_id, '_convoca_reminder_error', 'envio_fallido' );
+			return false;
+		}
+
+		delete_post_meta( $pago_id, '_convoca_reminder_error' );
+		return true;
 	}
 
 	/**
@@ -386,10 +421,9 @@ class Email_Notifications {
 
 			if ( self::send_pending_reminder( $id, $now ) ) {
 				++$enviados;
+				update_post_meta( $id, '_convoca_reminder_sent', $now );
 			}
-
-			// Se haya podido avisar o no, no se vuelve a mirar: un aviso, no una campaña.
-			update_post_meta( $id, '_convoca_reminder_sent', $now );
+			// Si falla, no se marca: queda el motivo y el siguiente barrido reintenta.
 		}
 
 		return $enviados;
