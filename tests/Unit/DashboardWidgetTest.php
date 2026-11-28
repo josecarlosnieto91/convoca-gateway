@@ -245,8 +245,9 @@ class DashboardWidgetTest extends TestCase
         $widget = new Dashboard_Widget();
 
         $hooks = array_column($GLOBALS['__gw_hooks'], 0);
-        $this->assertContains('convoca_gateway_payment_completed', $hooks);
+        $this->assertContains('convoca_payment_completed', $hooks);
         $this->assertContains('convoca_gateway_payment_refunded', $hooks);
+        $this->assertNotContains('convoca_gateway_payment_completed', $hooks, 'no se escucha el hook deprecado');
 
         $widget->flush_cache(101);
         $this->assertArrayNotHasKey('convoca_gateway_dashboard_stats', $GLOBALS['__gw_transients'], 'el resumen no espera la hora de caché');

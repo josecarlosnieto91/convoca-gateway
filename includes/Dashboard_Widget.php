@@ -31,7 +31,6 @@ class Dashboard_Widget {
 
 	public function __construct() {
 		add_action( 'wp_dashboard_setup', array( $this, 'register_widget' ) );
-		add_action( 'convoca_gateway_payment_completed', array( $this, 'flush_cache' ) );
 		add_action( 'convoca_payment_completed', array( $this, 'flush_cache' ) );
 		add_action( 'convoca_gateway_payment_refunded', array( $this, 'flush_cache' ) );
 	}
