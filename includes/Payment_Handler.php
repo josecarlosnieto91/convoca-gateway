@@ -114,8 +114,7 @@ class Payment_Handler {
 			return $this->render_manual_form();
 		}
 
-		$expires_param = wp_unslash( $_GET['convoca_gateway_expires'] ?? null );
-		$legacy_ts     = (int) ( wp_unslash( $_GET['convoca_gateway_t'] ?? 0 ) );
+		$legacy_ts = (int) ( wp_unslash( $_GET['convoca_gateway_t'] ?? 0 ) );
 
 		// 1. Check if it is a legacy link (uses conv_t).
 		if ( $legacy_ts > 0 ) {
@@ -123,15 +122,13 @@ class Payment_Handler {
 		}
 
 		// 2. Otherwise, treat as a new link payment (link generator).
-		// The expiration is optional in the URL (it's 0 for 'never'),.
-		// we'll use the param if present or 0 otherwise.
-		return $this->render_link_payment_page( $pago_id, $key, (int) ( $expires_param ?? 0 ) );
+		return $this->render_link_payment_page( $pago_id, $key );
 	}
 
 	/**
 	 * Render payment page for link-generated payments (new system).
 	 */
-	private function render_link_payment_page( int $pago_id, string $key, int $expires_ts ): string {
+	private function render_link_payment_page( int $pago_id, string $key ): string {
 		$post = get_post( $pago_id );
 		if ( ! $post || $post->post_type !== 'pago' ) {
 			return '<div class="convoca-alert convoca-alert--danger">' . esc_html__( 'Pago no encontrado.', 'convoca-gateway' ) . '</div>';
@@ -279,7 +276,7 @@ class Payment_Handler {
 	 */
 	private function render_link_form( int $pago_id, array $meta, string $product_desc, int $amount_cents, string $suggested_method, string $recipient_email, array $params, bool $es_plantilla = true ): string {
 		$amount_display = CPT_Pago::format_amount( $amount_cents );
-		$base_url       = self::build_payment_url( $pago_id, (string) get_post_meta( $pago_id, '_convoca_link_key', true ), (int) get_post_meta( $pago_id, '_convoca_expires_at', true ) );
+		$base_url       = self::build_payment_url( $pago_id, (string) get_post_meta( $pago_id, '_convoca_link_key', true ) );
 
 		$settings         = get_option( 'convoca_gateway_settings', array() );
 		$transfer_enabled = ! empty( $settings['iban'] );
@@ -1304,7 +1301,6 @@ class Payment_Handler {
 			$wpdb->query( "SAVEPOINT $savepoint_name" );
 		}
 		++$savepoint_depth;
-		$outer_transaction = false;
 
 		// 2. Find and LOCK the payment in a single step to prevent race conditions
 		$pago_id = CPT_Pago::find_by_order_locked( $order_id );
@@ -1532,10 +1528,7 @@ class Payment_Handler {
 		// Safety check: if the payment is not paid, show an error and a link to retry.
 		if ( ( $meta['status'] ?? '' ) !== 'paid' ) {
 			$token = get_post_meta( $pago_id, '_convoca_link_key', true );
-			// E2E-4: $expires puede ser string vacío; la firma exige ?int|null.
-			$expires_raw = get_post_meta( $pago_id, '_convoca_expires_at', true );
-			$expires     = is_numeric( $expires_raw ) ? (int) $expires_raw : null;
-			$url         = self::build_payment_url( $pago_id, is_string( $token ) ? $token : '', $expires );
+			$url   = self::build_payment_url( $pago_id, is_string( $token ) ? $token : '' );
 
 			return '<div class="convoca-alert convoca-alert--warning">
                 <h4>⚠️ Pago aún no confirmado</h4>
@@ -1714,11 +1707,10 @@ class Payment_Handler {
 	 *
 	 * @param int    $pago_id    Pago.
 	 * @param string $token      Token del enlace de pago.
-	 * @param int    $expires_ts Caducidad opcional.
 	 * @return string
 	 */
-	public static function build_payment_url( int $pago_id, string $token = '', ?int $expires_ts = null ): string {
-		return Pago_Cobros::url_de_pago( $pago_id, $token, $expires_ts );
+	public static function build_payment_url( int $pago_id, string $token = '' ): string {
+		return Pago_Cobros::url_de_pago( $pago_id, $token );
 	}
 	/**
 	 * Alias de compatibilidad de `build_payment_url()`.
@@ -1727,10 +1719,9 @@ class Payment_Handler {
 	 *
 	 * @param int    $pago_id    Pago.
 	 * @param string $token      Token del enlace de pago.
-	 * @param int    $expires_ts Caducidad opcional.
 	 * @return string
 	 */
-	public static function get_payment_link( int $pago_id, string $token = '', ?int $expires_ts = null ): string {
-		return Pago_Cobros::enlace_de_pago( $pago_id, $token, $expires_ts );
+	public static function get_payment_link( int $pago_id, string $token = '' ): string {
+		return Pago_Cobros::enlace_de_pago( $pago_id, $token );
 	}
 }

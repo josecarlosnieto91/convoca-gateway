@@ -1,3 +1,12 @@
+## [2.16.15] — 2026-11-27
+
+### Corregido
+
+- **Limpieza de la ruta de pago (#32).** Fuera la variable de transacción sin uso, el parámetro de
+  caducidad que se aceptaba y se ignoraba (`build_payment_url`/`url_de_pago`) y el constructor
+  `build_payment_link()` con su opción inexistente. Sin cambio de comportamiento; desaparece el
+  único test omitido del gateway.
+
 ## [2.16.14] — 2026-11-27
 
 ### Corregido

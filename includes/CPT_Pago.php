@@ -549,31 +549,4 @@ class CPT_Pago {
 
 		return count( $pagos );
 	}
-
-	/**
-	 * Build a payment link URL.
-	 *
-	 * @param int    $pago_id    Payment post ID.
-	 * @param string $token      Payment link token.
-	 * @param int    $expires_ts Optional. Expiration timestamp (not used in URL for security, kept for signature compatibility).
-	 * @return string Full payment URL.
-	 */
-	public static function build_payment_link( int $pago_id, string $token, ?int $expires_ts = null ): string {
-		$payment_page_id = get_option( 'convoca_gateway_payment_page_id', 0 );
-		if ( $payment_page_id ) {
-			$base_url = get_permalink( $payment_page_id );
-		}
-
-		if ( empty( $base_url ) ) {
-			$base_url = home_url( '/pago' );
-		}
-
-		return add_query_arg(
-			array(
-				'convoca_gateway_pago' => $pago_id,
-				'convoca_gateway_key'  => $token,
-			),
-			$base_url
-		);
-	}
 }

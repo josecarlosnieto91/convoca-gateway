@@ -66,7 +66,7 @@ class Email_Notifications {
 		$concepto     = (string) get_post_meta( $pago_id, '_convoca_product_desc', true );
 		$token        = get_post_meta( $pago_id, '_convoca_link_key', true );
 		$expires      = get_post_meta( $pago_id, '_convoca_expires_at', true );
-		$url          = Payment_Handler::build_payment_url( $pago_id, is_string( $token ) ? $token : '', is_numeric( $expires ) ? (int) $expires : null );
+		$url          = Payment_Handler::build_payment_url( $pago_id, is_string( $token ) ? $token : '' );
 
 		$label = '' !== $concepto ? $concepto : __( 'pago pendiente', 'convoca-gateway' );
 
@@ -100,7 +100,7 @@ class Email_Notifications {
 		$label    = '' !== $concepto ? $concepto : __( 'pago pendiente', 'convoca-gateway' );
 		$token    = get_post_meta( $pago_id, '_convoca_link_key', true );
 		$expires  = get_post_meta( $pago_id, '_convoca_expires_at', true );
-		$url      = Payment_Handler::build_payment_url( $pago_id, is_string( $token ) ? $token : '', is_numeric( $expires ) ? (int) $expires : null );
+		$url      = Payment_Handler::build_payment_url( $pago_id, is_string( $token ) ? $token : '' );
 
 		$hours = Link_Expiry::notice_hours();
 
@@ -478,10 +478,10 @@ class Email_Notifications {
 		$response     = (string) ( $extra['response_code'] ?? get_post_meta( $payment_id, '_convoca_redsys_response', true ) );
 
 		// Enlace de pago: con token si el registro lo tiene (así el reintento sigue
-		// valiendo y respeta su caducidad), y si no, el enlace firmado de siempre.
+		// valiendo), y si no, el enlace firmado de siempre.
 		$link_token  = (string) get_post_meta( $payment_id, '_convoca_link_key', true );
 		$payment_url = $link_token
-			? Payment_Handler::build_payment_url( $payment_id, $link_token, (int) get_post_meta( $payment_id, '_convoca_expires_at', true ) )
+			? Payment_Handler::build_payment_url( $payment_id, $link_token )
 			: Payment_Handler::build_payment_url( $payment_id );
 
 		$motivo = __( 'Tu banco rechazó la operación.', 'convoca-gateway' );

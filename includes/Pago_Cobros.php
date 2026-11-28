@@ -229,7 +229,7 @@ final class Pago_Cobros {
 		update_post_meta( $pago_id, '_convoca_link_key', $token );
 		update_post_meta( $pago_id, '_convoca_expires_at', $expires_ts );
 
-		$payment_url = self::url_de_pago( $pago_id, $token, $expires_ts );
+		$payment_url = self::url_de_pago( $pago_id, $token );
 
 		// Si el pago nace con un método YA elegido —lo normal en el alta de socio o de inscripción—, el
 		// enlace se lo lleva puesto. Sin esto la página de pago caía al selector genérico: quien había
@@ -282,10 +282,9 @@ final class Pago_Cobros {
 	 *
 	 * @param int    $pago_id    The payment post ID.
 	 * @param string $token      Optional token (for link payment).
-	 * @param int    $expires_ts Optional expiration timestamp.
 	 * @return string The signed URL.
 	 */
-	public static function url_de_pago( int $pago_id, string $token = '', ?int $expires_ts = null ): string {
+	public static function url_de_pago( int $pago_id, string $token = '' ): string {
 		$base_url = self::url_de_la_pagina();
 
 		$args = array( 'convoca_gateway_pago' => $pago_id );
@@ -313,11 +312,10 @@ final class Pago_Cobros {
 	 *
 	 * @param int    $pago_id    The payment post ID.
 	 * @param string $token      Optional token (for link payment).
-	 * @param int    $expires_ts Optional expiration timestamp.
 	 * @return string The signed URL.
 	 */
-	public static function enlace_de_pago( int $pago_id, string $token = '', ?int $expires_ts = null ): string {
-		return self::url_de_pago( $pago_id, $token, $expires_ts );
+	public static function enlace_de_pago( int $pago_id, string $token = '' ): string {
+		return self::url_de_pago( $pago_id, $token );
 	}
 
 	/**
