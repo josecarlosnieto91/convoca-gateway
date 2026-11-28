@@ -1,3 +1,11 @@
+## [2.16.29] — 2026-11-27
+
+### Corregido
+
+- **Devoluciones idempotentes ante solicitudes solapadas (#18).** Cerrojo `convoca_refund_<pago>`
+  antes de comprobar saldo y de llamar al TPV; la segunda solicitud devuelve `cents: 0` sin cargo
+  y el acumulado nunca supera el importe cobrado.
+
 ## [2.16.28] — 2026-11-27
 
 ### Corregido
