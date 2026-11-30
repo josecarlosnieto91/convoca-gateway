@@ -115,6 +115,17 @@ jobs:
         with:
           php-version: '8.3'
           tools: composer:v2, wp-cli
+      - name: Instalar WP-CLI (respaldo si setup-php falla)
+        run: |
+          if ! command -v wp >/dev/null 2>&1; then
+            for i in 1 2 3; do
+              curl -fsSL --retry 3 -o /tmp/wp-cli.phar https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar && break
+              sleep 5
+            done
+            chmod +x /tmp/wp-cli.phar
+            sudo mv /tmp/wp-cli.phar /usr/local/bin/wp
+          fi
+          wp --info
       - name: Cache Composer dependencies
         uses: actions/cache@v4
         with:
