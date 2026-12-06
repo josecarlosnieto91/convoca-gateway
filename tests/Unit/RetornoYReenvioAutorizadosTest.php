@@ -196,6 +196,16 @@ namespace Convoca\Gateway\Tests {
 			$this->assertStringContainsString( 'transferencia', (string) $prop->getValue( $handler ) );
 		}
 
+
+		// ── .htaccess de subidas — hallazgo 63 ─────────────────────
+
+		public function test_el_htaccess_de_subidas_no_usa_php_flag(): void {
+			$fuente = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/Payment_Handler.php' );
+
+			$this->assertStringNotContainsString( 'php_flag engine', $fuente, 'con PHP-FPM, php_flag en .htaccess da 500' );
+			$this->assertStringContainsString( 'Require all denied', $fuente );
+		}
+
 		// ── Solicitar nuevo enlace — hallazgo 57 ─────────────────────
 
 		public function test_regenerar_sin_la_clave_del_enlace_no_renueva_ni_manda_correo(): void {

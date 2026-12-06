@@ -101,30 +101,9 @@ class Payment_Handler {
 		$key       = sanitize_text_field( wp_unslash( $_GET['convoca_gateway_key'] ?? '' ) );
 		$legacy_ts = (int) ( wp_unslash( $_GET['convoca_gateway_t'] ?? 0 ) );
 
-		// Handle proof of payment upload. Va DESPUÉS de acreditar el pago (clave del enlace o
-		// firma legacy), con método transferencia y estado pendiente: antes se procesaba con un
-		// nonce anónimo y un ID, así que cualquiera sustituía el justificante de un pago ajeno.
+		// El justificante va después de acreditar el enlace (ver procesar_justificante()).
 		if ( isset( $_POST['convoca_gateway_upload_proof'] ) && check_admin_referer( 'convoca_gateway_proof_upload_action', 'convoca_gateway_proof_nonce' ) ) {
-			$meta_actual = $pago_id > 0 ? CPT_Pago::get_meta( $pago_id ) : array();
-			$autorizado  = $pago_id > 0 && (
-				$this->return_request_is_authorized( $pago_id )
-				|| ( $legacy_ts > 0 && $this->legacy_link_is_valid( $pago_id, $legacy_ts, $key ) )
-			);
-
-			if ( ! $autorizado ) {
-				$this->upload_error = __( 'Enlace de pago no válido. Abre el enlace que recibiste para adjuntar el justificante.', 'convoca-gateway' );
-			} elseif ( 'transferencia' !== (string) ( $meta_actual['method'] ?? '' ) ) {
-				$this->upload_error = __( 'El justificante solo se admite en un pago por transferencia.', 'convoca-gateway' );
-			} elseif ( 'pending' !== (string) ( $meta_actual['status'] ?? '' ) ) {
-				$this->upload_error = __( 'Este pago ya no admite justificante.', 'convoca-gateway' );
-			} else {
-				$upload_result = $this->handle_proof_upload( $pago_id );
-				if ( is_wp_error( $upload_result ) ) {
-					$this->upload_error = $upload_result->get_error_message();
-				} else {
-					$this->upload_success = true;
-				}
-			}
+			$this->procesar_justificante( $pago_id, $legacy_ts, $key );
 		}
 
 		if ( ! $pago_id || ! $key ) {
@@ -759,93 +738,97 @@ class Payment_Handler {
 	 * Handle proof of payment upload.
 	 */
 	private function handle_proof_upload( int $pago_id ): bool|\WP_Error {
-		if ( empty( $_FILES['convoca_gateway_proof_file']['name'] ) ) {
-			return new \WP_Error( 'no_file', 'No se ha seleccionado ningún archivo.' );
-		}
-
-		// Validate size (5MB limit).
-		$max_size = 5 * 1024 * 1024;
-		if ( $_FILES['convoca_gateway_proof_file']['size'] > $max_size ) {
-			return new \WP_Error( 'file_too_large', 'El archivo es demasiado grande. El límite es de 5MB.' );
-		}
-
-		if ( ! function_exists( 'wp_handle_upload' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-
-		// Use the smaller of our limit and the server's max upload size.
-		$max_size = min( 5 * 1024 * 1024, wp_max_upload_size() );
-		if ( $_FILES['convoca_gateway_proof_file']['size'] > $max_size ) {
-			$max_mb = $max_size / 1024 / 1024;
-			/* translators: %s: Maximum file size in megabytes */
-			return new \WP_Error( 'file_too_large', sprintf( esc_html__( 'El archivo es demasiado grande. El límite es de %sMB.', 'convoca-gateway' ), $max_mb ) );
-		}
-
-		$uploaded_file    = $_FILES['convoca_gateway_proof_file'];
-		$upload_overrides = array( 'test_form' => false );
-
-		// Validate file type using WordPress's built-in function (handles mime_content_type fallback).
-		$filetype = wp_check_filetype_and_ext( $uploaded_file['tmp_name'], $uploaded_file['name'] );
-		if ( ! $filetype['type'] || ! $filetype['ext'] ) {
-			return new \WP_Error( 'invalid_type', 'El tipo de archivo no está permitido. Solo se aceptan PDF, JPG y PNG.' );
-		}
-
-		$allowed_types = array( 'application/pdf', 'image/jpeg', 'image/png' );
-		if ( ! in_array( $filetype['type'], $allowed_types, true ) ) {
-			return new \WP_Error( 'invalid_mime', 'El contenido del archivo no coincide con una extensión permitida.' );
-		}
-
-		// Regenerate filename with UUID to prevent path traversal via original name.
-		$uploaded_file['name'] = wp_generate_uuid4() . '.' . $filetype['ext'];
-
-		// Validate real MIME type (Task 41).
-		if ( function_exists( 'mime_content_type' ) ) {
-			$real_mime     = mime_content_type( $uploaded_file['tmp_name'] );
-			$allowed_mimes = array( 'application/pdf', 'image/jpeg', 'image/png' );
-			if ( ! in_array( $real_mime, $allowed_mimes, true ) ) {
-				return new \WP_Error( 'invalid_mime', 'El contenido del archivo no coincide con su extensión o no es un tipo permitido.' );
-			}
+		$uploaded_file = $this->fichero_justificante();
+		if ( is_wp_error( $uploaded_file ) ) {
+			return $uploaded_file;
 		}
 
 		// Delete previous file if exists.
 		$old_url = get_post_meta( $pago_id, '_convoca_proof_file', true );
 		if ( $old_url ) {
 			$upload_dir = wp_upload_dir();
-			$old_path   = str_replace( $upload_dir['baseurl'], $upload_dir['basedir'], $old_url );
+			$old_path   = str_replace( $upload_dir['baseurl'], $upload_dir['basedir'], (string) $old_url );
 			if ( file_exists( $old_path ) ) {
 				wp_delete_file( $old_path );
 			}
 		}
 
-		$movefile = wp_handle_upload( $uploaded_file, $upload_overrides );
+		$movefile = wp_handle_upload( $uploaded_file, array( 'test_form' => false ) );
 
-		if ( $movefile && ! isset( $movefile['error'] ) ) {
-			update_post_meta( $pago_id, '_convoca_proof_file', $movefile['url'] );
-
-			// Protect the upload directory against script execution.
-			$upload_dir    = wp_upload_dir();
-			$htaccess_path = $upload_dir['basedir'] . '/.htaccess';
-			if ( ! file_exists( $htaccess_path ) ) {
-				file_put_contents( $htaccess_path, "Options -ExecCGI\nphp_flag engine off\n<Files *.php>\n    deny from all\n</Files>\n" );
-			}
-
-			// Add a note to the payment.
-			$notes  = get_post_meta( $pago_id, '_convoca_notes', true );
-			$notes .= "\n\n[USER] Justificante de pago adjuntado el " . wp_date( 'd/m/Y H:i' ) . ': ' . $movefile['url'];
-			update_post_meta( $pago_id, '_convoca_notes', $notes );
-
-			\Convoca\Core\Logger::info(
-				"Justificante de pago subido para Pago #$pago_id",
-				'Gateway/ProofUpload',
-				$pago_id
-			);
-
-			return true;
-		} else {
+		if ( isset( $movefile['error'] ) ) {
 			return new \WP_Error( 'upload_error', $movefile['error'] );
 		}
+
+		update_post_meta( $pago_id, '_convoca_proof_file', $movefile['url'] );
+		$this->proteger_directorio_subidas();
+
+		$notes  = (string) get_post_meta( $pago_id, '_convoca_notes', true );
+		$notes .= "\n\n[USER] Justificante de pago adjuntado el " . wp_date( 'd/m/Y H:i' ) . ': ' . $movefile['url'];
+		update_post_meta( $pago_id, '_convoca_notes', $notes );
+
+		\Convoca\Core\Logger::info( "Justificante de pago subido para Pago #$pago_id", 'Gateway/ProofUpload', $pago_id );
+
+		return true;
 	}
 
+	/**
+	 * Valida el fichero del justificante y le pone un nombre seguro.
+	 *
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	private function fichero_justificante(): array|\WP_Error {
+		if ( empty( $_FILES['convoca_gateway_proof_file']['name'] ) ) {
+			return new \WP_Error( 'no_file', 'No se ha seleccionado ningún archivo.' );
+		}
+
+		$file = $_FILES['convoca_gateway_proof_file'];
+		$max  = min( 5 * 1024 * 1024, wp_max_upload_size() );
+		if ( (int) $file['size'] > $max ) {
+			/* translators: %s: Maximum file size in megabytes */
+			return new \WP_Error( 'file_too_large', sprintf( esc_html__( 'El archivo es demasiado grande. El límite es de %sMB.', 'convoca-gateway' ), $max / 1024 / 1024 ) );
+		}
+
+		if ( ! function_exists( 'wp_handle_upload' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		$filetype = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'] );
+		if ( ! $filetype['type'] || ! $filetype['ext'] ) {
+			return new \WP_Error( 'invalid_type', 'El tipo de archivo no está permitido. Solo se aceptan PDF, JPG y PNG.' );
+		}
+
+		$permitidos = array( 'application/pdf', 'image/jpeg', 'image/png' );
+		if ( ! in_array( $filetype['type'], $permitidos, true ) ) {
+			return new \WP_Error( 'invalid_mime', 'El contenido del archivo no coincide con una extensión permitida.' );
+		}
+
+		// Nombre nuevo con UUID: el original no puede arrastrar rutas.
+		$file['name'] = wp_generate_uuid4() . '.' . $filetype['ext'];
+
+		if ( function_exists( 'mime_content_type' ) && ! in_array( (string) mime_content_type( $file['tmp_name'] ), $permitidos, true ) ) {
+			return new \WP_Error( 'invalid_mime', 'El contenido del archivo no coincide con su extensión o no es un tipo permitido.' );
+		}
+
+		return $file;
+	}
+
+	/**
+	 * Protege la carpeta de subidas sin directivas que rompan PHP-FPM.
+	 *
+	 * `php_flag` es de mod_php: con PHP-FPM el Apache del sitio devuelve 500 en cuanto
+	 * aparece un `.htaccess` con ella (auditoría 2026-12, gateway#63).
+	 */
+	private function proteger_directorio_subidas(): void {
+		$upload_dir    = wp_upload_dir();
+		$htaccess_path = $upload_dir['basedir'] . '/.htaccess';
+		$contenido     = "Options -Indexes\n<FilesMatch \"\\.(php|phtml|phar)$\">\n    Require all denied\n</FilesMatch>\n";
+
+		if ( file_exists( $htaccess_path ) && ! str_contains( (string) file_get_contents( $htaccess_path ), 'php_flag' ) ) {
+			return;
+		}
+
+		file_put_contents( $htaccess_path, $contenido ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- fichero de configuración del servidor.
+	}
 
 	/**
 	 * Render a manual payment form when no link is provided.
@@ -1017,6 +1000,42 @@ class Payment_Handler {
 
 		return '<script>window.location.href="' . esc_url_raw( $url ) . '";</script>' .
 				'<div class="convoca-alert convoca-alert--info">Generando orden de pago... Si no eres redirigido, <a href="' . esc_url( $url ) . '">haz clic aquí</a>.</div>';
+	}
+
+	/**
+	 * Procesa la subida del justificante con el pago ya acreditado.
+	 *
+	 * @param int    $pago_id   Pago.
+	 * @param int    $legacy_ts Marca de tiempo del enlace legacy (0 si no lo es).
+	 * @param string $key       Clave recibida.
+	 * @return void
+	 */
+	private function procesar_justificante( int $pago_id, int $legacy_ts, string $key ): void {
+		$meta_actual = $pago_id > 0 ? CPT_Pago::get_meta( $pago_id ) : array();
+		$autorizado  = $pago_id > 0 && (
+			$this->return_request_is_authorized( $pago_id )
+			|| ( $legacy_ts > 0 && $this->legacy_link_is_valid( $pago_id, $legacy_ts, $key ) )
+		);
+
+		if ( ! $autorizado ) {
+			$this->upload_error = __( 'Enlace de pago no válido. Abre el enlace que recibiste para adjuntar el justificante.', 'convoca-gateway' );
+			return;
+		}
+		if ( 'transferencia' !== (string) ( $meta_actual['method'] ?? '' ) ) {
+			$this->upload_error = __( 'El justificante solo se admite en un pago por transferencia.', 'convoca-gateway' );
+			return;
+		}
+		if ( 'pending' !== (string) ( $meta_actual['status'] ?? '' ) ) {
+			$this->upload_error = __( 'Este pago ya no admite justificante.', 'convoca-gateway' );
+			return;
+		}
+
+		$upload_result = $this->handle_proof_upload( $pago_id );
+		if ( is_wp_error( $upload_result ) ) {
+			$this->upload_error = $upload_result->get_error_message();
+		} else {
+			$this->upload_success = true;
+		}
 	}
 
 	/**
