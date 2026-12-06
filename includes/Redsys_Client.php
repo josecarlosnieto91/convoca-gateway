@@ -91,12 +91,14 @@ class Redsys_Client {
 
 	/**
 	 * Get the signature version configured by this plugin (fixed, not client-controlled).
-	 * Soporta HMAC_SHA256_V1 (3DES) y HMAC_SHA256_V2.
+	 * Solo dos existen en Redsys: `HMAC_SHA256_V1` (3DES + HMAC-SHA256) y `HMAC_SHA512_V2`
+	 * (3DES + HMAC-SHA512). Cualquier otro valor se trata como V1.
 	 */
 	public static function signature_version(): string {
 		$s = self::settings();
-		$v = $s['signature_version'] ?? self::SIG_VERSION;
-		return ( 'HMAC_SHA256_V2' === $v ) ? 'HMAC_SHA256_V2' : 'HMAC_SHA256_V1';
+		$v = (string) ( $s['signature_version'] ?? self::SIG_VERSION );
+
+		return 'HMAC_SHA512_V2' === $v ? 'HMAC_SHA512_V2' : 'HMAC_SHA256_V1';
 	}
 
 	/**
@@ -374,9 +376,15 @@ class Redsys_Client {
 	 * @return string HTML form (auto-submitting).
 	 */
 	public static function build_form( array $params ): string {
-		$mp_b64    = self::build_merchant_params( $params );
-		$signature = self::sign( $mp_b64, $params['order_id'] );
-		$endpoint  = self::endpoint();
+		// Se firma con la MISMA versión que se envía en `Ds_SignatureVersion`. Antes se firmaba
+		// siempre en V1 y se enviaba la constante V1, mientras la verificación exigía la versión
+		// configurada: con V2 puesto no se confirmaba ningún pago (gateway#75).
+		$mp_b64   = self::build_merchant_params( $params );
+		$version  = self::signature_version();
+		$firma    = 'HMAC_SHA512_V2' === $version
+			? self::sign_sha512_v2( $mp_b64, (string) $params['order_id'] )
+			: self::sign( $mp_b64, (string) $params['order_id'] );
+		$endpoint = self::endpoint();
 
 		return sprintf(
 			'<form id="conv-redsys-form" method="POST" action="%s">
@@ -386,9 +394,9 @@ class Redsys_Client {
                 <noscript><button type="submit" class="convoca-btn convoca-btn-primary">Continuar al pago</button></noscript>
             </form>',
 			esc_url( $endpoint ),
-			esc_attr( self::SIG_VERSION ),
+			esc_attr( $version ),
 			esc_attr( $mp_b64 ),
-			esc_attr( $signature )
+			esc_attr( $firma )
 		);
 	}
 
@@ -411,33 +419,6 @@ class Redsys_Client {
 	}
 
 	/* ── Notification verification ──────────────── */
-
-	/**
-	 * Redsys HMAC_SHA256_V2 signature.
-	 *
-	 * V2 usa HMAC-SHA256 para la derivación de clave en lugar de 3DES:
-	 * 1. Base64 decode del secret
-	 * 2. HMAC-SHA256(orderId, decoded_secret) → derived_key
-	 * 3. HMAC-SHA256(merchantParams, derived_key) → signature
-	 * 4. Base64 encode
-	 */
-	public static function sign_v2( string $merchant_params_b64, string $order_id ): string {
-		$secret = self::secret_key();
-		if ( empty( $secret ) ) {
-			\Convoca\Core\Logger::error( 'Falta la clave secreta de Redsys para la firma V2.', 'Gateway/Redsys' );
-			return '';
-		}
-
-		$decoded_secret = base64_decode( $secret );
-
-		// Derivar clave con HMAC-SHA256 en lugar de 3DES.
-		$derived_key = hash_hmac( 'sha256', $order_id, $decoded_secret, true );
-
-		// HMAC-SHA256 de los parámetros.
-		$hmac = hash_hmac( 'sha256', $merchant_params_b64, $derived_key, true );
-
-		return base64_encode( $hmac );
-	}
 
 	/**
 	 * Redsys HMAC_SHA512_V2 signature (current REST / redirect scheme).
@@ -521,11 +502,9 @@ class Redsys_Client {
 			return false;
 		}
 
-		if ( 'HMAC_SHA256_V1' === $configured ) {
-			$expected = self::sign( $mp_b64, $order_id );
-		} else {
-			$expected = self::sign_v2( $mp_b64, $order_id );
-		}
+		$expected = 'HMAC_SHA512_V2' === $configured
+			? self::sign_sha512_v2( $mp_b64, $order_id )
+			: self::sign( $mp_b64, $order_id );
 
 		// URL-safe base64 comparison.
 		$sig_clean = strtr( $signature, '-_', '+/' );
@@ -761,7 +740,7 @@ class Redsys_Client {
 		if ( 'HMAC_SHA512_V2' === $signature_version ) {
 			$expected = self::sign_sha512_v2( $mp_b64, $order_id );
 		} elseif ( 'HMAC_SHA256_V2' === $signature_version ) {
-			$expected = self::sign_v2( $mp_b64, $order_id );
+			$expected = self::sign_sha512_v2( $mp_b64, $order_id );
 		} elseif ( 'HMAC_SHA256_V1' === $signature_version ) {
 			$expected = self::sign( $mp_b64, $order_id );
 		} else {

@@ -86,8 +86,10 @@ class PagoNotificacionYRetornoTest extends TestCase
     {
         $mp = base64_encode((string) json_encode($params));
         $version = Redsys_Client::signature_version();
-        $firma = 'HMAC_SHA256_V2' === $version
-            ? Redsys_Client::sign_v2($mp, (string) ($params['Ds_Order'] ?? ''))
+        // La misma firma que usa el plugin al construir el formulario: si las dos versiones no
+        // coinciden, Redsys rechaza todo. `HMAC_SHA256_V2` no existe; la V2 de Redsys es SHA512.
+        $firma = 'HMAC_SHA512_V2' === $version
+            ? Redsys_Client::sign_sha512_v2($mp, (string) ($params['Ds_Order'] ?? ''))
             : Redsys_Client::sign($mp, (string) ($params['Ds_Order'] ?? ''));
 
         return [

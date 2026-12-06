@@ -1,3 +1,22 @@
+## [2.16.32] — 2026-12-06
+
+### Corregido
+
+- **El formulario firma con la misma versión que envía y que se exige al volver (#75).** Se firmaba
+  siempre en V1 y se enviaba la constante V1, mientras la verificación exigía la versión
+  **configurada**: con `HMAC_SHA512_V2` puesto, Redsys cobraba y el plugin rechazaba la notificación,
+  así que **no se confirmaba ningún pago**.
+- **`HMAC_SHA256_V2` desaparece.** No es una versión de Redsys: las únicas son `HMAC_SHA256_V1` y
+  `HMAC_SHA512_V2`. El método `sign_v2()` que la implementaba (3DES sustituido por HMAC en la
+  derivación, sin documentar) se retira, y cualquier valor desconocido cae a V1.
+- La verificación usa `sign_sha512_v2()` para V2, que es el esquema documentado.
+
+### Pruebas
+
+4 casos nuevos: las dos versiones válidas, la inventada que cae a V1, el formulario que envía la
+versión configurada, y la ida y vuelta completa (notificación en V2 y en V1 se validan). 603 pruebas,
+1602 aserciones.
+
 ## [2.16.31] — 2026-11-28
 
 ### Corregido
