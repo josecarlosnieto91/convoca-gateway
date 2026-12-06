@@ -32,6 +32,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Redsys_Client {
 
+	/**
+	 * Claves ya resueltas en esta petición, por valor guardado.
+	 *
+	 * @var array<string, string>
+	 */
+	private static array $secret_cache = array();
+
+
 
 	/** Redsys endpoint URLs. */
 	private const URL_TEST = 'https://sis-t.redsys.es:25443/sis/realizarPago';
@@ -127,25 +135,51 @@ class Redsys_Client {
 			return (string) CONVOCA_GATEWAY_SECRET_KEY;
 		}
 
-		$s   = self::settings();
-		$key = $s['secret_key'] ?? '';
+		return self::resolver_clave( (string) ( self::settings()['secret_key'] ?? '' ) );
+	}
 
-		if ( empty( $key ) ) {
+	/**
+	 * Resuelve el valor guardado de la clave: en claro se devuelve, `enc:` se descifra.
+	 *
+	 * Sin clave configurada no hay nada roto: es una instalación a medias. Marcarla como «clave
+	 * corrupta» llenaba el panel y el registro de un error que no existe (gateway#81).
+	 *
+	 * El resultado se cachea por valor guardado, porque `secret_key()` se llama varias veces en cada
+	 * render: sin esto se repetía el `openssl_decrypt` y, cuando fallaba, el aviso se apuntaba una
+	 * vez por llamada (gateway#80). Al indexar por el valor, cambiar la clave invalida la caché sola.
+	 *
+	 * @param string $key Valor tal cual está guardado.
+	 * @return string Clave utilizable, o '' si no se puede resolver.
+	 */
+	public static function resolver_clave( string $key ): string {
+		if ( '' === $key ) {
+			return '';
+		}
+
+		$es_cifrada = str_starts_with( $key, 'enc:' );
+		$indice     = ( $es_cifrada ? 'enc|' : 'plain|' ) . md5( $key );
+
+		if ( array_key_exists( $indice, self::$secret_cache ) ) {
+			return (string) self::$secret_cache[ $indice ];
+		}
+
+		if ( ! $es_cifrada ) {
+			self::$secret_cache[ $indice ] = $key;
+			return $key;
+		}
+
+		$decrypted = self::decrypt_key( substr( $key, 4 ) );
+
+		if ( false === $decrypted || '' === $decrypted ) {
+			// Solo aquí hay un descifrado que ha fallado de verdad.
+			self::$secret_cache[ $indice ] = '';
 			self::mark_decryption_failed();
 			return '';
 		}
 
-		// Check if value is encrypted (look for prefix).
-		if ( str_starts_with( $key, 'enc:' ) ) {
-			$decrypted = self::decrypt_key( substr( $key, 4 ) );
-			if ( $decrypted === false ) {
-				self::mark_decryption_failed();
-				return '';
-			}
-			return $decrypted;
-		}
+		self::$secret_cache[ $indice ] = $decrypted;
 
-		return $key;
+		return $decrypted;
 	}
 
 	/**

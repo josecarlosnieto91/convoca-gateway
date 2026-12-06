@@ -587,6 +587,48 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 	 * @param array<string, mixed> $input
 	 * @return array<string, mixed>
 	 */
+	/**
+	 * ¿Es un IBAN con formato y dígito de control correctos?
+	 *
+	 * El formato solo no basta: `ES91 2100 0418 4502 0005 1332` y una cuenta inventada tienen la
+	 * misma pinta. El mod-97 es lo que distingue una de otra (gateway#79).
+	 *
+	 * @param string $iban IBAN tal cual lo escribe la persona.
+	 * @return bool
+	 */
+	public static function iban_valido( string $iban ): bool {
+		$limpio = strtoupper( preg_replace( '/\s+/', '', $iban ) ?? '' );
+
+		// ISO 13616: entre 15 y 34 caracteres; la longitud exacta depende del país.
+		$largo = strlen( $limpio );
+
+		if ( $largo < 15 || $largo > 34 || ! preg_match( '/^[A-Z]{2}\d{2}[0-9A-Z]+$/', $limpio ) ) {
+			return false;
+		}
+
+		// Los cuatro primeros caracteres van al final y las letras se convierten en números (A=10).
+		$reordenado = substr( $limpio, 4 ) . substr( $limpio, 0, 4 );
+		$numeros    = '';
+
+		foreach ( str_split( $reordenado ) as $caracter ) {
+			$numeros .= ctype_alpha( $caracter ) ? (string) ( ord( $caracter ) - 55 ) : $caracter;
+		}
+
+		// Módulo 97 por trozos: el número completo no cabe en un entero.
+		$resto = 0;
+		foreach ( str_split( $numeros, 9 ) as $trozo ) {
+			$resto = ( (int) ( $resto . $trozo ) ) % 97;
+		}
+
+		return 1 === $resto;
+	}
+
+	/**
+	 * Sanea y valida los ajustes que llegan del panel.
+	 *
+	 * @param array<string, mixed> $input Campos enviados.
+	 * @return array<string, mixed> Ajustes listos para guardar.
+	 */
 	public function sanitize( array $input ): array {
 		// Invalidate diagnostic cache to reflect changes immediately.
 		Diagnostic::run_all( true );
@@ -625,8 +667,12 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 
 		// Validate IBAN format if provided.
 		$iban = sanitize_text_field( $campo( 'iban' ) );
-		if ( ! empty( $iban ) && ! preg_match( '/^[A-Z]{2}\d{2}[\dA-Z]{10,30}$/', strtoupper( str_replace( ' ', '', $iban ) ) ) ) {
-			$errors[] = __( 'El IBAN no tiene un formato válido.', 'convoca-gateway' );
+
+		if ( '' !== $iban && ! self::iban_valido( $iban ) ) {
+			$errors[] = __( 'El IBAN no tiene un formato válido o el dígito de control no cuadra.', 'convoca-gateway' );
+			// Un IBAN malo no puede sustituir al bueno: se publica en la página de transferencia y
+			// las transferencias se van a otro sitio o se devuelven (gateway#79).
+			$iban = (string) ( $old_settings['iban'] ?? '' );
 		}
 
 		// Show errors if any.
@@ -642,10 +688,13 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			// cifrarla otra vez dejaba la clave descifrada como la cadena `enc:…` y tumbaba
 			// todas las firmas (auditoría 2026-12, gateway#61).
 			$secret_to_save = (string) $new_secret;
+		} elseif ( strlen( $new_secret ) < 16 ) {
+			// Una clave corta no se guarda: se avisa y se conserva la que había. Guardarla dejaba
+			// los cobros firmados con algo que Redsys no acepta, y el aviso pasaba desapercibido
+			// porque el panel decía «guardado» (#79).
+			add_settings_error( 'convoca_gateway_settings', 'convoca_gateway_secret_short', __( 'La clave secreta debe tener al menos 16 caracteres. No se ha guardado.', 'convoca-gateway' ), 'error' );
+			$secret_to_save = (string) ( $old_settings['secret_key'] ?? '' );
 		} else {
-			if ( strlen( $new_secret ) < 16 ) {
-				add_settings_error( 'convoca_gateway_settings', 'convoca_gateway_secret_short', __( 'La clave secreta debe tener al menos 16 caracteres.', 'convoca-gateway' ), 'error' );
-			}
 			$secret_to_save = Redsys_Client::encrypt_key( $new_secret );
 		}
 

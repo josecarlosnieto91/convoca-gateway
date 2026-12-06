@@ -1,3 +1,29 @@
+## [2.16.44] — 2026-12-06
+
+### Corregido
+
+- **La notificación y el retorno validan lo mismo (#78).** El retorno no miraba la moneda: el mismo
+  aviso se aceptaba por una vía y se rechazaba por la otra. Ahora hay una sola puerta
+  (`validar_cobro()`) para importe, moneda, comercio y terminal, y la usan los dos caminos. El terminal
+  se comprueba cuando viene, porque no todas las versiones del TPV lo mandan en el retorno.
+- **Sin clave configurada ya no se avisa de clave corrupta (#81).** Una instalación a medias se
+  marcaba como avería y escribía un error que no existía. Solo se marca la reentrada cuando falla el
+  descifrado de un valor `enc:` de verdad.
+- **La clave se descifra una vez por petición (#80).** `secret_key()` se llama varias veces en cada
+  render y cada llamada repetía el `openssl_decrypt` y el aviso de error. El resultado se cachea por
+  valor guardado, así que cambiar la clave invalida la caché sola.
+- **Un IBAN o una clave que no valen no se guardan (#79).** El aviso salía, pero el valor malo se
+  publicaba igualmente en la página de transferencia. Ahora se conserva el anterior y el IBAN se
+  valida con el dígito de control **mod-97**, no solo de forma: una cuenta inventada tiene la misma
+  pinta que una buena.
+
+### Pruebas
+
+17 casos nuevos entre los cuatro: mod-97 con IBAN españoles y británicos, un IBAN malo conserva el
+anterior, uno bueno se guarda, la clave corta conserva la anterior; sin clave no se marca nada, el
+descifrado fallido avisa una sola vez y el bueno se reutiliza; y el retorno rechaza moneda, comercio,
+terminal e importe distintos. 674 pruebas, 1740 aserciones.
+
 ## [2.16.43] — 2026-12-06
 
 ### Corregido
