@@ -600,10 +600,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		// guardar «Correos» borraba el FUC, el IBAN, las páginas de retorno y devolvía el
 		// entorno a `test` (auditoría 2026-12, gateway#60).
 		$campo  = static function ( string $key, string $defecto = '' ) use ( $input, $old_settings ): string {
-			if ( array_key_exists( $key, $input ) ) {
-				return (string) $input[ $key ];
-			}
-			return (string) ( $old_settings[ $key ] ?? $defecto );
+			return array_key_exists( $key, $input ) ? (string) $input[ $key ] : (string) ( $old_settings[ $key ] ?? $defecto );
 		};
 		$errors = array();
 
@@ -664,17 +661,8 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			'payment_page_id'          => absint( $campo( 'payment_page_id', '0' ) ),
 			'ok_page_id'               => absint( $campo( 'ok_page_id', '0' ) ),
 			'ko_page_id'               => absint( $campo( 'ko_page_id', '0' ) ),
-			// Los checkbox solo se apagan desde la pestaña que los pinta; en las demás se conserva.
-			'email_confirmation'       => 'emails' === $tab
-				? ( isset( $input['email_confirmation'] ) ? '1' : '0' )
-				: (string) ( $old_settings['email_confirmation'] ?? '1' ),
-			// Sin licencia PRO el campo no se pinta: se conserva lo que hubiera en vez de
-			// apagarlo por un guardado que no lo incluía.
-			'auto_receipt_fees'        => 'general' !== $tab
-				? (string) ( $old_settings['auto_receipt_fees'] ?? '1' )
-				: ( \Convoca\Core\License_Manager::has_pro( 'gateway' )
-					? ( isset( $input['auto_receipt_fees'] ) ? '1' : '0' )
-					: (string) ( $old_settings['auto_receipt_fees'] ?? '1' ) ),
+			'email_confirmation'       => 'emails' === $tab ? ( isset( $input['email_confirmation'] ) ? '1' : '0' ) : (string) ( $old_settings['email_confirmation'] ?? '1' ),
+			'auto_receipt_fees'        => 'general' === $tab && \Convoca\Core\License_Manager::has_pro( 'gateway' ) ? ( isset( $input['auto_receipt_fees'] ) ? '1' : '0' ) : (string) ( $old_settings['auto_receipt_fees'] ?? '1' ),
 			'email_sender_name'        => sanitize_text_field( $campo( 'email_sender_name' ) ),
 			'email_success_subject'    => sanitize_text_field( $campo( 'email_success_subject' ) ),
 			'email_success_body'       => wp_kses_post( $campo( 'email_success_body' ) ),
@@ -687,6 +675,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			'org_address'              => sanitize_text_field( $campo( 'org_address' ) ),
 		);
 	}
+
 
 	public function render_page(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
