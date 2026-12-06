@@ -142,7 +142,7 @@ class Payment_Handler {
 
 		$stored_expires = get_post_meta( $pago_id, '_convoca_expires_at', true );
 		if ( $stored_expires && $stored_expires < time() ) {
-			return $this->render_expired_notice( $pago_id );
+			return $this->render_expired_notice( $pago_id, $key );
 		}
 
 		// Cobrado: el enlace de una cuota o una inscripción se cierra al confirmarse
@@ -1118,8 +1118,29 @@ class Payment_Handler {
 		$ok_page  = (int) ( $settings['ok_page_id'] ?? 0 );
 		$ko_page  = (int) ( $settings['ko_page_id'] ?? 0 );
 
-		$url_ok = $ok_page ? add_query_arg( 'convoca_gateway_pago', $pago_id, get_permalink( $ok_page ) ) : home_url( '/pago-completado/?convoca_gateway_pago=' . $pago_id );
-		$url_ko = $ko_page ? add_query_arg( 'convoca_gateway_pago', $pago_id, get_permalink( $ko_page ) ) : home_url( '/pago-error/?convoca_gateway_pago=' . $pago_id );
+		$ok_token = (string) get_post_meta( $pago_id, '_convoca_link_key', true );
+		if ( '' === $ok_token ) {
+			$ok_token = self::ok_return_key( $pago_id );
+		}
+
+		$url_ok = $ok_page
+			? add_query_arg(
+				array(
+					'convoca_gateway_pago' => $pago_id,
+					'convoca_gateway_key'  => $ok_token,
+				),
+				get_permalink( $ok_page )
+			)
+			: home_url( '/pago-completado/?convoca_gateway_pago=' . $pago_id . '&convoca_gateway_key=' . rawurlencode( $ok_token ) );
+		$url_ko = $ko_page
+			? add_query_arg(
+				array(
+					'convoca_gateway_pago' => $pago_id,
+					'convoca_gateway_key'  => $ok_token,
+				),
+				get_permalink( $ko_page )
+			)
+			: home_url( '/pago-error/?convoca_gateway_pago=' . $pago_id . '&convoca_gateway_key=' . rawurlencode( $ok_token ) );
 
 		$notify_url = get_rest_url( null, 'convoca-gateway/v1/notify' );
 
@@ -1524,6 +1545,8 @@ class Payment_Handler {
 
 		$meta = CPT_Pago::get_meta( $pago_id );
 
+		$return_authorized = $this->return_request_is_authorized( $pago_id );
+
 		// E2E-5: si el pago aún no está confirmado pero el navegador vuelve con
 		// parámetros Ds_* de Redsys (retorno síncrono tras el TPV/3DS), procesar
 		// la confirmación verificando la firma HMAC — no depende de que la
@@ -1532,9 +1555,20 @@ class Payment_Handler {
 			$return_result = $this->process_return( wp_unslash( $_GET ) );
 			if ( is_wp_error( $return_result ) ) {
 				\Convoca\Core\Logger::warning( 'Retorno de pago no procesado en pago-ok: ' . $return_result->get_error_message(), 'Gateway/Return', $pago_id );
+			} elseif ( true === $return_result ) {
+				// La firma de Redsys acredita el retorno: se puede pintar el resultado.
+				$return_authorized = true;
 			}
 			// Releer meta por si la confirmación acaba de aplicarse.
 			$meta = CPT_Pago::get_meta( $pago_id );
+		}
+
+		// Sin clave del pago (o de su retorno) no se enseña nada del pago: ni importe,
+		// ni concepto, ni un enlace firmado. Con solo el ID, cualquiera podía verlos.
+		if ( ! $return_authorized ) {
+			\Convoca\Core\Logger::warning( "Acceso sin clave a la página de pago correcto. Pago ID: $pago_id", 'Gateway/Return', $pago_id );
+
+			return '<div class="convoca-alert convoca-alert--warning">' . esc_html__( 'No podemos mostrar los datos de este pago desde este enlace. Abre el enlace de pago que recibiste o contacta con la entidad.', 'convoca-gateway' ) . '</div>';
 		}
 
 		// Safety check: if the payment is not paid, show an error and a link to retry.
@@ -1574,6 +1608,42 @@ class Payment_Handler {
 	}
 
 	/**
+	 * Clave del retorno de Redsys para un pago sin token de enlace (legacy).
+	 *
+	 * Solo se entrega en la URL que se manda a Redsys; no se puede derivar del ID.
+	 *
+	 * @param int $pago_id Pago.
+	 * @return string
+	 */
+	private static function ok_return_key( int $pago_id ): string {
+		return hash_hmac( 'sha256', 'convoca_gateway_ok|' . $pago_id, Pago_Cobros::salt() );
+	}
+
+	/**
+	 * ¿La petición trae la clave del pago (o la de su retorno) y coincide?
+	 *
+	 * La página OK y el reenvío del enlace se abren con el ID en la URL; sin esta
+	 * comprobación, cualquiera podía leer o reenviar el pago de otro.
+	 *
+	 * @param int $pago_id Pago.
+	 * @return bool
+	 */
+	private function return_request_is_authorized( int $pago_id ): bool {
+		$key = isset( $_GET['convoca_gateway_key'] ) ? sanitize_text_field( wp_unslash( $_GET['convoca_gateway_key'] ) ) : '';
+
+		if ( '' === $key ) {
+			return false;
+		}
+
+		$stored = get_post_meta( $pago_id, '_convoca_link_key', true );
+		if ( is_string( $stored ) && '' !== $stored && hash_equals( $stored, $key ) ) {
+			return true;
+		}
+
+		return hash_equals( self::ok_return_key( $pago_id ), $key );
+	}
+
+	/**
 	 * Texto de confirmación de la página de éxito, según si el correo sale de verdad (#28).
 	 */
 	private function confirmation_notice( int $pago_id ): string {
@@ -1594,11 +1664,13 @@ class Payment_Handler {
 		$pago_id = (int) ( wp_unslash( $_GET['convoca_gateway_pago'] ?? 0 ) );
 
 		$reason = '';
+		$key    = '';
 		if ( $pago_id ) {
 			$response = (string) get_post_meta( $pago_id, '_convoca_redsys_response', true );
 			if ( '' !== $response ) {
 				$reason = Redsys_Client::get_response_message( $response );
 			}
+			$key = isset( $_GET['convoca_gateway_key'] ) ? sanitize_text_field( wp_unslash( $_GET['convoca_gateway_key'] ) ) : '';
 		}
 
 		ob_start();
@@ -1611,7 +1683,7 @@ class Payment_Handler {
 				<p class="conv-desc"><?php echo esc_html( $reason ); ?></p>
 			<?php endif; ?>
 			<?php if ( $pago_id ) : ?>
-				<?php echo $this->render_regenerate_form( $pago_id, '🔄 Reintentar pago' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- form HTML already escaped internally ?>
+				<?php echo $this->render_regenerate_form( $pago_id, '🔄 Reintentar pago', $key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- form HTML already escaped internally ?>
 			<?php endif; ?>
 			<p><a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="convoca-btn convoca-btn-outline">&larr; Volver al inicio</a></p>
 		</div>
@@ -1644,8 +1716,8 @@ class Payment_Handler {
 	/**
 	 * Render the expired-link notice with a "request a new link" action (D21c).
 	 */
-	private function render_expired_notice( int $pago_id ): string {
-		$form = $this->render_regenerate_form( $pago_id, __( 'Solicitar nuevo enlace', 'convoca-gateway' ) );
+	private function render_expired_notice( int $pago_id, string $key = '' ): string {
+		$form = $this->render_regenerate_form( $pago_id, __( 'Solicitar nuevo enlace', 'convoca-gateway' ), $key );
 
 		return '<div class="convoca-alert convoca-alert--warning">'
 			. esc_html__( 'El enlace de pago ha caducado. Solicita un enlace nuevo para completar el pago.', 'convoca-gateway' )
@@ -1656,12 +1728,13 @@ class Payment_Handler {
 	/**
 	 * Build the form used to regenerate a payment link (D21c/D22c).
 	 */
-	private function render_regenerate_form( int $pago_id, string $label ): string {
+	private function render_regenerate_form( int $pago_id, string $label, string $key = '' ): string {
 		ob_start();
 		?>
 		<form method="post" action="<?php echo esc_url( self::get_payment_page_url() ); ?>" style="margin-top:1rem;">
 			<?php wp_nonce_field( 'convoca_gateway_regenerate_action', 'convoca_gateway_regenerate_nonce' ); ?>
 			<input type="hidden" name="convoca_gateway_pago" value="<?php echo esc_attr( (string) $pago_id ); ?>">
+			<input type="hidden" name="convoca_gateway_key" value="<?php echo esc_attr( $key ); ?>">
 			<button type="submit" name="convoca_gateway_regenerate" class="wp-block-button__link"><?php echo esc_html( $label ); ?></button>
 		</form>
 		<?php
@@ -1673,9 +1746,27 @@ class Payment_Handler {
 	 */
 	private function handle_regenerate_link(): string {
 		$pago_id = (int) ( wp_unslash( $_POST['convoca_gateway_pago'] ?? 0 ) );
+		$key     = isset( $_POST['convoca_gateway_key'] ) ? sanitize_text_field( wp_unslash( $_POST['convoca_gateway_key'] ) ) : '';
+
 		if ( ! $pago_id ) {
 			return '<div class="convoca-alert convoca-alert--danger">' . esc_html__( 'Pago no especificado.', 'convoca-gateway' ) . '</div>';
 		}
+
+		// El nonce de un visitante anónimo (usuario 0) es el mismo para todos y no
+		// acredita nada: se exige la clave que viaja en el enlace del pago.
+		$stored = get_post_meta( $pago_id, '_convoca_link_key', true );
+		if ( ! is_string( $stored ) || '' === $stored || '' === $key || ! hash_equals( $stored, $key ) ) {
+			\Convoca\Core\Logger::warning( "Reenvío de enlace sin clave válida. Pago ID: $pago_id", 'Gateway/LinkPayment', $pago_id );
+
+			return '<div class="convoca-alert convoca-alert--danger">' . esc_html__( 'Enlace no válido. Abre el enlace de pago que recibiste para solicitar uno nuevo.', 'convoca-gateway' ) . '</div>';
+		}
+
+		// Un reenvío cada dos minutos por pago: el correo no se dispara en bucle.
+		$last_sent = (int) get_post_meta( $pago_id, '_convoca_last_regenerate_at', true );
+		if ( $last_sent > 0 && ( time() - $last_sent ) < 120 ) {
+			return '<div class="convoca-alert convoca-alert--info">' . esc_html__( 'Ya hemos enviado un enlace nuevo hace un momento. Espera un par de minutos antes de pedir otro.', 'convoca-gateway' ) . '</div>';
+		}
+		update_post_meta( $pago_id, '_convoca_last_regenerate_at', time() );
 
 		$url = Link_Expiry::regenerate_link( $pago_id );
 		if ( is_wp_error( $url ) ) {

@@ -427,7 +427,7 @@ class PagoNotificacionYRetornoTest extends TestCase
     public function test_la_pagina_ok_de_un_pago_pendiente_ofrece_reintentar(): void
     {
         $this->pago(501, ['order_id' => 'PED-501', 'status' => 'pending', 'amount_cents' => 1000, 'link_key' => 'clave-501']);
-        $_GET = ['convoca_gateway_pago' => 501];
+        $_GET = ['convoca_gateway_pago' => 501, 'convoca_gateway_key' => 'clave-501'];
 
         $html = (new Payment_Handler())->render_ok_page([]);
 
@@ -438,8 +438,8 @@ class PagoNotificacionYRetornoTest extends TestCase
 
     public function test_la_pagina_ok_de_un_pago_cobrado_confirma(): void
     {
-        $this->pago(502, ['order_id' => 'PED-502', 'status' => 'paid', 'amount_cents' => 2500, 'product_desc' => 'Cuota anual']);
-        $_GET = ['convoca_gateway_pago' => 502];
+        $this->pago(502, ['order_id' => 'PED-502', 'status' => 'paid', 'amount_cents' => 2500, 'product_desc' => 'Cuota anual', 'link_key' => 'clave-502']);
+        $_GET = ['convoca_gateway_pago' => 502, 'convoca_gateway_key' => 'clave-502'];
 
         $html = (new Payment_Handler())->render_ok_page([]);
 
