@@ -1,3 +1,20 @@
+## [2.16.43] — 2026-12-06
+
+### Corregido
+
+- **El aviso de privacidad del formulario se guarda (#77).** Los campos `privacidad_texto` y
+  `privacidad_url` se registraban y se pintaban en Ajustes, pero `sanitize()` no los devolvía: la
+  entidad rellenaba su texto RGPD, guardaba, y el formulario de pago seguía mostrando el genérico. El
+  diagnóstico avisaba de un problema que **el panel no dejaba resolver**.
+- Ahora se guardan con `sanitize_textarea_field` y `esc_url_raw`. Guardar otra pestaña los conserva,
+  como el resto de ajustes.
+
+### Pruebas
+
+4 casos nuevos: el texto se guarda con acentos y saltos de línea, el enlace se guarda, un `javascript:`
+se limpia, y guardar otra pestaña conserva el aviso. El doble de `esc_url_raw` ahora descarta los
+protocolos peligrosos como el real. 657 pruebas, 1700 aserciones.
+
 ## [2.16.42] — 2026-12-06
 
 ### Corregido

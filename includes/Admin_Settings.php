@@ -668,6 +668,11 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			'email_success_body'       => wp_kses_post( $campo( 'email_success_body' ) ),
 			'email_failed_subject'     => sanitize_text_field( $campo( 'email_failed_subject' ) ),
 			'email_failed_body'        => wp_kses_post( $campo( 'email_failed_body' ) ),
+			// Los dos campos del aviso de privacidad se pintaban, pero no se devolvían aquí: la
+			// entidad rellenaba su texto RGPD, guardaba, y el formulario seguía con el genérico
+			// (y el diagnóstico avisando de algo que el panel no dejaba resolver). gateway#77.
+			'privacidad_texto'         => sanitize_textarea_field( $campo( 'privacidad_texto' ) ),
+			'privacidad_url'           => esc_url_raw( $campo( 'privacidad_url' ) ),
 			'link_expiry_days'         => max( 1, absint( $campo( 'link_expiry_days', '7' ) ) ),
 			'link_expiry_notice_hours' => max( 1, absint( $campo( 'link_expiry_notice_hours', '24' ) ) ),
 			'org_name'                 => sanitize_text_field( $campo( 'org_name' ) ),

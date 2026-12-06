@@ -386,7 +386,17 @@ namespace {
 	function esc_html_e( $text, $domain = null ) { echo $text; }
 	function esc_attr__( $text, $domain = null ) { return $text; }
 	function esc_attr_e( $text, $domain = null ) { echo $text; }
-	function esc_url_raw( $url ) { return (string) $url; }
+	function esc_url_raw( $url ) {
+		$url = (string) $url;
+
+		// El real descarta los protocolos peligrosos: un doble que los deja pasar aprueba cosas que
+		// en producción se limpian (y al revés: un `javascript:` guardado como si nada).
+		if ( preg_match( '#^\s*(javascript|vbscript|data):#i', $url ) ) {
+			return '';
+		}
+
+		return $url;
+	}
 	function wp_kses_post( $s ) { return $s; }
 	function wp_enqueue_script( ...$args ) { return true; }
 	// La hoja del front se encola desde la vista: se registra el handle para poder

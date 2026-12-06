@@ -45,6 +45,58 @@ class AdminSettingsSanitizeTest extends TestCase
         return array_column($GLOBALS['__gw_settings_errors'] ?? [], 'code');
     }
 
+    // ── aviso de privacidad del formulario ───────────────────────────────────────────────
+
+    /**
+     * El texto RGPD de la entidad se guarda. Se pintaba pero no se devolvía en el saneado, así que
+     * el formulario seguía con el genérico y el diagnóstico avisaba de algo irresoluble (gateway#77).
+     */
+    public function test_el_texto_de_privacidad_se_guarda(): void
+    {
+        $guardado = $this->ajustes()->sanitize([
+            '_tab'             => 'privacidad',
+            'privacidad_texto' => "Responsable: Asociación Ñandú.\nFinalidad: gestión del pago.",
+        ]);
+
+        $this->assertSame(
+            "Responsable: Asociación Ñandú.\nFinalidad: gestión del pago.",
+            $guardado['privacidad_texto']
+        );
+    }
+
+    public function test_el_enlace_de_privacidad_se_guarda(): void
+    {
+        $guardado = $this->ajustes()->sanitize([
+            '_tab'          => 'privacidad',
+            'privacidad_url' => 'https://ejemplo.test/privacidad',
+        ]);
+
+        $this->assertSame('https://ejemplo.test/privacidad', $guardado['privacidad_url']);
+    }
+
+    public function test_un_enlace_de_privacidad_peligroso_se_limpia(): void
+    {
+        $guardado = $this->ajustes()->sanitize([
+            '_tab'          => 'privacidad',
+            'privacidad_url' => 'javascript:alert(1)',
+        ]);
+
+        $this->assertSame('', $guardado['privacidad_url'], 'esc_url_raw no admite javascript:');
+    }
+
+    public function test_guardar_otra_pestana_conserva_el_aviso(): void
+    {
+        update_option('convoca_gateway_settings', [
+            'privacidad_texto' => 'Texto ya guardado',
+            'privacidad_url'   => 'https://ejemplo.test/privacidad',
+        ]);
+
+        $guardado = $this->ajustes()->sanitize(['_tab' => 'general', 'terminal' => '002']);
+
+        $this->assertSame('Texto ya guardado', $guardado['privacidad_texto'], 'guardar otra pestaña no lo borra');
+        $this->assertSame('https://ejemplo.test/privacidad', $guardado['privacidad_url']);
+    }
+
     // ── código de comercio y terminal ─────────────────────────────────────────────────────
 
     public function test_un_codigo_de_comercio_que_no_son_nueve_digitos_se_rechaza(): void
