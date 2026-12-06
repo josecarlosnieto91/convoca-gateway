@@ -1,3 +1,19 @@
+## [2.16.39] — 2026-12-06
+
+### Corregido
+
+- **La edición de enlaces solo toca plantillas sin cobrar (#70).** El formulario comprobaba únicamente
+  que el ID fuera un pago, así que un gestor podía cambiar el importe de un pago **ya cobrado** —y con
+  él los informes y la devolución pendiente— o de uno pendiente **ya enviado a Redsys**, que después se
+  rechaza por `amount_mismatch` y se queda colgado.
+- Ahora se exige origen `link_payment` y estado `pending`. El resto responde con un 403 que explica por
+  qué: el importe tiene que coincidir con el que Redsys tiene registrado.
+
+### Pruebas
+
+4 casos nuevos: una plantilla sin cobrar pasa el guardia; un pago cobrado, uno devuelto y el pago de
+una cuota no se editan. 637 pruebas, 1665 aserciones.
+
 ## [2.16.38] — 2026-12-06
 
 ### Corregido

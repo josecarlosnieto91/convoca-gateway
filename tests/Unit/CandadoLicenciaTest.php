@@ -47,7 +47,11 @@ final class CandadoLicenciaTest extends TestCase {
 	protected function tearDown(): void {
 		License_Manager_Doble::$pro = true;
 
-		unset( $GLOBALS['__gw_options'], $GLOBALS['__gw_meta'], $GLOBALS['__gw_posts'], $GLOBALS['__gw_filtros'] );
+		// Se dejan vacíos, no desajustados: otras pruebas de la suite dan por hecho que existen.
+		$GLOBALS['__gw_options'] = array();
+		$GLOBALS['__gw_meta']    = array();
+		$GLOBALS['__gw_posts']   = array();
+		$GLOBALS['__gw_filtros'] = array();
 
 		parent::tearDown();
 	}

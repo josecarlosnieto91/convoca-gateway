@@ -284,6 +284,11 @@ namespace {
 		$GLOBALS['__gw_inserted'][ $id ] = $data;
 		return $id;
 	}
+	function wp_update_post( $data ) {
+		$id = (int) ( $data['ID'] ?? 0 );
+		$GLOBALS['__gw_updated'][ $id ] = $data;
+		return $id;
+	}
 	function wp_delete_post( $id, $force = false ) {
 		$id = (int) $id;
 		$GLOBALS['__gw_deleted'][] = array( 'id' => $id, 'force' => $force );

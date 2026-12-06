@@ -497,6 +497,23 @@ class Admin_Links extends \WP_List_Table {
 	}
 
 	/**
+	 * ¿Es una plantilla de enlace que aún no ha cobrado nadie?
+	 *
+	 * Sin esta comprobación, un gestor podía cambiar el importe de un pago ya cobrado —y con él los
+	 * informes y la devolución pendiente— o de uno pendiente ya enviado a Redsys, que después se
+	 * rechaza por `amount_mismatch` y se queda colgado (gateway#70).
+	 *
+	 * @param int $id Pago.
+	 * @return bool
+	 */
+	private function es_plantilla_editable( int $id ): bool {
+		$origen = (string) get_post_meta( $id, '_convoca_origin', true );
+		$estado = (string) get_post_meta( $id, '_convoca_status', true );
+
+		return 'link_payment' === $origen && 'pending' === $estado;
+	}
+
+	/**
 	 * Guarda los cambios del enlace (admin-post).
 	 */
 	public function handle_save(): void {
@@ -514,6 +531,14 @@ class Admin_Links extends \WP_List_Table {
 		$id = absint( wp_unslash( $_POST['id'] ?? 0 ) );
 		if ( ! $id || 'pago' !== get_post_type( $id ) ) {
 			wp_die( esc_html__( 'Enlace no encontrado.', 'convoca-gateway' ), 404 );
+		}
+
+		// Este formulario edita **plantillas de enlace**, no pagos (gateway#70).
+		if ( ! $this->es_plantilla_editable( $id ) ) {
+			wp_die(
+				esc_html__( 'Solo se pueden editar enlaces de pago sin cobrar. Un pago ya enviado o cobrado no se toca desde aquí: el importe tiene que coincidir con el que Redsys tiene registrado.', 'convoca-gateway' ),
+				403
+			);
 		}
 
 		$destino = admin_url( 'admin.php?page=conv-gateway-links&action=edit&id=' . $id );

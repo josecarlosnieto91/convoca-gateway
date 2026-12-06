@@ -53,16 +53,16 @@ final class HooksFueraDeTransaccionTest extends TestCase {
 	 * @return void
 	 */
 	protected function tearDown(): void {
-		unset(
-			$GLOBALS['__gw_meta'],
-			$GLOBALS['__gw_posts'],
-			$GLOBALS['__gw_caps'],
-			$GLOBALS['__gw_options'],
-			$GLOBALS['__gw_get_var'],
-			$GLOBALS['__gw_sql'],
-			$GLOBALS['__gw_orden'],
-			$GLOBALS['__gw_hook_lanza']
-		);
+		// Se dejan vacíos, no desajustados: otras pruebas de la suite dan por hecho que existen.
+		$GLOBALS['__gw_meta']    = array();
+		$GLOBALS['__gw_posts']   = array();
+		$GLOBALS['__gw_caps']    = array();
+		$GLOBALS['__gw_options'] = array();
+		$GLOBALS['__gw_get_var'] = null;
+		$GLOBALS['__gw_sql']     = array();
+		$GLOBALS['__gw_orden']   = array();
+
+		unset( $GLOBALS['__gw_hook_lanza'] );
 		unset( $_SERVER['REMOTE_ADDR'] );
 
 		Logger::$escritos = array();
