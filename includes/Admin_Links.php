@@ -43,8 +43,10 @@ class Admin_Links extends \WP_List_Table {
 				'screen'   => 'conv-gateway-links',
 			)
 		);
-
-		add_action( 'admin_post_convoca_gateway_save_link', array( $this, 'handle_save' ) );
+		// El enganche del guardado **no** va aquí: este objeto solo se construía al pintar la
+		// pantalla (`admin_menu`), y `admin-post.php` no ejecuta `admin_menu`. «Guardar cambios»
+		// acababa en una página en blanco sin guardar nada (gateway#69). Lo engancha
+		// `Admin_Generador`, que sí se construye en `plugins_loaded`.
 	}
 
 	/**

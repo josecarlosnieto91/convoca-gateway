@@ -33,6 +33,23 @@ class Admin_Generador {
 	public function __construct() {
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+
+		// `admin-post.php` no ejecuta `admin_menu`, así que el listado de enlaces nunca llegaba a
+		// construirse y su manejador de guardado no existía: el formulario de edición no guardaba
+		// nada (gateway#69). Se engancha aquí, que sí corre en `plugins_loaded`.
+		add_action( 'admin_post_convoca_gateway_save_link', array( $this, 'handle_save_link' ) );
+	}
+
+	/**
+	 * Guarda un enlace de pago editado.
+	 *
+	 * El listado se construye aquí, en el momento del POST: `WP_List_Table` necesita `wp-admin`
+	 * cargado y no conviene instanciarlo en todas las peticiones.
+	 *
+	 * @return void
+	 */
+	public function handle_save_link(): void {
+		( new Admin_Links() )->handle_save();
 	}
 
 	public function add_menu(): void {

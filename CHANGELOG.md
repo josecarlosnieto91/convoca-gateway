@@ -1,3 +1,21 @@
+## [2.16.38] — 2026-12-06
+
+### Corregido
+
+- **La edición de un enlace de pago ya se guarda (#69).** El manejador estaba enganchado en el
+  constructor de `Admin_Links`, y ese objeto solo se construía al pintar la pantalla (`admin_menu`).
+  `admin-post.php` **no ejecuta `admin_menu`**, así que `admin_post_convoca_gateway_save_link` no tenía
+  manejador: «Guardar cambios» acababa en una página en blanco sin aplicar nada, sin error.
+- El enganche pasa a `Admin_Generador`, que sí se construye en `plugins_loaded`, y crea el listado en
+  el momento del POST — `WP_List_Table` necesita `wp-admin` cargado y no conviene instanciarlo en todas
+  las peticiones.
+
+### Pruebas
+
+3 casos nuevos: el generador engancha el guardado y apunta a `handle_save_link`, el listado ya no lo
+engancha por su cuenta (si no, iría dos veces), y el manejador sigue existiendo. 633 pruebas, 1658
+aserciones.
+
 ## [2.16.37] — 2026-12-06
 
 ### Corregido
