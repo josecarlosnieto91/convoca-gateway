@@ -633,6 +633,10 @@ class Payment_Handler {
 	 * @return string HTML (redirección al pago, o el formulario con el error).
 	 */
 	private function handle_donation_submission( int $pago_id ): string {
+		if ( ! $this->pago_anonimo_permitido() ) {
+			return $this->render_donation_form( $pago_id, CPT_Pago::get_meta( $pago_id ), __( 'Demasiadas solicitudes de pago. Inténtalo de nuevo más tarde.', 'convoca-gateway' ) );
+		}
+
 		$nonce = sanitize_text_field( wp_unslash( $_POST['convoca_donation_nonce'] ?? '' ) );
 		if ( ! wp_verify_nonce( $nonce, 'convoca_donation_' . $pago_id ) ) {
 			return $this->render_donation_form( $pago_id, CPT_Pago::get_meta( $pago_id ), __( 'La sesión ha caducado. Vuelve a intentarlo.', 'convoca-gateway' ) );
@@ -696,6 +700,9 @@ class Payment_Handler {
 		if ( is_wp_error( $pago ) ) {
 			return $this->render_donation_form( $pago_id, CPT_Pago::get_meta( $pago_id ), $pago->get_error_message(), $raw_amount, $email );
 		}
+
+		// Correo escrito en el formulario, sin verificar: no se manda recordatorio.
+		update_post_meta( (int) $pago, '_convoca_email_sin_verificar', '1' );
 
 		\Convoca\Core\Logger::info(
 			sprintf(
@@ -831,6 +838,27 @@ class Payment_Handler {
 	}
 
 	/**
+	 * Límite de creación de pagos anónimos por conexión.
+	 *
+	 * Sin él, un bot crea pagos con correos ajenos y conceptos arbitrarios, y el recordatorio de
+	 * «pago sin completar» acaba saliendo del dominio de la entidad hacia esas direcciones
+	 * (auditoría 2026-12, gateway#65). Los usuarios con sesión no pasan por el límite.
+	 *
+	 * @return bool
+	 */
+	private function pago_anonimo_permitido(): bool {
+		if ( is_user_logged_in() ) {
+			return true;
+		}
+
+		if ( ! class_exists( '\Convoca\Core\Utils' ) ) {
+			return true; // Núcleo anterior: no se puede medir, no se bloquea el pago.
+		}
+
+		return \Convoca\Core\Utils::check_rate_limit( 'gateway_pago_anonimo', 5, HOUR_IN_SECONDS );
+	}
+
+	/**
 	 * Render a manual payment form when no link is provided.
 	 */
 	private function render_manual_form( string $error = '' ): string {
@@ -957,6 +985,10 @@ class Payment_Handler {
 	 * Handle the manual form submission.
 	 */
 	private function handle_manual_payment_submission(): string {
+		if ( ! $this->pago_anonimo_permitido() ) {
+			return $this->render_manual_form( __( 'Demasiadas solicitudes de pago. Inténtalo de nuevo más tarde.', 'convoca-gateway' ) );
+		}
+
 		if ( ! License_Gate::puede_cobrar() ) {
 			return '<div class="convoca-alert convoca-alert--info">' . esc_html( License_Gate::aviso_publico() ) . '</div>';
 		}
@@ -994,6 +1026,9 @@ class Payment_Handler {
 		if ( is_wp_error( $pago_id ) ) {
 			return $this->render_manual_form( $pago_id->get_error_message() );
 		}
+
+		// El correo lo ha escrito quien rellenó el formulario, no se ha verificado.
+		update_post_meta( $pago_id, '_convoca_email_sin_verificar', '1' );
 
 		$token = get_post_meta( $pago_id, '_convoca_link_key', true );
 		$url   = add_query_arg( array( 'convoca_gateway_method' => $method ), self::build_payment_url( $pago_id, $token ) );

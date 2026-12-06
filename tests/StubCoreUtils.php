@@ -22,6 +22,11 @@ if ( ! class_exists( 'Convoca\\Core\\Utils' ) ) {
 		 * @param mixed ...$args Argumentos del gancho.
 		 * @return null
 		 */
+		public static function check_rate_limit( $action, $limit = 5, $window = 3600 ) {
+			$GLOBALS['__gw_rate_calls'][] = array( $action, $limit, $window );
+			return $GLOBALS['__gw_rate_ok'] ?? true;
+		}
+
 		public static function do_action( ...$args ) {
 			self::$lanzados[] = $args;
 			return null;

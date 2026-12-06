@@ -331,6 +331,10 @@ namespace {
 	// Por defecto concede el permiso (como antes); si una prueba escribe en
 	// __gw_caps, manda lo que ella diga. Así se puede probar el caso sin permiso
 	// sin cambiar lo que esperan las demás pruebas.
+	function is_user_logged_in() {
+		return (bool) ( $GLOBALS['__gw_logged_in'] ?? false );
+	}
+
 	function current_user_can( $cap, ...$args ) {
 		if ( isset( $GLOBALS['__gw_caps'][ $cap ] ) ) {
 			return (bool) $GLOBALS['__gw_caps'][ $cap ];

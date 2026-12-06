@@ -51,7 +51,7 @@ namespace Convoca\Gateway\Tests {
 					'_convoca_amount_cents'  => 1200,
 					'_convoca_product_desc'  => 'Donativo',
 					'_convoca_link_key'      => 'token-de-prueba',
-					'_convoca_origin'        => 'donativo',
+					'_convoca_origin'        => 'members',
 				),
 				$extra
 			);
@@ -65,6 +65,10 @@ namespace Convoca\Gateway\Tests {
 
 		public function test_un_pago_a_medias_con_correo_se_recuerda(): void {
 			$this->assertTrue( $this->recordar( $this->meta() ) );
+		}
+
+		public function test_un_pago_con_correo_sin_verificar_no_se_recuerda(): void {
+			$this->assertFalse( $this->recordar( $this->meta( array( '_convoca_email_sin_verificar' => '1' ) ) ), 'correo de formulario público' );
 		}
 
 		public function test_la_media_hora_se_mira_por_los_dos_lados(): void {

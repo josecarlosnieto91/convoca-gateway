@@ -269,6 +269,12 @@ class Email_Notifications {
 			return false;
 		}
 
+		// Un pago creado por un formulario público lleva un correo que nadie ha verificado:
+		// no se le manda el recordatorio de «pago sin completar» (auditoría 2026-12, gateway#65).
+		if ( '1' === (string) ( $meta['_convoca_email_sin_verificar'] ?? '' ) ) {
+			return false;
+		}
+
 		// Sin correo no hay a quién avisar.
 		if ( '' === self::reminder_email( $meta ) ) {
 			return false;

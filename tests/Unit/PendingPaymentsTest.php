@@ -66,6 +66,8 @@ namespace Convoca\Gateway\Tests {
 			$this->assertFalse( $this->colgado( $this->meta( array( '_convoca_created_ts' => 0, '_convoca_created_at' => '' ) ) ), 'Sin fecha no se puede saber.' );
 		}
 
+
+
 		public function test_un_pago_antiguo_sin_marca_de_tiempo_tambien_cuenta(): void {
 			// Los pagos anteriores al recordatorio solo tienen la fecha local del sitio.
 			// Son justo los que llevan meses colgados: tienen que salir en el panel.
