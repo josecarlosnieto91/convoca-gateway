@@ -32,10 +32,10 @@ final class Pago_Cobros {
              FROM {$wpdb->postmeta} pm_orig
              JOIN {$wpdb->postmeta} pm_tok ON pm_orig.post_id = pm_tok.post_id AND pm_tok.meta_key = '_convoca_redsys_merchant_id'
              JOIN {$wpdb->postmeta} pm_stat ON pm_orig.post_id = pm_stat.post_id AND pm_stat.meta_key = '_convoca_status' AND pm_stat.meta_value = 'paid'
-             WHERE pm_orig.meta_key = '_convoca_origin_id' AND pm_orig.meta_value = %d
+             WHERE pm_orig.meta_key = '_convoca_origin_id' AND pm_orig.meta_value = %s
                AND pm_tok.meta_value != ''
              ORDER BY pm_orig.post_id DESC LIMIT 1",
-				$member_id
+				(string) $member_id
 			)
 		);
 		return (string) ( $token ?: '' );

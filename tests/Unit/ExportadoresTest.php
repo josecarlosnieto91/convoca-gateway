@@ -175,8 +175,11 @@ class ExportadoresTest extends TestCase
         $html = PDF_Exporter::build_document([$uno, $dos]);
 
         $this->assertStringContainsString('Entidad de prueba', $html, 'el documento dice de qué entidad es');
-        $this->assertStringContainsString('2 pagos', $html, 'y cuántos pagos lleva');
-        $this->assertStringContainsString('75,00', $html, 'el total suma los dos importes, en coma decimal');
+        $this->assertStringContainsString('2 registros', $html, 'y cuántas filas lleva');
+        // El total es lo **cobrado**, no la suma de todo lo que hay en la tabla (gateway#82).
+        $this->assertStringContainsString('1 cobrados', $html);
+        $this->assertStringContainsString('Cobrado: 50,00 €', $html, 'solo el pagado suma: el pendiente no ha entrado');
+        $this->assertStringNotContainsString('75,00', $html, 'sumar lo pendiente sería inventar dinero');
         $this->assertStringContainsString('PED-20', $html);
         $this->assertStringContainsString('PED-21', $html);
         $this->assertStringContainsString('50,00', $html);
@@ -192,8 +195,8 @@ class ExportadoresTest extends TestCase
         $html = PDF_Exporter::build_document([]);
 
         $this->assertStringContainsString('No hay pagos registrados', $html);
-        $this->assertStringContainsString('0 pagos', $html);
-        $this->assertStringContainsString('0,00', $html, 'un documento sin pagos no puede decir un total inventado');
+        $this->assertStringContainsString('0 registros', $html);
+        $this->assertStringContainsString('Cobrado: 0,00 €', $html, 'un documento sin pagos no puede decir un total inventado');
     }
 
     public function test_sin_permiso_no_se_exporta_el_pdf(): void

@@ -33,6 +33,12 @@ if ( ! class_exists( 'WP_List_Table' ) ) {
 
 class Admin_Links extends \WP_List_Table {
 
+	/**
+	 * Cobros emitidos por enlace, calculados en lote al preparar la página.
+	 *
+	 * @var array<int, int>
+	 */
+	private array $cobros_por_enlace = array();
 
 	public function __construct() {
 		parent::__construct(
@@ -108,6 +114,14 @@ class Admin_Links extends \WP_List_Table {
 
 		$query       = new \WP_Query( $args );
 		$this->items = (array) $query->posts;
+
+		// Una consulta para toda la página en vez de una por fila (gateway#83).
+		$this->cobros_por_enlace = CPT_Pago::cobros_emitidos_en_lote(
+			array_map(
+				static fn( $post ) => is_object( $post ) ? (int) $post->ID : (int) $post,
+				$this->items
+			)
+		);
 
 		$this->set_pagination_args(
 			array(
@@ -255,7 +269,8 @@ class Admin_Links extends \WP_List_Table {
 
 		// Un enlace no se gasta: emite un cobro por cada uso. Se cuentan sus cobros
 		// (los pagos con `origin_id` apuntando al enlace), no su propio estado.
-		$emitidos = CPT_Pago::cobros_emitidos( (int) $item->ID );
+		// Del lote si está calculado; si no (llamada suelta), se pregunta solo por este.
+		$emitidos = $this->cobros_por_enlace[ (int) $item->ID ] ?? CPT_Pago::cobros_emitidos( (int) $item->ID );
 
 		if ( $emitidos > 0 && ! $expired ) {
 			return sprintf(
@@ -514,6 +529,45 @@ class Admin_Links extends \WP_List_Table {
 	}
 
 	/**
+	 * Convierte la fecha del formulario en el instante de caducidad.
+	 *
+	 * La fecha del panel está en la hora del sitio, no en UTC: `strtotime()` la interpretaba en la
+	 * zona de PHP (UTC en WordPress), así que la caducidad se iba una o dos horas. Y una fecha
+	 * ilegible devolvía `false`, que como entero es 0: «nunca caduca», justo lo contrario de lo
+	 * prudente (gateway#86).
+	 *
+	 * @param string $fecha Fecha `Y-m-d` tal cual llega del formulario ('' = usar la de por defecto).
+	 * @param bool   $nunca Si el enlace no caduca.
+	 * @return int|false Instante de caducidad, o `false` si la fecha no es legible.
+	 */
+	public static function calcular_caducidad( string $fecha, bool $nunca ) {
+		if ( $nunca ) {
+			return 0;
+		}
+
+		if ( '' === $fecha ) {
+			return Link_Expiry::compute_expiry_timestamp( Link_Expiry::default_expiry_days() );
+		}
+
+		$zona = function_exists( 'wp_timezone' ) ? wp_timezone() : new \DateTimeZone( 'UTC' );
+		$dia  = \DateTimeImmutable::createFromFormat( '!Y-m-d', $fecha, $zona );
+		$err  = \DateTimeImmutable::getLastErrors();
+
+		// Ojo: `createFromFormat()` **no** falla con un 45 de enero ni con un mes 13; normaliza la
+		// fecha en silencio. Los avisos del parseo y la comparación con la entrada son lo que
+		// distingue una fecha escrita de una inventada.
+		$malformada = false === $dia
+			|| ( is_array( $err ) && ( $err['warning_count'] > 0 || $err['error_count'] > 0 ) )
+			|| $dia->format( 'Y-m-d' ) !== $fecha;
+
+		if ( $malformada ) {
+			return false;
+		}
+
+		return $dia->setTime( 23, 59, 59 )->getTimestamp();
+	}
+
+	/**
 	 * Guarda los cambios del enlace (admin-post).
 	 */
 	public function handle_save(): void {
@@ -569,12 +623,11 @@ class Admin_Links extends \WP_List_Table {
 		$nunca = ! empty( $_POST['never_expires'] );
 		$fecha = sanitize_text_field( wp_unslash( $_POST['expires'] ?? '' ) );
 
-		if ( $nunca ) {
-			$expira = 0;
-		} elseif ( '' !== $fecha ) {
-			$expira = (int) strtotime( $fecha . ' 23:59:59' );
-		} else {
-			$expira = Link_Expiry::compute_expiry_timestamp( Link_Expiry::default_expiry_days() );
+		$expira = self::calcular_caducidad( $fecha, $nunca );
+
+		if ( false === $expira ) {
+			wp_safe_redirect( add_query_arg( 'convoca_save_error', 'fecha', $destino ) );
+			exit;
 		}
 
 		update_post_meta( $id, '_convoca_product_desc', $concepto );

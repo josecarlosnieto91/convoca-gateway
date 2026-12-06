@@ -1,3 +1,30 @@
+## [2.16.45] — 2026-12-06
+
+### Corregido
+
+- **El «Total» del PDF es lo cobrado, no todo lo que hay en la tabla (#82).** Sumaba todos los
+  estados y también las plantillas de enlace: un informe con dos pagos pendientes y una plantilla
+  decía que había entrado dinero que nunca se cobró. Ahora suma solo lo cobrado (importe menos
+  devuelto de los pagos `paid` y `partially_refunded`) y el rótulo lo dice: «registros · cobrados ·
+  Cobrado».
+- **El recuento de cobros del listado va en una sola consulta (#83).** Se pedía enlace por enlace:
+  veinte filas, veinte consultas y veinte listas completas de posts que solo se contaban.
+- **`token_de_socio` compara texto con texto (#84).** `meta_value` es texto y se comparaba con `%d`:
+  MySQL convertía la columna y podía casar de más.
+- **El widget no mezcla zonas ni filtra por fecha de creación (#85).** Los cortes se calculaban en UTC
+  y se comparaban con fechas en hora del sitio, y se filtraba por `post_date` (cuándo se creó el pago)
+  en vez de por `_convoca_paid_at` (cuándo se cobró): un pago creado el 30 y cobrado el 2 contaba en
+  el mes anterior.
+- **La caducidad de un enlace no se vuelve «nunca» por una fecha mal escrita (#86).** `strtotime()`
+  devolvía `false`, que como entero es 0, y 0 significa «no caduca». Ahora una fecha ilegible se
+  rechaza con aviso y la caducidad se calcula al final del día **en la zona del sitio**, no en UTC.
+
+### Pruebas
+
+11 casos nuevos: la caducidad con fecha buena, ilegible, «nunca» y vacía; el SQL del token; el lote
+del recuento (sin consulta si no hay enlaces, y una sola si los hay); y el importe cobrado por estado.
+683 pruebas, 1760 aserciones.
+
 ## [2.16.44] — 2026-12-06
 
 ### Corregido

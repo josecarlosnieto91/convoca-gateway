@@ -664,4 +664,47 @@ class CPT_Pago {
 
 		return count( $pagos );
 	}
+
+	/**
+	 * Cobros emitidos por varios enlaces, en una sola consulta.
+	 *
+	 * El listado pedía el recuento enlace a enlace: veinte filas, veinte consultas y veinte listas
+	 * completas de posts que solo se contaban (gateway#83).
+	 *
+	 * @param int[] $enlaces IDs de enlace.
+	 * @return array<int, int> Cobros por ID de enlace. Los que no han emitido no aparecen.
+	 */
+	public static function cobros_emitidos_en_lote( array $enlaces ): array {
+		global $wpdb;
+
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $enlaces ) ) ) );
+
+		if ( empty( $ids ) ) {
+			return array();
+		}
+
+		$marcas = implode( ', ', array_fill( 0, count( $ids ), '%s' ) );
+
+		$filas = $wpdb->get_results(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- los marcadores los pone el código; los valores van por prepare.
+				"SELECT pm.meta_value AS enlace, COUNT(*) AS total
+                 FROM {$wpdb->postmeta} pm
+                 JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+                 WHERE pm.meta_key = '_convoca_origin_id'
+                   AND p.post_type = 'pago'
+                   AND pm.meta_value IN ( $marcas )
+                 GROUP BY pm.meta_value",
+				...array_map( 'strval', $ids )
+			)
+		);
+
+		$salida = array();
+
+		foreach ( (array) $filas as $fila ) {
+			$salida[ (int) $fila->enlace ] = (int) $fila->total;
+		}
+
+		return $salida;
+	}
 }

@@ -176,21 +176,27 @@ class Dashboard_Widget {
 			return $data;
 		}
 
-		$now         = time();
-		$month_start = strtotime( 'first day of this month 00:00:00', $now );
-		$today_start = strtotime( 'today 00:00:00', $now );
-		$posts       = $wpdb->posts;
-		$postmeta    = $wpdb->postmeta;
+		// Dos cosas estaban torcidas aquí (gateway#85): los cortes se calculaban en UTC y se
+		// comparaban contra fechas en hora del sitio, y se filtraba por `post_date` (cuándo se creó el
+		// pago) en vez de por `_convoca_paid_at` (cuándo se cobró). Un pago creado el 30 y cobrado el
+		// 2 contaba en el mes anterior.
+		$zona       = function_exists( 'wp_timezone' ) ? wp_timezone() : new \DateTimeZone( 'UTC' );
+		$ahora      = new \DateTimeImmutable( 'now', $zona );
+		$inicio_mes = $ahora->modify( 'first day of this month' )->setTime( 0, 0, 0 );
+		$inicio_dia = $ahora->setTime( 0, 0, 0 );
+		$posts      = $wpdb->posts;
+		$postmeta   = $wpdb->postmeta;
 
-		// Single aggregation query: all paid payments this month.
+		// `_convoca_paid_at` está guardado en hora local del sitio (`current_time( 'mysql' )`), así
+		// que se compara con la misma forma: cadena local contra cadena local.
 		$paid_posts = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT p.ID FROM $posts p
              INNER JOIN $postmeta m ON m.post_id = p.ID AND m.meta_key = '_convoca_status' AND m.meta_value IN ('paid', 'partially_refunded')
+             INNER JOIN $postmeta mp ON mp.post_id = p.ID AND mp.meta_key = '_convoca_paid_at' AND mp.meta_value >= %s
              WHERE p.post_type = 'pago'
-               AND p.post_status = 'publish'
-               AND p.post_date >= %s",
-				wp_date( 'Y-m-d H:i:s', $month_start )
+               AND p.post_status = 'publish'",
+				$inicio_mes->format( 'Y-m-d H:i:s' )
 			)
 		);
 
@@ -227,8 +233,9 @@ class Dashboard_Widget {
 				++$methods_count[ $method ];
 			}
 
-			$paid_at = get_post_meta( $pid, '_convoca_paid_at', true );
-			if ( $paid_at && strtotime( $paid_at ) >= $today_start ) {
+			$paid_at = (string) get_post_meta( $pid, '_convoca_paid_at', true );
+			// Comparación de cadenas locales: `paid_at` y el corte están en la misma forma.
+			if ( '' !== $paid_at && $paid_at >= $inicio_dia->format( 'Y-m-d H:i:s' ) ) {
 				++$count_today;
 			}
 		}
@@ -239,25 +246,28 @@ class Dashboard_Widget {
 			'bizum_pct'   => $total_methods > 0 ? round( ( $methods_count['bizum'] / $total_methods ) * 100 ) : 0,
 		);
 
-		// Last 7 days via a single GROUP BY query.
-		$week_ago = $today_start - 6 * DAY_IN_SECONDS;
+		// Los últimos siete días, por fecha de **cobro** y en la zona del sitio.
+		$inicio_semana = $inicio_dia->modify( '-6 days' );
+		$manana        = $inicio_dia->modify( '+1 day' );
+
 		$day_rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT DATE(p.post_date) AS day,
+				"SELECT DATE(mp.meta_value) AS day,
                     COUNT(*) AS cnt,
                     COALESCE(SUM(GREATEST(CAST(ma.meta_value AS SIGNED) - COALESCE(CAST(mr.meta_value AS SIGNED), 0), 0)), 0) AS total
              FROM $posts p
              INNER JOIN $postmeta ms ON ms.post_id = p.ID AND ms.meta_key = '_convoca_status' AND ms.meta_value IN ('paid', 'partially_refunded')
+             INNER JOIN $postmeta mp ON mp.post_id = p.ID AND mp.meta_key = '_convoca_paid_at'
              INNER JOIN $postmeta ma ON ma.post_id = p.ID AND ma.meta_key = '_convoca_amount_cents'
              LEFT JOIN $postmeta mr ON mr.post_id = p.ID AND mr.meta_key = '_convoca_refunded_cents'
              WHERE p.post_type = 'pago'
                AND p.post_status = 'publish'
-               AND p.post_date >= %s
-               AND p.post_date < %s
-             GROUP BY DATE(p.post_date)
+               AND mp.meta_value >= %s
+               AND mp.meta_value < %s
+             GROUP BY DATE(mp.meta_value)
              ORDER BY day ASC",
-				wp_date( 'Y-m-d H:i:s', $week_ago ),
-				wp_date( 'Y-m-d H:i:s', $today_start + DAY_IN_SECONDS )
+				$inicio_semana->format( 'Y-m-d H:i:s' ),
+				$manana->format( 'Y-m-d H:i:s' )
 			)
 		);
 
@@ -271,11 +281,11 @@ class Dashboard_Widget {
 
 		$last_7_days = array();
 		for ( $i = 6; $i >= 0; $i-- ) {
-			$ts            = strtotime( "-{$i} days", $today_start );
-			$key           = wp_date( 'Y-m-d', $ts );
+			$dia           = $inicio_dia->modify( "-{$i} days" );
+			$key           = $dia->format( 'Y-m-d' );
 			$last_7_days[] = array(
-				'label'       => wp_date( 'd M', $ts ),
-				'extra_label' => ucfirst( (string) wp_date( 'D d', $ts ) ),
+				'label'       => $dia->format( 'd M' ),
+				'extra_label' => ucfirst( $dia->format( 'D d' ) ),
 				'count'       => $day_map[ $key ]['count'] ?? 0,
 				'total'       => $day_map[ $key ]['total'] ?? 0,
 			);

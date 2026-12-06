@@ -78,6 +78,29 @@ class PDF_Exporter {
 	}
 
 	/**
+	 * Cuánto dinero ha entrado de verdad con este pago.
+	 *
+	 * Un pago `paid` ha cobrado su importe menos lo devuelto; uno `partially_refunded`, lo mismo. Un
+	 * `pending`, `failed` o `refunded` no ha dejado nada. Una plantilla de enlace no es un pago: su
+	 * estado es `pending` y nunca suma.
+	 *
+	 * @param array<string, mixed> $meta Meta del pago.
+	 * @return int Céntimos cobrados.
+	 */
+	public static function importe_cobrado( array $meta ): int {
+		$estado = (string) ( $meta['status'] ?? '' );
+
+		if ( ! in_array( $estado, array( 'paid', 'partially_refunded' ), true ) ) {
+			return 0;
+		}
+
+		$importe  = (int) ( $meta['amount_cents'] ?? 0 );
+		$devuelto = (int) ( $meta['refunded_cents'] ?? 0 );
+
+		return max( 0, $importe - $devuelto );
+	}
+
+	/**
 	 * Monta el HTML del documento a partir de los pagos.
 	 *
 	 * Vive aparte de `export()` porque `export()` termina en `exit` y no se puede ejercitar en una
@@ -90,9 +113,19 @@ class PDF_Exporter {
 	public static function build_document( array $payments ): string {
 		$rows_html = '';
 		$total     = 0;
+		$cobrados  = 0;
 		foreach ( $payments as $post ) {
-			$meta   = CPT_Pago::get_meta( $post->ID );
-			$total += (int) $meta['amount_cents'];
+			$meta = CPT_Pago::get_meta( $post->ID );
+
+			// «Total» tiene que ser lo **cobrado**, no la suma de todo lo que hay en la tabla: ni las
+			// plantillas de enlace (que no son pagos) ni lo pendiente, fallido o devuelto son dinero
+			// que haya entrado. Se descuenta lo devuelto de los que sí cobraron (gateway#82).
+			$cobrado = self::importe_cobrado( $meta );
+
+			if ( $cobrado > 0 ) {
+				$total += $cobrado;
+				++$cobrados;
+			}
 
 			$status_label = CPT_Pago::status()[ $meta['status'] ] ?? $meta['status'];
 			$email        = CSV_Exporter::get_user_email( $meta['origin'], (int) $meta['origin_id'] );
@@ -131,8 +164,8 @@ class PDF_Exporter {
 				sprintf( __( 'Pagos — %s', 'convoca-gateway' ), $site_name )
 			) . '</h1>'
 			. '<p class="sub">' . esc_html(
-				/* translators: 1: generation date, 2: number of payments, 3: total amount. */
-				sprintf( __( 'Generado el %1$s · %2$d pagos · Total: %3$s €', 'convoca-gateway' ), $date, $count, $total_e )
+				/* translators: 1: generation date, 2: rows in the table, 3: paid payments, 4: amount collected. */
+				sprintf( __( 'Generado el %1$s · %2$d registros · %3$d cobrados · Cobrado: %4$s €', 'convoca-gateway' ), $date, $count, $cobrados, $total_e )
 			) . '</p>'
 			. '<table><thead><tr>'
 			. '<th>' . esc_html__( 'ID', 'convoca-gateway' ) . '</th>'
