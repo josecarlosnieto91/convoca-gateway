@@ -29,6 +29,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Email_Notifications {
 
+	/**
+	 * Marca de un aviso descartado **para siempre** (plantilla, sin correo, enlace caducado).
+	 *
+	 * Es distinta de `_convoca_reminder_error`, que apunta un fallo transitorio y debe reintentarse.
+	 */
+	private const META_SALTADO = '_convoca_reminder_skipped';
+
+	/** Motivos por los que no se volverá a intentar el aviso. */
+	private const MOTIVOS_DEFINITIVOS = array( 'ya_avisado', 'no_pendiente', 'sin_email', 'enlace_caducado' );
+
+
 	public function __construct() {
 		add_action( 'convoca_gateway_payment_completed', array( $this, 'send_success_email' ), 10, 4 );
 		add_action( 'convoca_gateway_payment_failed', array( $this, 'send_failed_email' ), 10, 2 );
@@ -358,7 +369,17 @@ class Email_Notifications {
 		}
 
 		if ( ! self::should_remind( $meta, $now ) ) {
-			update_post_meta( $pago_id, '_convoca_reminder_error', self::reminder_failure_reason( $meta, $now ) );
+			$motivo = self::reminder_failure_reason( $meta, $now );
+
+			// Un descarte definitivo se marca como tal: si solo se apunta el error, cada pasada de
+			// quince minutos vuelve a cogerlo, reescribe la meta y ocupa uno de los cincuenta huecos
+			// (#67). Un fallo de envío, en cambio, se reintenta.
+			if ( in_array( $motivo, self::MOTIVOS_DEFINITIVOS, true ) ) {
+				update_post_meta( $pago_id, self::META_SALTADO, $motivo );
+				return false;
+			}
+
+			update_post_meta( $pago_id, '_convoca_reminder_error', $motivo );
 			return false;
 		}
 
@@ -399,36 +420,13 @@ class Email_Notifications {
 	public static function maybe_send_pending_reminders( ?int $now = null ): int {
 		$now = $now ?? time();
 
-		$pagos = get_posts(
-			array(
-				'post_type'      => 'pago',
-				'post_status'    => 'any',
-				'posts_per_page' => 50,
-				'fields'         => 'ids',
-				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-					'relation' => 'AND',
-					array(
-						'key'   => '_convoca_status',
-						'value' => 'pending',
-					),
-					array(
-						'key'     => '_convoca_created_ts',
-						'value'   => $now - self::REMINDER_AFTER,
-						'compare' => '<=',
-						'type'    => 'NUMERIC',
-					),
-					array(
-						'key'     => '_convoca_reminder_sent',
-						'compare' => 'NOT EXISTS',
-					),
-				),
-			)
-		);
+		$pagos = get_posts( self::args_pendientes( $now ) );
 
 		$enviados = 0;
 
-		foreach ( $pagos as $id ) {
-			$id = (int) $id;
+		foreach ( (array) $pagos as $pago ) {
+			// `fields => ids` devuelve enteros, pero se tolera un objeto por si cambia la consulta.
+			$id = is_object( $pago ) ? (int) $pago->ID : (int) $pago;
 
 			if ( self::send_pending_reminder( $id, $now ) ) {
 				++$enviados;
@@ -438,6 +436,67 @@ class Email_Notifications {
 		}
 
 		return $enviados;
+	}
+
+	/**
+	 * Consulta de pagos a los que toca recordar.
+	 *
+	 * El filtro va en la propia consulta: si se deja para `should_remind()`, las plantillas de enlace
+	 * —que viven en `pending` para siempre— ocupan los cincuenta huecos de cada pasada y no sale ni un
+	 * aviso (gateway#67).
+	 *
+	 * @param int $now Base de tiempo.
+	 * @return array<string, mixed>
+	 */
+	public static function args_pendientes( int $now ): array {
+		return array(
+			'post_type'      => 'pago',
+			'post_status'    => 'any',
+			'posts_per_page' => 50,
+			'fields'         => 'ids',
+			'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				'relation' => 'AND',
+				array(
+					'key'   => '_convoca_status',
+					'value' => 'pending',
+				),
+				array(
+					'key'     => '_convoca_created_ts',
+					'value'   => $now - self::REMINDER_AFTER,
+					'compare' => '<=',
+					'type'    => 'NUMERIC',
+				),
+				array(
+					'key'     => '_convoca_reminder_sent',
+					'compare' => 'NOT EXISTS',
+				),
+				// Un descarte definitivo ya no vuelve a ocupar sitio en el barrido (#67).
+				array(
+					'key'     => self::META_SALTADO,
+					'compare' => 'NOT EXISTS',
+				),
+				// Las plantillas de enlace viven en `pending` para siempre: no son pagos a medias.
+				array(
+					'key'     => '_convoca_origin',
+					'value'   => 'link_payment',
+					'compare' => '!=',
+				),
+				// Y sin correo no hay a quién avisar.
+				array(
+					'relation' => 'OR',
+					array(
+						'key'     => '_convoca_payer_email',
+						'value'   => '',
+						'compare' => '!=',
+					),
+					array(
+						'key'     => '_convoca_recipient_email',
+						'value'   => '',
+						'compare' => '!=',
+					),
+				),
+			),
+		);
 	}
 
 	/**

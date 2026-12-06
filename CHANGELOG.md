@@ -1,3 +1,23 @@
+## [2.16.42] — 2026-12-06
+
+### Corregido
+
+- **El barrido de recordatorios ya no se atasca con las plantillas (#67).** Las plantillas
+  `link_payment` y los pagos sin correo viven en `pending` para siempre. `is_stuck()` los descartaba,
+  pero nunca se marcaban: ocupaban los **cincuenta huecos** de cada pasada de quince minutos y
+  reescribían `_convoca_reminder_error` cincuenta veces cada vez, así que no salía ni un aviso.
+- La consulta ahora excluye `link_payment`, exige que haya un correo al que escribir y descarta los
+  pagos ya marcados como saltados. Con cincuenta plantillas o más, el barrido vuelve a llegar a los
+  pagos de verdad.
+- Los descartes **definitivos** (sin correo, enlace caducado, ya avisado, no pendiente) se marcan en
+  `_convoca_reminder_skipped` y no vuelven. Los **transitorios** (fallo de envío) siguen apuntándose en
+  `_convoca_reminder_error` y se reintentan en la pasada siguiente.
+
+### Pruebas
+
+5 casos nuevos: la consulta excluye plantillas, excluye los descartes y exige correo; sin correo se
+marca como descartado y no como error; un fallo de envío no se descarta. 653 pruebas, 1695 aserciones.
+
 ## [2.16.41] — 2026-12-06
 
 ### Corregido

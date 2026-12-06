@@ -231,7 +231,10 @@ namespace Convoca\Gateway\Tests {
 
 			$this->assertSame( 0, \Convoca\Gateway\Email_Notifications::maybe_send_pending_reminders( self::AHORA ) );
 			$this->assertSame( '', (string) get_post_meta( 602, '_convoca_reminder_sent', true ), 'Sin envío no se quema el aviso.' );
-			$this->assertSame( 'sin_email', (string) get_post_meta( 602, '_convoca_reminder_error', true ) );
+			// Sin correo nunca se va a poder avisar: se marca como descartado, no como error a
+			// reintentar, o cada pasada vuelve a cogerlo (gateway#67).
+			$this->assertSame( 'sin_email', (string) get_post_meta( 602, '_convoca_reminder_skipped', true ) );
+			$this->assertSame( '', (string) get_post_meta( 602, '_convoca_reminder_error', true ) );
 		}
 
 		public function test_si_el_mailer_falla_no_se_marca_y_se_puede_reintentar(): void {
