@@ -217,7 +217,11 @@ final class Admin_Payments_Detail {
 	 * @return string HTML.
 	 */
 	private function caja_acciones( int $id, array $meta ): string {
-		$pagado = 'paid' === (string) ( $meta['status'] ?? '' );
+		$estado = (string) ( $meta['status'] ?? '' );
+		$pagado = 'paid' === $estado;
+		// «Confirmar pago manual» solo tiene sentido mientras el pago espera cobro. En un reembolsado
+		// lo dejaba como cobrado con la devolución intacta (gateway#76).
+		$puede_marcar_pagado = in_array( $estado, array( 'pending', 'failed' ), true );
 
 		ob_start();
 		?>
@@ -231,7 +235,7 @@ final class Admin_Payments_Detail {
 					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- idem.
 					echo $this->accion_donacion( $id, $meta );
 					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- idem.
-					echo $this->accion_estado( $id, $pagado );
+					echo $this->accion_estado( $id, $pagado, $puede_marcar_pagado );
 				}
 				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- idem.
 				echo $this->enlace_origen( $meta );
@@ -293,14 +297,15 @@ final class Admin_Payments_Detail {
 	/**
 	 * Confirmar el pago a mano o marcarlo como reembolsado.
 	 *
-	 * @param int  $id     Pago.
-	 * @param bool $pagado Si está pagado.
+	 * @param int  $id                  Pago.
+	 * @param bool $pagado              Si está pagado.
+	 * @param bool $puede_marcar_pagado Si el estado permite marcarlo a mano.
 	 * @return string HTML.
 	 */
-	private function accion_estado( int $id, bool $pagado ): string {
+	private function accion_estado( int $id, bool $pagado, bool $puede_marcar_pagado = true ): string {
 		ob_start();
 
-		if ( ! $pagado ) {
+		if ( ! $pagado && $puede_marcar_pagado ) {
 			?>
 			<hr>
 			<form method="post" onsubmit="return confirm('<?php echo esc_js( __( '¿Confirmas que has recibido el dinero de este pago?', 'convoca-gateway' ) ); ?>');">

@@ -1,3 +1,21 @@
+## [2.16.34] — 2026-12-06
+
+### Corregido
+
+- **«Confirmar pago manual» solo desde un pago que espera cobro (#76).** El botón aparecía en todo lo
+  que no estuviera `paid` —reembolsado, parcialmente reembolsado, fallido— y el manejador no miraba
+  el estado. Pulsarlo dejaba un pago **devuelto como cobrado**, con `_convoca_refunded_cents` intacto,
+  y volvía a disparar los hooks de pago completado. Un clic deshacía la contabilidad y reenviaba los
+  avisos.
+- Ahora solo se acepta desde `pending` o `failed`; en cualquier otro estado devuelve error y **no
+  toca nada**. El botón deja de pintarse donde no procede.
+
+### Pruebas
+
+6 casos nuevos: desde pendiente y desde fallido sí; desde reembolsado, desde parcialmente reembolsado
+y desde ya cobrado no, sin repetir los hooks ni tocar la devolución; y el botón no aparece. 615
+pruebas, 1621 aserciones.
+
 ## [2.16.33] — 2026-12-06
 
 ### Corregido

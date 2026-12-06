@@ -559,8 +559,14 @@ class Admin_Payments extends \WP_List_Table {
 		}
 
 		if ( isset( $_POST['convoca_gateway_mark_paid'] ) && check_admin_referer( 'convoca_gateway_mark_paid_' . $id ) ) {
-			$this->handle_manual_paid( $id );
-			echo '<div class="updated"><p>' . esc_html__( 'Pago marcado como PAGADO manualmente.', 'convoca-gateway' ) . '</p></div>';
+			$marcado = $this->handle_manual_paid( $id );
+
+			if ( is_wp_error( $marcado ) ) {
+				echo '<div class="error"><p>' . esc_html( $marcado->get_error_message() ) . '</p></div>';
+			} else {
+				echo '<div class="updated"><p>' . esc_html__( 'Pago marcado como PAGADO manualmente.', 'convoca-gateway' ) . '</p></div>';
+			}
+
 			$meta = CPT_Pago::get_meta( $id );
 		}
 
@@ -638,7 +644,24 @@ class Admin_Payments extends \WP_List_Table {
 	/**
 	 * Mark payment as paid manually.
 	 */
-	private function handle_manual_paid( int $id ): void {
+	private function handle_manual_paid( int $id ): true|\WP_Error {
+		// Solo desde un pago que aún espera cobro. Antes se podía pulsar en cualquier cosa que no
+		// estuviera `paid` —reembolsado, parcialmente reembolsado, fallido— y dejaba un pago
+		// reembolsado como cobrado, con `_convoca_refunded_cents` intacto, y volvía a disparar los
+		// hooks de pago completado (gateway#76).
+		$estado = (string) get_post_meta( $id, '_convoca_status', true );
+
+		if ( 'pending' !== $estado && 'failed' !== $estado ) {
+			return new \WP_Error(
+				'estado_no_permitido',
+				sprintf(
+					/* translators: %s: estado actual del pago */
+					__( 'No se puede marcar como pagado un pago en estado «%s». Solo desde pendiente o fallido.', 'convoca-gateway' ),
+					'' === $estado ? __( 'desconocido', 'convoca-gateway' ) : $estado
+				)
+			);
+		}
+
 		update_post_meta( $id, '_convoca_status', 'paid' );
 		update_post_meta( $id, '_convoca_paid_at', current_time( 'mysql' ) );
 		delete_transient( 'convoca_gateway_dashboard_stats' );
@@ -652,6 +675,8 @@ class Admin_Payments extends \WP_List_Table {
 
 		$meta = CPT_Pago::get_meta( $id );
 		\Convoca\Core\Utils::do_action( 'convoca_gateway_payment_completed', 'convoca_payment_completed', $id, $meta['origin'], (int) $meta['origin_id'], $meta );
+
+		return true;
 	}
 
 	/**
