@@ -1,3 +1,20 @@
+## [2.16.33] — 2026-12-06
+
+### Corregido
+
+- **El email del pagador ya no se cambia por GET, ni sin nonce, ni pisando el que consta (#74).** El
+  campo «Email de notificación» se leía de `$_GET` y se guardaba tal cual: quien tuviera el enlace de
+  pago podía redirigir el recibo de otra persona —con su nombre, NIF y dirección— a su propio correo
+  antes de que pagara. Ahora solo se acepta por **POST con nonce** ligado al pago, y solo si el pago
+  **no tiene ya** un email: el dato de quien paga no se sobrescribe.
+- El formulario de pago imprime ese nonce siempre; antes solo lo llevaba cuando era plantilla.
+
+### Pruebas
+
+6 casos nuevos: por GET no se guarda, por POST sin nonce tampoco, con nonce inválido tampoco, con
+nonce válido sí, un email existente no se pisa, y el formulario lleva su campo de nonce. 609 pruebas,
+1608 aserciones.
+
 ## [2.16.32] — 2026-12-06
 
 ### Corregido

@@ -181,11 +181,27 @@ class Payment_Handler {
 			return $this->handle_link_use( $pago_id, $meta, $product_desc, $amount_cents, $suggested_method, $recipient_email, $params );
 		}
 
-		// El campo «Email de notificación» del formulario no se leía en ningún sitio: se
-		// guarda como email de quien paga, que es lo que usa el recibo.
-		$payer_email = sanitize_email( wp_unslash( $_GET['convoca_gateway_email'] ?? '' ) );
-		if ( '' !== $payer_email && filter_var( $payer_email, FILTER_VALIDATE_EMAIL ) ) {
-			update_post_meta( $pago_id, '_convoca_payer_email', $payer_email );
+		// El campo «Email de notificación» del formulario se guarda como email de quien paga, que
+		// es lo que usa el recibo. Solo por POST y con nonce: por GET, quien tuviera el enlace de
+		// pago podía redirigir el recibo de otra persona (nombre, NIF y dirección) a su correo
+		// antes de que pagara (gateway#74). Y nunca se pisa un email que ya consta.
+		$email_actual = (string) get_post_meta( $pago_id, '_convoca_payer_email', true );
+		$email_form   = '';
+
+		$nonce_pago = isset( $_POST['convoca_pay_nonce'] )
+			? sanitize_text_field( wp_unslash( $_POST['convoca_pay_nonce'] ) )
+			: '';
+
+		if (
+			isset( $_POST['convoca_gateway_email'] )
+			&& '' !== $nonce_pago
+			&& wp_verify_nonce( $nonce_pago, 'convoca_pay_' . $pago_id )
+		) {
+			$email_form = sanitize_email( wp_unslash( $_POST['convoca_gateway_email'] ) );
+		}
+
+		if ( '' !== $email_form && '' === $email_actual && filter_var( $email_form, FILTER_VALIDATE_EMAIL ) ) {
+			update_post_meta( $pago_id, '_convoca_payer_email', $email_form );
 		}
 
 		$selected_method = sanitize_text_field( wp_unslash( $_GET['convoca_gateway_method'] ?? '' ) );
@@ -310,6 +326,7 @@ class Payment_Handler {
 			<?php endif; ?>
 
 			<form method="post" action="" class="conv-link-form">
+				<?php wp_nonce_field( 'convoca_pay_' . $pago_id, 'convoca_pay_nonce' ); ?>
 				<?php if ( $es_plantilla ) : ?>
 					<?php wp_nonce_field( 'convoca_link_' . $pago_id, 'convoca_link_nonce' ); ?>
 				<?php endif; ?>
