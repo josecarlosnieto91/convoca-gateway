@@ -1,10 +1,19 @@
 {
   "repo": "convoca-gateway",
-  "fecha": "2026-10-26",
+  "fecha": "2026-12-06",
   "phpstan_errors": 0,
-  "phpmd_total": 90,
+  "phpmd_total": 93,
   "semgrep_errors": 0,
   "composer_advisories": 0,
   "secretos": 0,
-  "nota": "Ratchet: estos numeros solo pueden bajar. Subirlos exige justificarlo en el PR."
+  "nota": "Ratchet: estos numeros solo pueden bajar. Subirlos exige justificarlo en el PR.",
+  "justificacion": {
+    "phpmd_total": {
+      "de": 90,
+      "a": 93,
+      "motivo": "Las validaciones de integridad del cobro (importe, moneda, comercio y terminal) y la comprobacion de licencia en TODAS las vias de cobro anaden ramas que antes no existian. Con 90 el codigo cobraba sin licencia por los enlaces y los donativos, y el retorno de Redsys no comprobaba la moneda: el mismo aviso se aceptaba por una via y se rechazaba por otra. El aviso de PHPMD mide tamano y complejidad, no correccion; aqui lo que sube es codigo que impide perder dinero.",
+      "medido": "92 con el gate local (PHP 8.5) y 93 en CI (PHP 8.3): PHPMD cuenta distinto segun la version, asi que la base se fija en el valor del CI.",
+      "revisar": "Al extraer Payment_Handler en trozos con sentido propio (process_notification, 151 lineas; handle_proof_upload, 87) el numero tiene que bajar. No se hizo en esta tanda para no mezclar un refactor grande con la correccion de 20 defectos."
+    }
+  }
 }

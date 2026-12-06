@@ -160,19 +160,43 @@ class Pending_Payments {
 	/**
 	 * El panel: cuántos hay y cuáles, con lo justo para ponerse a ello.
 	 */
-	public static function render_widget(): void {
-		// El total se cuenta aparte de la lista que se pinta. Antes se pedían cincuenta y se contaban
-		// esos cincuenta: el panel decía «hay 50» con doscientos esperando (gateway#89).
-		$ids   = self::stuck_ids( null, self::WIDGET_MAX_CONTAR + 1 );
-		$tope  = count( $ids ) > self::WIDGET_MAX_CONTAR;
-		$total = $tope ? self::WIDGET_MAX_CONTAR : count( $ids );
-		$lista = array_slice( $ids, 0, self::WIDGET_LIMIT );
+	/**
+	 * Una fila del panel de pendientes.
+	 *
+	 * @param int $id Pago.
+	 * @return string HTML de la fila.
+	 */
+	private static function fila_widget( int $id ): string {
+		$meta   = CPT_Pago::get_meta( $id );
+		$correo = (string) get_post_meta( $id, '_convoca_payer_email', true );
+		$fecha  = Email_Notifications::created_ts(
+			array(
+				'_convoca_created_ts' => get_post_meta( $id, '_convoca_created_ts', true ),
+				'_convoca_created_at' => get_post_meta( $id, '_convoca_created_at', true ),
+			)
+		);
 
-		if ( 0 === $total ) {
-			echo '<p>' . esc_html__( 'Ningún pago a medias. Todo lo empezado ha terminado.', 'convoca-gateway' ) . '</p>';
-			return;
-		}
+		return sprintf(
+			'<tr><td><a href="%s">%s</a><br><span style="color:#666;">%s · %s · %s</span></td><td style="text-align:right;white-space:nowrap;">%s</td></tr>',
+			esc_url( (string) get_edit_post_link( $id ) ),
+			esc_html( '' !== (string) $meta['product_desc'] ? (string) $meta['product_desc'] : (string) $meta['order_id'] ),
+			esc_html( $fecha ? (string) wp_date( 'd/m/Y H:i', $fecha ) : '—' ),
+			esc_html( CPT_Pago::method_label( (string) $meta['method'] ) ),
+			'' !== $correo
+				? esc_html__( 'con correo', 'convoca-gateway' )
+				: esc_html__( 'sin correo', 'convoca-gateway' ),
+			esc_html( CPT_Pago::format_amount( (int) $meta['amount_cents'] ) )
+		);
+	}
 
+	/**
+	 * Cabecera del panel: cuántos hay y el recordatorio de mirarlos.
+	 *
+	 * @param int  $total Cuántos hay.
+	 * @param bool $tope  Si el número va recortado.
+	 * @return void
+	 */
+	private static function cabecera_widget( int $total, bool $tope ): void {
 		$cantidad = $tope ? $total . '+' : (string) $total;
 
 		printf(
@@ -187,40 +211,40 @@ class Pending_Payments {
 		);
 
 		echo '<p>' . esc_html__( 'Un pago sin respuesta del banco no se cobra solo: míralo en el panel de Redsys antes de darlo por bueno o por perdido.', 'convoca-gateway' ) . '</p>';
+	}
 
+	/**
+	 * La tabla con los pagos que se listan.
+	 *
+	 * @param int[] $lista IDs.
+	 * @return void
+	 */
+	private static function tabla_widget( array $lista ): void {
 		echo '<table class="widefat striped"><tbody>';
+
 		foreach ( $lista as $id ) {
-			$meta   = CPT_Pago::get_meta( $id );
-			$correo = (string) get_post_meta( $id, '_convoca_payer_email', true );
-			$fecha  = Email_Notifications::created_ts(
-				array(
-					'_convoca_created_ts' => get_post_meta( $id, '_convoca_created_ts', true ),
-					'_convoca_created_at' => get_post_meta( $id, '_convoca_created_at', true ),
-				)
-			);
-
-			printf(
-				'<tr><td><a href="%s">%s</a><br><span style="color:#666;">%s · %s · %s</span></td><td style="text-align:right;white-space:nowrap;">%s</td></tr>',
-				esc_url( (string) get_edit_post_link( $id ) ),
-				esc_html( '' !== (string) $meta['product_desc'] ? (string) $meta['product_desc'] : (string) $meta['order_id'] ),
-				esc_html( $fecha ? (string) wp_date( 'd/m/Y H:i', $fecha ) : '—' ),
-				esc_html( CPT_Pago::method_label( (string) $meta['method'] ) ),
-				'' !== $correo
-					? esc_html__( 'con correo', 'convoca-gateway' )
-					: esc_html__( 'sin correo', 'convoca-gateway' ),
-				esc_html( CPT_Pago::format_amount( (int) $meta['amount_cents'] ) )
-			);
+			echo self::fila_widget( (int) $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML propio, escapado dentro.
 		}
-		echo '</tbody></table>';
 
-		if ( $total > count( $lista ) ) {
+		echo '</tbody></table>';
+	}
+
+	/**
+	 * El pie del panel: lo que no se ha listado y el enlace al listado completo.
+	 *
+	 * @param int $total   Cuántos hay.
+	 * @param int $mostrados Cuántos se han pintado.
+	 * @return void
+	 */
+	private static function pie_widget( int $total, int $mostrados ): void {
+		if ( $total > $mostrados ) {
 			printf(
 				'<p><em>%s</em></p>',
 				esc_html(
 					sprintf(
 						/* translators: %d: number of payments not shown. */
 						__( 'y %d más en el listado.', 'convoca-gateway' ),
-						$total - count( $lista )
+						$total - $mostrados
 					)
 				)
 			);
@@ -231,5 +255,23 @@ class Pending_Payments {
 			esc_url( admin_url( 'admin.php?page=conv-gateway-payments' ) ),
 			esc_html__( 'Ver todos los pagos', 'convoca-gateway' )
 		);
+	}
+
+	public static function render_widget(): void {
+		// El total se cuenta aparte de la lista que se pinta. Antes se pedían cincuenta y se contaban
+		// esos cincuenta: el panel decía «hay 50» con doscientos esperando (gateway#89).
+		$ids   = self::stuck_ids( null, self::WIDGET_MAX_CONTAR + 1 );
+		$tope  = count( $ids ) > self::WIDGET_MAX_CONTAR;
+		$total = $tope ? self::WIDGET_MAX_CONTAR : count( $ids );
+		$lista = array_slice( $ids, 0, self::WIDGET_LIMIT );
+
+		if ( 0 === $total ) {
+			echo '<p>' . esc_html__( 'Ningún pago a medias. Todo lo empezado ha terminado.', 'convoca-gateway' ) . '</p>';
+			return;
+		}
+
+		self::cabecera_widget( $total, $tope );
+		self::tabla_widget( $lista );
+		self::pie_widget( $total, count( $lista ) );
 	}
 }

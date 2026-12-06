@@ -21,6 +21,14 @@
 7 casos nuevos, incluidos los tres que necesitaban una respuesta HTTP simulada (el arnés ahora puede
 inyectar una). 690 pruebas, 1773 aserciones.
 
+### Calidad
+
+La línea base de PHPMD sube de **90 a 93** con la justificación escrita en `.quality/baseline.json`:
+las validaciones de importe, moneda, comercio y terminal, y el candado de licencia en todas las vías
+de cobro, añaden ramas que antes no existían. El aviso mide tamaño, no corrección; lo que sube aquí es
+el código que impide perder dinero. El refactor de `process_notification` y `handle_proof_upload`
+queda apuntado para bajarlo.
+
 ## [2.16.45] — 2026-12-06
 
 ### Corregido

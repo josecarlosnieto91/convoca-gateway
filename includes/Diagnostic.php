@@ -281,70 +281,57 @@ class Diagnostic {
 	 *
 	 * @return array<string, mixed>
 	 */
+	/**
+	 * Comprueba una página de retorno: existe, está publicada y lleva su shortcode.
+	 *
+	 * @param int    $id        ID configurado (0 si no hay).
+	 * @param string $clave     Clave del resultado.
+	 * @param string $titulo    Rótulo para el panel.
+	 * @param string $shortcode Shortcode que tiene que llevar.
+	 * @param bool   $has_error Se pone a true si la página falla.
+	 * @return array<string, mixed>
+	 */
+	private static function comprobar_pagina( int $id, string $clave, string $titulo, string $shortcode, bool &$has_error ): array {
+		if ( $id <= 0 ) {
+			$has_error = true;
+			return self::result( $clave, $titulo, 'No configurada', self::SEVERITY_ERROR, 'Crea una página con el shortcode [' . $shortcode . ']', array( __CLASS__, 'fix_create_pages' ) );
+		}
+
+		$pagina = get_post( $id );
+
+		if ( ! $pagina || 'publish' !== $pagina->post_status ) {
+			$has_error = true;
+			return self::result( $clave, $titulo, 'No existe o no publicada', self::SEVERITY_ERROR, 'La página configurada no existe o no está publicada', array( __CLASS__, 'fix_create_pages' ) );
+		}
+
+		if ( ! has_shortcode( $pagina->post_content, $shortcode ) ) {
+			return self::result( $clave, $titulo, 'Existe pero sin shortcode [' . $shortcode . ']', self::SEVERITY_WARNING, null, array( __CLASS__, 'fix_create_pages' ) );
+		}
+
+		return self::result( $clave, $titulo, 'Configurada y con shortcode', self::SEVERITY_OK );
+	}
+
+	/**
+	 * Páginas de retorno: existen, están publicadas y llevan su shortcode.
+	 *
+	 * @return array<string, mixed>
+	 */
 	public static function check_return_pages(): array {
-		$settings   = get_option( 'convoca_gateway_settings', array() );
-		$ok_page_id = (int) ( $settings['ok_page_id'] ?? 0 );
-		$ko_page_id = (int) ( $settings['ko_page_id'] ?? 0 );
+		$settings = get_option( 'convoca_gateway_settings', array() );
+
+		$paginas = array(
+			'ok_page'      => array( (int) ( $settings['ok_page_id'] ?? 0 ), 'Página de pago OK', 'convoca_pago_ok' ),
+			'ko_page'      => array( (int) ( $settings['ko_page_id'] ?? 0 ), 'Página de pago error', 'convoca_pago_ko' ),
+			'payment_page' => array( (int) ( $settings['payment_page_id'] ?? 0 ), 'Página de pago', 'convoca_pago' ),
+		);
 
 		$results   = array();
 		$has_error = false;
 
-		// Check OK page.
-		if ( $ok_page_id > 0 ) {
-			$ok_page = get_post( $ok_page_id );
-			if ( $ok_page && $ok_page->post_status === 'publish' ) {
-				$has_ok_shortcode = has_shortcode( $ok_page->post_content, 'convoca_pago_ok' );
-				if ( $has_ok_shortcode ) {
-					$results['ok_page'] = self::result( 'ok_page', 'Página de pago OK', 'Configurada y con shortcode', self::SEVERITY_OK );
-				} else {
-					$results['ok_page'] = self::result( 'ok_page', 'Página de pago OK', 'Existe pero sin shortcode [convoca_pago_ok]', self::SEVERITY_WARNING );
-				}
-			} else {
-				$results['ok_page'] = self::result( 'ok_page', 'Página de pago OK', 'No existe o no publicada', self::SEVERITY_ERROR, 'La página configurada no existe o no está publicada', array( __CLASS__, 'fix_create_pages' ) );
-				$has_error          = true;
-			}
-		} else {
-			$results['ok_page'] = self::result( 'ok_page', 'Página de pago OK', 'No configurada', self::SEVERITY_ERROR, 'Crea una página con el shortcode [convoca_pago_ok]', array( __CLASS__, 'fix_create_pages' ) );
-			$has_error          = true;
-		}
+		foreach ( $paginas as $clave => $pagina ) {
+			list( $id, $titulo, $shortcode ) = $pagina;
 
-		// Check KO page.
-		if ( $ko_page_id > 0 ) {
-			$ko_page = get_post( $ko_page_id );
-			if ( $ko_page && $ko_page->post_status === 'publish' ) {
-				$has_ko_shortcode = has_shortcode( $ko_page->post_content, 'convoca_pago_ko' );
-				if ( $has_ko_shortcode ) {
-					$results['ko_page'] = self::result( 'ko_page', 'Página de pago error', 'Configurada y con shortcode', self::SEVERITY_OK );
-				} else {
-					$results['ko_page'] = self::result( 'ko_page', 'Página de pago error', 'Existe pero sin shortcode [convoca_pago_ko]', self::SEVERITY_WARNING );
-				}
-			} else {
-				$results['ko_page'] = self::result( 'ko_page', 'Página de pago error', 'No existe o no publicada', self::SEVERITY_ERROR, 'La página configurada no existe o no está publicada', array( __CLASS__, 'fix_create_pages' ) );
-				$has_error          = true;
-			}
-		} else {
-			$results['ko_page'] = self::result( 'ko_page', 'Página de pago error', 'No configurada', self::SEVERITY_ERROR, 'Crea una página con el shortcode [convoca_pago_ko]', array( __CLASS__, 'fix_create_pages' ) );
-			$has_error          = true;
-		}
-
-		// Check the main payment page ([convoca_pago]).
-		$payment_page_id = (int) ( $settings['payment_page_id'] ?? 0 );
-		if ( $payment_page_id > 0 ) {
-			$payment_page = get_post( $payment_page_id );
-			if ( $payment_page && 'publish' === $payment_page->post_status ) {
-				$has_payment_shortcode = has_shortcode( $payment_page->post_content, 'convoca_pago' );
-				if ( $has_payment_shortcode ) {
-					$results['payment_page'] = self::result( 'payment_page', 'Página de pago', 'Configurada y con shortcode [convoca_pago]', self::SEVERITY_OK );
-				} else {
-					$results['payment_page'] = self::result( 'payment_page', 'Página de pago', 'Existe pero sin shortcode [convoca_pago]', self::SEVERITY_WARNING, null, array( __CLASS__, 'fix_create_pages' ) );
-				}
-			} else {
-				$results['payment_page'] = self::result( 'payment_page', 'Página de pago', 'No existe o no publicada', self::SEVERITY_ERROR, 'La página configurada no existe o no está publicada', array( __CLASS__, 'fix_create_pages' ) );
-				$has_error               = true;
-			}
-		} else {
-			$results['payment_page'] = self::result( 'payment_page', 'Página de pago', 'No configurada', self::SEVERITY_ERROR, 'Crea una página con el shortcode [convoca_pago]', array( __CLASS__, 'fix_create_pages' ) );
-			$has_error               = true;
+			$results[ $clave ] = self::comprobar_pagina( $id, $clave, $titulo, $shortcode, $has_error );
 		}
 
 		return array(

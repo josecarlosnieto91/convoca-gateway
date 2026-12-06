@@ -133,6 +133,81 @@ class CPT_Pago {
 	}
 
 	/**
+	 * Integridad financiera de un aviso de Redsys: importe, moneda, comercio y terminal.
+	 *
+	 * Una sola puerta para la notificación y para el retorno: si cada camino valida cosas distintas,
+	 * el mismo cobro se acepta por una vía y se rechaza por la otra (gateway#78).
+	 *
+	 * @param int                  $pago_id      Pago.
+	 * @param array<string, mixed> $data         Parámetros firmados del aviso.
+	 * @param string               $contexto     Contexto del registro.
+	 * @param bool                 $exigir_todos Si se exige que vengan todos los campos.
+	 * @return true|\WP_Error
+	 */
+	public static function validar_aviso( int $pago_id, array $data, string $contexto, bool $exigir_todos ): true|\WP_Error {
+		$order_id = (string) ( $data['Ds_Order'] ?? '' );
+		$esperado = (int) get_post_meta( $pago_id, '_convoca_amount_cents', true );
+		$recibido = isset( $data['Ds_Amount'] ) ? (int) $data['Ds_Amount'] : -1;
+
+		if ( $recibido !== $esperado ) {
+			\Convoca\Core\Logger::error( "Importe de $contexto ($recibido) no coincide con el pago esperado ($esperado) para Order $order_id.", $contexto, $pago_id );
+			return new \WP_Error( 'amount_mismatch', 'Amount mismatch' );
+		}
+
+		$moneda = (string) ( $data['Ds_Currency'] ?? '' );
+
+		if ( ( $exigir_todos || '' !== $moneda ) && \Convoca\Gateway\Redsys_Client::CURRENCY_EUR !== $moneda ) {
+			\Convoca\Core\Logger::error( "Moneda de $contexto inesperada para Order $order_id: $moneda.", $contexto, $pago_id );
+			return new \WP_Error( 'currency_mismatch', 'Currency mismatch' );
+		}
+
+		$comercio = (string) ( $data['Ds_MerchantCode'] ?? '' );
+
+		if ( ( $exigir_todos || '' !== $comercio ) && ! in_array( $comercio, array( (string) \Convoca\Gateway\Redsys_Client::merchant_code() ), true ) ) {
+			\Convoca\Core\Logger::error( "Merchant code de $contexto no coincide para Order $order_id: $comercio.", $contexto, $pago_id );
+			return new \WP_Error( 'merchant_mismatch', 'Merchant code mismatch' );
+		}
+
+		// El terminal se comprueba cuando viene: no todas las versiones del TPV lo mandan en el
+		// retorno, y no es lo que decide si el cobro es de este comercio.
+		$terminal = (string) ( $data['Ds_Terminal'] ?? '' );
+
+		if ( '' !== $terminal && ! in_array( $terminal, array( (string) \Convoca\Gateway\Redsys_Client::terminal() ), true ) ) {
+			\Convoca\Core\Logger::error( "Terminal de $contexto no coincide para Order $order_id: $terminal.", $contexto, $pago_id );
+			return new \WP_Error( 'terminal_mismatch', 'Terminal mismatch' );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Único punto de control de la licencia.
+	 *
+	 * Por aquí pasan todos los cobros nuevos —el formulario manual, el generador de enlaces,
+	 * `Pago_Cobros` de los plugins de negocio y los donativos—. Antes solo lo miraba el formulario
+	 * manual, así que el resto de vías cobraban sin licencia y la prueba de 14 días no se gastaba
+	 * nunca (gateway#66).
+	 *
+	 * @return true|\WP_Error
+	 */
+	private static function comprobar_licencia(): true|\WP_Error {
+		$puede_cobrar = (bool) apply_filters( 'convoca_gateway_puede_cobrar', License_Gate::puede_cobrar() );
+
+		if ( ! $puede_cobrar ) {
+			return new \WP_Error(
+				'sin_licencia',
+				__( 'La licencia de Convoca no cubre la creación de cobros nuevos.', 'convoca-gateway' )
+			);
+		}
+
+		// El uso se cuenta al crear el primer cobro, no al pintar una página: un rastreador que
+		// abriera `/pago/` arrancaba la prueba sin que nadie hubiera cobrado nada.
+		License_Gate::registrar_uso();
+
+		return true;
+	}
+
+	/**
 	 * Create a new payment record.
 	 *
 	 * @param array<string, mixed> $data {
@@ -152,22 +227,11 @@ class CPT_Pago {
 			return new \WP_Error( 'invalid_amount', __( 'El importe debe ser mayor que 0.', 'convoca-gateway' ) );
 		}
 
-		// Único punto de control de la licencia: por aquí pasan todos los cobros nuevos —el
-		// formulario manual, el generador de enlaces, `Pago_Cobros` de los plugins de negocio y los
-		// donativos—. Antes solo lo miraba el formulario manual, así que el resto de vías cobraban
-		// sin licencia y la prueba de 14 días no se gastaba nunca (gateway#66).
-		$puede_cobrar = (bool) apply_filters( 'convoca_gateway_puede_cobrar', License_Gate::puede_cobrar() );
+		$licencia = self::comprobar_licencia();
 
-		if ( ! $puede_cobrar ) {
-			return new \WP_Error(
-				'sin_licencia',
-				__( 'La licencia de Convoca no cubre la creación de cobros nuevos.', 'convoca-gateway' )
-			);
+		if ( is_wp_error( $licencia ) ) {
+			return $licencia;
 		}
-
-		// El uso se cuenta al crear el primer cobro, no al pintar una página: un rastreador que
-		// abriera `/pago/` arrancaba la prueba sin que nadie hubiera cobrado nada.
-		License_Gate::registrar_uso();
 
 		$title = sprintf(
 			'%s — %s€ — %s',
@@ -508,22 +572,11 @@ class CPT_Pago {
 			return new \WP_Error( 'invalid_amount', __( 'El importe mínimo es 0.50€', 'convoca-gateway' ) );
 		}
 
-		// Único punto de control de la licencia: por aquí pasan todos los cobros nuevos —el
-		// formulario manual, el generador de enlaces, `Pago_Cobros` de los plugins de negocio y los
-		// donativos—. Antes solo lo miraba el formulario manual, así que el resto de vías cobraban
-		// sin licencia y la prueba de 14 días no se gastaba nunca (gateway#66).
-		$puede_cobrar = (bool) apply_filters( 'convoca_gateway_puede_cobrar', License_Gate::puede_cobrar() );
+		$licencia = self::comprobar_licencia();
 
-		if ( ! $puede_cobrar ) {
-			return new \WP_Error(
-				'sin_licencia',
-				__( 'La licencia de Convoca no cubre la creación de cobros nuevos.', 'convoca-gateway' )
-			);
+		if ( is_wp_error( $licencia ) ) {
+			return $licencia;
 		}
-
-		// El uso se cuenta al crear el primer cobro, no al pintar una página: un rastreador que
-		// abriera `/pago/` arrancaba la prueba sin que nadie hubiera cobrado nada.
-		License_Gate::registrar_uso();
 
 		$order_id = Redsys_Client::generate_order_id();
 
