@@ -43,7 +43,17 @@ namespace {
 		public $posts     = 'wp_posts';
 		public $postmeta  = 'wp_postmeta';
 		public $options   = 'wp_options';
-		public function get_var( $query ) { return $GLOBALS['__gw_get_var'] ?? null; }
+		public function get_var( $query ) {
+			$GLOBALS['__gw_get_var_sql'][] = $query;
+
+			// Si la prueba pide una secuencia de respuestas, se van consumiendo en orden; si no,
+			// se devuelve siempre el mismo valor (lo de siempre).
+			if ( isset( $GLOBALS['__gw_get_var'] ) && is_array( $GLOBALS['__gw_get_var'] ) ) {
+				return array_shift( $GLOBALS['__gw_get_var'] );
+			}
+
+			return $GLOBALS['__gw_get_var'] ?? null;
+		}
 		public function get_results( $query ) { $GLOBALS['__gw_results_sql'][] = $query; return $GLOBALS['__gw_results'] ?? array(); }
 		public function get_col( $query ) { return $GLOBALS['__gw_get_col'] ?? array(); }
 		public function query( $query ) { $GLOBALS['__gw_sql'][] = $query; return true; }

@@ -1,3 +1,21 @@
+## [2.16.35] — 2026-12-06
+
+### Corregido
+
+- **La cerradura del pago bloquea una fila, no un rango (#73).** `find_by_order_locked()` hacía
+  `SELECT … JOIN postmeta … LIMIT 1 FOR UPDATE`: InnoDB cerraba **todas** las filas de
+  `_convoca_order_id` que examinaba. Con una notificación ejecutando hooks y correo dentro de la
+  transacción, las demás esperaban en cola, y también la creación de pagos que inserta ese meta (gap
+  lock). Ahora se resuelve el pago **sin bloquear** y se bloquea solo su fila en `posts`.
+- Si el pago desaparece entre las dos consultas, devuelve `null`: no se entrega un identificador que
+  no se ha llegado a bloquear.
+
+### Pruebas
+
+4 casos nuevos: sin pago no se bloquea, la búsqueda no lleva `FOR UPDATE` ni `LOCK IN SHARE MODE`, el
+bloqueo va contra `ID = …` y no toca `postmeta`, y la desaparición entre consultas devuelve `null`.
+619 pruebas, 1631 aserciones.
+
 ## [2.16.34] — 2026-12-06
 
 ### Corregido

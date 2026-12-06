@@ -319,18 +319,31 @@ class CPT_Pago {
 	public static function find_by_order_locked( string $order_id ): ?int {
 		global $wpdb;
 
-		$id = $wpdb->get_var(
+		// Primero se resuelve el pago **sin** bloquear. Bloquear en la consulta del JOIN hacía que
+		// InnoDB cerrara todas las filas de `_convoca_order_id` que examinaba: con una notificación
+		// ejecutando hooks y correo dentro de la transacción, las demás esperaban en cola, y también
+		// la creación de pagos que inserta ese meta (gateway#73).
+		$id = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT p.ID FROM {$wpdb->posts} p
              JOIN {$wpdb->postmeta} pm ON p.ID = pm.post_id
              WHERE pm.meta_key = '_convoca_order_id' AND pm.meta_value = %s
              AND p.post_type = 'pago'
-             LIMIT 1 FOR UPDATE",
+             LIMIT 1",
 				$order_id
 			)
 		);
 
-		return $id ? (int) $id : null;
+		if ( $id <= 0 ) {
+			return null;
+		}
+
+		// Y se bloquea solo la fila del pago, que es la que hay que serializar.
+		$bloqueado = $wpdb->get_var(
+			$wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE ID = %d FOR UPDATE", $id )
+		);
+
+		return $bloqueado ? (int) $bloqueado : null;
 	}
 
 	/**
