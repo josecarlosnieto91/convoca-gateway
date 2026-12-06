@@ -65,6 +65,12 @@ class Payments_Backend {
 			return is_array( $pago ) ? $pago : array();
 		}
 
+		// El ID llega de fuera: si no es un pago, se devuelve lo que traía el otro backend en vez de
+		// inventarle una ficha de cobro a una entrada, una página o lo que sea (gateway#87).
+		if ( 'pago' !== get_post_type( $pago_id ) ) {
+			return is_array( $pago ) ? $pago : array();
+		}
+
 		return CPT_Pago::get_meta( $pago_id );
 	}
 
@@ -79,6 +85,11 @@ class Payments_Backend {
 		$pago_id = (int) $pago_id;
 
 		if ( $pago_id <= 0 ) {
+			return (string) $url;
+		}
+
+		// Igual que en el lector: un recibo de algo que no es un pago no existe.
+		if ( 'pago' !== get_post_type( $pago_id ) ) {
 			return (string) $url;
 		}
 

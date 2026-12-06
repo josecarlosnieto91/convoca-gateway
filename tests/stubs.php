@@ -216,9 +216,25 @@ namespace {
 
 	// ── Red / HTTP ────────────────────────────────────────────────────
 	function wp_json_encode( $data, $options = 0, $depth = 512 ) { return json_encode( $data, $options, $depth ); }
-	function wp_remote_post( $url, $args = array() ) { return new WP_Error( 'stub', 'no network in unit tests' ); }
-	function wp_remote_retrieve_response_code( $response ) { return is_wp_error( $response ) ? 0 : 200; }
-	function wp_remote_retrieve_body( $response ) { return is_wp_error( $response ) ? '' : ''; }
+	function wp_remote_post( $url, $args = array() ) {
+		// Una respuesta preparada por la prueba, o el error de red de siempre. Sin esto no se puede
+		// ejercitar un cobro REST sin salir a la red.
+		if ( isset( $GLOBALS['__gw_http_response'] ) ) {
+			return $GLOBALS['__gw_http_response'];
+		}
+
+		return new WP_Error( 'stub', 'no network in unit tests' );
+	}
+	function wp_remote_retrieve_response_code( $response ) {
+		if ( is_array( $response ) ) {
+			return (int) ( $response['response']['code'] ?? 200 );
+		}
+
+		return is_wp_error( $response ) ? 0 : 200;
+	}
+	function wp_remote_retrieve_body( $response ) {
+		return is_array( $response ) ? (string) ( $response['body'] ?? '' ) : '';
+	}
 	function is_wp_error( $thing ) { return $thing instanceof WP_Error; }
 
 	// ── Posts y metadatos ─────────────────────────────────────────────

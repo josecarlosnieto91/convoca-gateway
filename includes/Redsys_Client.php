@@ -722,6 +722,23 @@ class Redsys_Client {
 			return new \WP_Error( 'invalid_signature', 'Firma no válida en la respuesta REST' );
 		}
 
+		// Una respuesta bien firmada también puede ser de **otra** operación: la firma acredita que
+		// viene de Redsys, no que sea la que pedimos. Se coteja pedido e importe antes de creérsela
+		// (gateway#90).
+		$pedido_devuelto  = (string) ( $decoded['Ds_Order'] ?? '' );
+		$importe_devuelto = (string) ( $decoded['Ds_Amount'] ?? '' );
+		$importe_pedido   = (string) ( $params['amount_cents'] ?? '0' );
+
+		if ( '' !== $pedido_devuelto && $pedido_devuelto !== (string) $order ) {
+			\Convoca\Core\Logger::error( "Respuesta REST de otro pedido: se pidió $order y llegó $pedido_devuelto.", 'Gateway/Redsys' );
+			return new \WP_Error( 'order_mismatch', 'La respuesta del TPV no corresponde a este pedido' );
+		}
+
+		if ( '' !== $importe_devuelto && (int) $importe_devuelto !== (int) $importe_pedido ) {
+			\Convoca\Core\Logger::error( "Importe REST inesperado en el pedido $order: se pidió $importe_pedido y llegó $importe_devuelto.", 'Gateway/Redsys' );
+			return new \WP_Error( 'amount_mismatch', 'La respuesta del TPV no corresponde a este importe' );
+		}
+
 		$response_code = (string) ( $decoded['Ds_Response'] ?? '9999' );
 		$auth_code     = (string) ( $decoded['Ds_AuthorisationCode'] ?? '' );
 

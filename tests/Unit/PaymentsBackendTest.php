@@ -65,6 +65,7 @@ class PaymentsBackendTest extends TestCase
 
     public function test_reader_devuelve_los_metadatos_del_pago(): void
     {
+        $GLOBALS['__gw_posts'][42] = 'pago';
         $GLOBALS['__gw_meta'][42]['_convoca_order_id'] = 'P-42';
         $GLOBALS['__gw_meta'][42]['_convoca_amount_cents'] = 2500;
 
@@ -72,6 +73,22 @@ class PaymentsBackendTest extends TestCase
 
         $this->assertSame('P-42', $pago['order_id']);
         $this->assertSame(2500, $pago['amount_cents']);
+    }
+
+    /**
+     * El ID llega de fuera: si no es un pago, no se le inventa una ficha de cobro (gateway#87).
+     */
+    public function test_reader_no_lee_algo_que_no_es_un_pago(): void
+    {
+        $GLOBALS['__gw_posts'][77] = 'post';
+        $GLOBALS['__gw_meta'][77]['_convoca_order_id'] = 'NO-SOY-UN-PAGO';
+
+        $this->assertSame(array(), \Convoca\Gateway\Payments_Backend::reader(null, 77));
+        $this->assertSame(
+            array('status' => 'previo'),
+            \Convoca\Gateway\Payments_Backend::reader(array('status' => 'previo'), 77),
+            'se respeta lo que ya leyó el otro backend'
+        );
     }
 
     public function test_reader_ignora_identificadores_invalidos(): void

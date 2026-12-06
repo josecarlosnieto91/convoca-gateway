@@ -43,6 +43,15 @@ class Pending_Payments {
 	private const WIDGET_LIMIT = 8;
 
 	/**
+	 * Cuántos pagos se cuentan como mucho para el panel.
+	 *
+	 * El número que se enseña es el del contador, no el del tamaño de la lista: antes el panel pedía
+	 * cincuenta y decía «hay 50», pasara lo que pasara (gateway#89). Por encima de esto se avisa con
+	 * un «+» en vez de mentir con un total exacto que no es.
+	 */
+	private const WIDGET_MAX_CONTAR = 500;
+
+	/**
 	 * ¿Este pago se quedó a medias? Sin consultar nada: solo con su ficha.
 	 *
 	 * Queda fuera lo que no es un cobro (una plantilla de enlace) y lo que no tiene
@@ -152,8 +161,11 @@ class Pending_Payments {
 	 * El panel: cuántos hay y cuáles, con lo justo para ponerse a ello.
 	 */
 	public static function render_widget(): void {
-		$ids   = self::stuck_ids();
-		$total = count( $ids );
+		// El total se cuenta aparte de la lista que se pinta. Antes se pedían cincuenta y se contaban
+		// esos cincuenta: el panel decía «hay 50» con doscientos esperando (gateway#89).
+		$ids   = self::stuck_ids( null, self::WIDGET_MAX_CONTAR + 1 );
+		$tope  = count( $ids ) > self::WIDGET_MAX_CONTAR;
+		$total = $tope ? self::WIDGET_MAX_CONTAR : count( $ids );
 		$lista = array_slice( $ids, 0, self::WIDGET_LIMIT );
 
 		if ( 0 === $total ) {
@@ -161,13 +173,15 @@ class Pending_Payments {
 			return;
 		}
 
+		$cantidad = $tope ? $total . '+' : (string) $total;
+
 		printf(
 			'<p><strong>%s</strong></p>',
 			esc_html(
 				sprintf(
-					/* translators: %d: number of unfinished payments. */
-					_n( 'Hay %d pago empezado que no ha terminado.', 'Hay %d pagos empezados que no han terminado.', $total, 'convoca-gateway' ),
-					$total
+					/* translators: %s: number of unfinished payments, possibly suffixed with "+". */
+					_n( 'Hay %s pago empezado que no ha terminado.', 'Hay %s pagos empezados que no han terminado.', $total, 'convoca-gateway' ),
+					$cantidad
 				)
 			)
 		);

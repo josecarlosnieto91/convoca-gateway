@@ -1,3 +1,26 @@
+## [2.16.46] — 2026-12-06
+
+### Corregido
+
+- **El diagnóstico reconoce una clave de test aunque esté cifrada (#88).** Comparaba el valor
+  **guardado** (`enc:…`) contra la lista de claves de test, así que nunca casaba: una clave de pruebas
+  en producción pasaba como buena. Se compara la guardada descifrada y la efectiva —la constante del
+  `wp-config` puede mandar sobre la opción—.
+- **El panel de pendientes cuenta lo que hay (#89).** Pedía cincuenta pagos y contaba esos cincuenta:
+  decía «hay 50» con doscientos esperando. Ahora cuenta aparte de la lista que pinta, y por encima de
+  quinientos avisa con un «+» en vez de dar un total exacto que no es.
+- **El puente con el núcleo comprueba el tipo de post (#87).** El lector y el recibo recibían un ID de
+  fuera y le construían una ficha de cobro a lo que fuera: una entrada, una página. Ahora exigen
+  `pago` y, si no lo es, respetan lo que ya hubiera leído el otro backend.
+- **La respuesta REST del cobro por token se coteja con lo pedido (#90).** Una respuesta bien firmada
+  puede ser de **otra** operación: la firma acredita que viene de Redsys, no que sea la nuestra. Se
+  comprueba pedido e importe antes de creérsela.
+
+### Pruebas
+
+7 casos nuevos, incluidos los tres que necesitaban una respuesta HTTP simulada (el arnés ahora puede
+inyectar una). 690 pruebas, 1773 aserciones.
+
 ## [2.16.45] — 2026-12-06
 
 ### Corregido

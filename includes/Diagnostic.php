@@ -150,7 +150,13 @@ class Diagnostic {
 		// La comprobación de arriba sólo se veía al fallar: con una clave sana la fila no decía nada de la
 		// clave, así que quien miraba la lista no sabía si se descifra o no (gateway#7). Se confirma aquí,
 		// con la longitud de la clave descifrada para poder compararla con la del TPV.
-		$largo_clave = strlen( (string) Redsys_Client::secret_key() );
+		// La clave **descifrada**, que es la que se compara y se mide: la guardada puede venir como
+		// `enc:…`, y contra esa la lista de claves de test no casa nunca (gateway#88). Se mira la
+		// guardada (descifrada) y la efectiva: la constante del `wp-config` puede mandar sobre la
+		// opción y entonces es la que está cobrando.
+		$clave_guardada = Redsys_Client::resolver_clave( (string) $secret_key );
+		$clave_efectiva = (string) Redsys_Client::secret_key();
+		$largo_clave    = max( strlen( $clave_efectiva ), strlen( $clave_guardada ) );
 
 		$test_keys = array(
 			'sq7H8UFiN7w5oZ8xP2vT9mL4kJ6gH3n',
@@ -161,7 +167,7 @@ class Diagnostic {
 			'sha256',
 		);
 
-		$is_test_key  = in_array( $secret_key, $test_keys, true );
+		$is_test_key  = in_array( $clave_guardada, $test_keys, true ) || in_array( $clave_efectiva, $test_keys, true );
 		$is_test_mode = $environment === 'test';
 
 		if ( $is_test_mode ) {
