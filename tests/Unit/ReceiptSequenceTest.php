@@ -15,14 +15,17 @@ namespace Convoca\Gateway\Tests {
 			$GLOBALS['__gw_sql']     = array();
 		}
 
-		public function test_reserva_bajo_cerrojo_y_devuelve_secuencias_consecutivas(): void {
+		public function test_la_secuencia_sale_del_contador_atomico(): void {
 			$GLOBALS['__gw_get_var'] = 1;
 			$this->assertSame( 1, \Convoca\Gateway\Receipt_Generator::next_sequence( 'recibo', 2026 ) );
+
+			$GLOBALS['__gw_get_var'] = 2;
 			$this->assertSame( 2, \Convoca\Gateway\Receipt_Generator::next_sequence( 'recibo', 2026 ) );
-			$this->assertSame( 2, $GLOBALS['__gw_options']['convoca_gateway_receipt_seq_recibo_2026'] );
+
 			$src = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/Receipt_Generator.php' );
-			$this->assertStringContainsString( 'SELECT GET_LOCK(%s, 5)', $src );
-			$this->assertStringContainsString( 'SELECT RELEASE_LOCK(%s)', $src );
+			$this->assertStringContainsString( 'ON DUPLICATE KEY UPDATE', $src );
+			$this->assertStringContainsString( 'LAST_INSERT_ID', $src );
+			$this->assertStringNotContainsString( 'SELECT GET_LOCK', $src, 'el cerrojo se soltaba antes del COMMIT (gateway#59)' );
 		}
 
 		public function test_un_pago_repetido_conserva_su_numero(): void {

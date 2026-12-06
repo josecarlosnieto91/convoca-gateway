@@ -62,6 +62,10 @@ $borrar_pagos = ( defined( 'CONVOCA_GATEWAY_DELETE_PAYMENTS_ON_UNINSTALL' ) && C
 	|| 1 === (int) get_option( 'convoca_gateway_uninstall_delete_payments', 0 );
 
 if ( $borrar_pagos ) {
+	// El contador de recibos va con los pagos: sin ellos no hay serie que continuar.
+	global $wpdb;
+	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}convoca_receipt_seq" );
+	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'convoca_gateway_receipt_seq_%'" );
 	$payments = get_posts(
 		array(
 			'post_type'   => 'pago',

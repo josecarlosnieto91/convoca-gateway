@@ -29,6 +29,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Receipt_Generator {
 
+	/**
+	 * La tabla del contador ya se ha comprobado en esta petición.
+	 *
+	 * @var bool
+	 */
+	private static bool $tabla_lista = false;
+
 	/** Prefix applied to donation justification numbers (D-AÑO-NNN). */
 	public const DONATION_PREFIX = 'D';
 
@@ -62,28 +69,59 @@ class Receipt_Generator {
 	public static function next_sequence( string $series, int $year ): int {
 		global $wpdb;
 
-		$key = 'convoca_gateway_receipt_seq_' . $series . '_' . $year;
+		self::ensure_sequence_table();
 
-		// Cerrojo de MySQL: dos peticiones simultáneas se serializan y cada una reserva un
-		// número distinto y consecutivo (#19). No se usa leer-modificar-escribir sin guarda.
-		$lock = 'convoca_receipt_seq_' . $series . '_' . $year;
-		$got  = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) );
-		if ( '1' !== $got ) {
-			throw new \RuntimeException( 'No se pudo reservar el número de recibo.' );
+		$tabla  = $wpdb->prefix . 'convoca_receipt_seq';
+		$previo = (int) get_option( 'convoca_gateway_receipt_seq_' . $series . '_' . $year, 0 );
+
+		// La fila (series, año) es la fuente de verdad y su clave primaria serializa las
+		// peticiones: la segunda espera al COMMIT de la primera. Antes el número se llevaba en
+		// una opción y el cerrojo GET_LOCK se soltaba antes del COMMIT de la transacción del
+		// pago, así que dos recibos podían leer el mismo valor (auditoría 2026-12, gateway#59).
+		// El valor antiguo de la opción entra como suelo para no repetir números ya emitidos.
+		$wpdb->query(
+			$wpdb->prepare(
+				"INSERT INTO $tabla (series, anio, seq) VALUES (%s, %d, %d) ON DUPLICATE KEY UPDATE seq = GREATEST(seq, VALUES(seq))",
+				$series,
+				$year,
+				$previo
+			)
+		);
+		$wpdb->query(
+			$wpdb->prepare(
+				"UPDATE $tabla SET seq = LAST_INSERT_ID(seq + 1) WHERE series = %s AND anio = %d",
+				$series,
+				$year
+			)
+		);
+
+		return max( 1, (int) $wpdb->get_var( 'SELECT LAST_INSERT_ID()' ) );
+	}
+
+	/**
+	 * Crea la tabla del contador de recibos si no existe.
+	 *
+	 * @return void
+	 */
+	private static function ensure_sequence_table(): void {
+		global $wpdb;
+
+		if ( self::$tabla_lista ) {
+			return;
 		}
 
-		try {
-			if ( function_exists( 'wp_cache_delete' ) ) {
-				wp_cache_delete( $key, 'options' );
-			}
-			$seq = (int) get_option( $key, 0 );
-			++$seq;
-			update_option( $key, $seq, false );
-		} finally {
-			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
-		}
+		$tabla   = $wpdb->prefix . 'convoca_receipt_seq';
+		$collate = $wpdb instanceof \wpdb ? $wpdb->get_charset_collate() : '';
+		$wpdb->query(
+			"CREATE TABLE IF NOT EXISTS $tabla (
+				series varchar(32) NOT NULL,
+				anio smallint unsigned NOT NULL,
+				seq int unsigned NOT NULL DEFAULT 0,
+				PRIMARY KEY (series, anio)
+			) " . $collate
+		);
 
-		return $seq;
+		self::$tabla_lista = true;
 	}
 
 	/**
