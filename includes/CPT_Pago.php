@@ -364,6 +364,43 @@ class CPT_Pago {
 	}
 
 	/**
+	 * Pedido con el que hay que ir al TPV, renovándolo si el anterior ya se intentó.
+	 *
+	 * Redsys no admite repetir el número de pedido de un intento anterior (SIS0051): tras un KO,
+	 * «Reintentar pago» reenviaba el mismo y quien pagaba se quedaba sin forma de pagar (gateway#71).
+	 * Si el pago está `failed`, se genera uno nuevo, se guarda el anterior en el histórico y el pago
+	 * vuelve a `pending` para que la notificación del nuevo intento se procese.
+	 *
+	 * @param int $pago_id Pago.
+	 * @return string Número de pedido a usar.
+	 */
+	public static function pedido_para_cobrar( int $pago_id ): string {
+		$order_id = (string) get_post_meta( $pago_id, '_convoca_order_id', true );
+		$estado   = (string) get_post_meta( $pago_id, '_convoca_status', true );
+
+		if ( 'failed' !== $estado ) {
+			return $order_id;
+		}
+
+		$historico   = (array) get_post_meta( $pago_id, '_convoca_order_id_history', true );
+		$historico[] = $order_id;
+
+		$nuevo = Redsys_Client::generate_order_id();
+
+		update_post_meta( $pago_id, '_convoca_order_id', $nuevo );
+		update_post_meta( $pago_id, '_convoca_order_id_history', array_values( array_filter( $historico ) ) );
+		update_post_meta( $pago_id, '_convoca_status', 'pending' );
+
+		\Convoca\Core\Logger::info(
+			'Reintento de cobro: pedido nuevo ' . $nuevo . ' (anterior ' . $order_id . ').',
+			'Gateway/Retry',
+			$pago_id
+		);
+
+		return $nuevo;
+	}
+
+	/**
 	 * Render status badge HTML.
 	 */
 	public static function badge( string $status ): string {

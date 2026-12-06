@@ -1258,7 +1258,8 @@ class Payment_Handler {
 
 		$form = Redsys_Client::build_form(
 			array(
-				'order_id'     => $meta['order_id'],
+				// Tras un KO, el pedido anterior ya se intentó y Redsys lo rechaza como repetido.
+				'order_id'     => CPT_Pago::pedido_para_cobrar( $pago_id ),
 				'amount_cents' => $amount_cents,
 				'product_desc' => $meta['product_desc'],
 				'pay_methods'  => $pay_method,

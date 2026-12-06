@@ -1,3 +1,20 @@
+## [2.16.40] — 2026-12-06
+
+### Corregido
+
+- **Un reintento tras un KO va al TPV con un pedido nuevo (#71).** Redsys no admite repetir el número de
+  pedido de un intento anterior (SIS0051): «Reintentar pago» reenviaba el mismo, el TPV lo rechazaba y
+  quien pagaba se quedaba **sin forma de pagar**. Ahora, si el pago está `failed`, se genera un pedido
+  nuevo, el anterior queda en `_convoca_order_id_history` y el pago vuelve a `pending` para que la
+  notificación del intento nuevo se procese.
+- Un pago que no ha fallado conserva su pedido: el que consta en el TPV no se toca.
+
+### Pruebas
+
+6 casos nuevos: un pendiente conserva el pedido, tras un KO cambia y el anterior queda en el histórico,
+el pago vuelve a pendiente, dos reintentos acumulan el histórico, y un cobrado no se toca. El doble de
+`wp_generate_password` ahora varía en cada llamada, como el real. 643 pruebas, 1677 aserciones.
+
 ## [2.16.39] — 2026-12-06
 
 ### Corregido

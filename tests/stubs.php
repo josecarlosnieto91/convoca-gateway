@@ -400,7 +400,14 @@ namespace {
 		return true;
 	}
 	function wp_generate_password( $length = 12, $special = true, $extra = false ) {
-		return substr( str_repeat( 'a1B2c3D4e5F6g7H8', 8 ), 0, $length );
+		// Cada llamada devuelve algo distinto, como el real: dos pedidos seguidos no pueden salir
+		// iguales o una prueba de reintento pasaría por casualidad.
+		static $llamadas = 0;
+		++$llamadas;
+
+		$base = substr( str_repeat( 'a1B2c3D4e5F6g7H8', 8 ), $llamadas, $length );
+
+		return $base . $llamadas;
 	}
 	function get_current_user_id() { return 1; }
 	function wp_get_current_user() {
