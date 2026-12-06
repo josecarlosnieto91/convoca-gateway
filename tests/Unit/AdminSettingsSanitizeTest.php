@@ -23,6 +23,9 @@ class AdminSettingsSanitizeTest extends TestCase
     {
         $GLOBALS['__gw_options'] = [];
         $GLOBALS['__gw_settings_errors'] = [];
+        // El caso del candado deja el filtro puesto: sin limpiarlo, el resto de la clase se
+        // ejecuta como si la instalación estuviera bloqueada.
+        unset($GLOBALS['__gw_filtros']['convoca_gateway_settings_locked']);
         License_Manager_Doble::$pro = false;
     }
 
@@ -162,8 +165,8 @@ class AdminSettingsSanitizeTest extends TestCase
     {
         License_Manager_Doble::$pro = true;
 
-        $this->assertSame('1', $this->ajustes()->sanitize(['auto_receipt_fees' => '1'])['auto_receipt_fees']);
-        $this->assertSame('0', $this->ajustes()->sanitize([])['auto_receipt_fees'], 'desmarcado es 0');
+        $this->assertSame('1', $this->ajustes()->sanitize(['_tab' => 'general', 'auto_receipt_fees' => '1'])['auto_receipt_fees']);
+        $this->assertSame('0', $this->ajustes()->sanitize(['_tab' => 'general'])['auto_receipt_fees'], 'desmarcado es 0');
     }
 
     // ── plazos ───────────────────────────────────────────────────────────────────────────
@@ -188,7 +191,8 @@ class AdminSettingsSanitizeTest extends TestCase
 
     public function test_las_casillas_ausentes_son_cero(): void
     {
-        $salida = $this->ajustes()->sanitize([]);
+        // Desde la pestaña que pinta la casilla, ausente = desmarcada.
+        $salida = $this->ajustes()->sanitize(['_tab' => 'emails']);
 
         $this->assertSame('0', $salida['email_confirmation']);
         $this->assertArrayNotHasKey('recurring_enabled', $salida, 'La recurrencia retirada no se guarda (#26).');
@@ -259,5 +263,75 @@ class AdminSettingsSanitizeTest extends TestCase
         $this->assertSame('100', $salida['terminal'], 'el terminal no se toca');
         $this->assertSame('test', $salida['environment'], 'la demo no salta a producción');
         $this->assertSame('enc:loquesea', $salida['secret_key'], 'la clave se queda como estaba');
+    }
+
+    // ── guardar una pestaña no borra las demás (gateway#60) ──────────────────────────────
+
+    public function test_guardar_correos_conserva_el_tpv_y_la_pasarela(): void
+    {
+        $GLOBALS['__gw_options']['convoca_gateway_settings'] = [
+            'merchant_code' => '999008881',
+            'terminal'      => '100',
+            'environment'   => 'production',
+            'iban'          => 'ES9121000418450200051332',
+            'beneficiary'   => 'Asociación',
+            'ok_page_id'    => 21,
+            'ko_page_id'    => 22,
+            'secret_key'    => 'enc:clave-de-produccion',
+        ];
+
+        $salida = $this->ajustes()->sanitize([
+            '_tab'                  => 'emails',
+            'email_success_subject' => 'Nuevo asunto',
+        ]);
+
+        $this->assertSame('999008881', $salida['merchant_code'], 'el FUC se conserva');
+        $this->assertSame('100', $salida['terminal']);
+        $this->assertSame('production', $salida['environment'], 'no vuelve a test');
+        $this->assertSame('ES9121000418450200051332', $salida['iban'], 'el IBAN se conserva');
+        $this->assertSame('Asociación', $salida['beneficiary']);
+        $this->assertSame(21, $salida['ok_page_id']);
+        $this->assertSame(22, $salida['ko_page_id']);
+        $this->assertSame('enc:clave-de-produccion', $salida['secret_key']);
+        $this->assertSame('Nuevo asunto', $salida['email_success_subject'], 'lo que se guarda sí cambia');
+    }
+
+    public function test_guardar_general_conserva_las_plantillas_de_correo(): void
+    {
+        $GLOBALS['__gw_options']['convoca_gateway_settings'] = [
+            'email_success_subject' => 'Asunto propio',
+            'email_success_body'    => '<p>Cuerpo propio</p>',
+            'email_confirmation'    => '0',
+        ];
+
+        $salida = $this->ajustes()->sanitize([
+            '_tab'          => 'general',
+            'merchant_code' => '123456789',
+        ]);
+
+        $this->assertSame('Asunto propio', $salida['email_success_subject']);
+        $this->assertSame('<p>Cuerpo propio</p>', $salida['email_success_body']);
+        $this->assertSame('0', $salida['email_confirmation'], 'el checkbox no se enciende solo');
+    }
+
+    // ── la clave cifrada no se cifra dos veces (gateway#61) ─────────────────────────────
+
+    public function test_una_clave_ya_cifrada_no_se_cifra_dos_veces(): void
+    {
+        $salida = $this->ajustes()->sanitize([
+            'secret_key' => 'enc:QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=',
+        ]);
+
+        $this->assertSame('enc:QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=', $salida['secret_key']);
+    }
+
+    public function test_una_clave_nueva_se_cifra(): void
+    {
+        $salida = $this->ajustes()->sanitize([
+            'secret_key' => 'clave-de-pruebas-123456',
+        ]);
+
+        $this->assertStringStartsWith('enc:', (string) $salida['secret_key']);
+        $this->assertNotSame('clave-de-pruebas-123456', $salida['secret_key']);
     }
 }

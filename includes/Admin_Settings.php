@@ -593,17 +593,28 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 
 		$old_settings = get_option( self::OPTION, array() );
 		$locked       = self::settings_locked();
+		$tab          = (string) ( $input['_tab'] ?? '' );
 		$new_secret   = $locked ? '' : ( $input['secret_key'] ?? '' );
-		$errors       = array();
+
+		// Cada pestaña del panel envía solo SUS campos. Lo que no viene se conserva: antes,
+		// guardar «Correos» borraba el FUC, el IBAN, las páginas de retorno y devolvía el
+		// entorno a `test` (auditoría 2026-12, gateway#60).
+		$campo  = static function ( string $key, string $defecto = '' ) use ( $input, $old_settings ): string {
+			if ( array_key_exists( $key, $input ) ) {
+				return (string) $input[ $key ];
+			}
+			return (string) ( $old_settings[ $key ] ?? $defecto );
+		};
+		$errors = array();
 
 		// Validate merchant_code: must be exactly 9 digits (FUC).
-		$merchant_code = $locked ? (string) ( $old_settings['merchant_code'] ?? '' ) : sanitize_text_field( $input['merchant_code'] ?? '' );
+		$merchant_code = $locked ? (string) ( $old_settings['merchant_code'] ?? '' ) : sanitize_text_field( $campo( 'merchant_code' ) );
 		if ( ! empty( $merchant_code ) && ! preg_match( '/^\d{9}$/', $merchant_code ) ) {
 			$errors[] = __( 'El código de comercio debe tener exactamente 9 dígitos.', 'convoca-gateway' );
 		}
 
 		// Validate terminal: must be numeric, max 3 digits.
-		$terminal = $locked ? (string) ( $old_settings['terminal'] ?? '001' ) : sanitize_text_field( $input['terminal'] ?? '001' );
+		$terminal = $locked ? (string) ( $old_settings['terminal'] ?? '001' ) : sanitize_text_field( $campo( 'terminal', '001' ) );
 		if ( ! empty( $terminal ) && ! preg_match( '/^\d{1,3}$/', $terminal ) ) {
 			$errors[] = __( 'El número de terminal debe tener entre 1 y 3 dígitos.', 'convoca-gateway' );
 		}
@@ -611,10 +622,12 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		// Validate environment.
 		$environment = $locked
 			? (string) ( $old_settings['environment'] ?? 'test' )
-			: ( in_array( $input['environment'] ?? '', array( 'test', 'production' ), true ) ? $input['environment'] : 'test' );
+			: ( in_array( $campo( 'environment', 'test' ), array( 'test', 'production' ), true )
+				? $campo( 'environment', 'test' )
+				: (string) ( $old_settings['environment'] ?? 'test' ) );
 
 		// Validate IBAN format if provided.
-		$iban = sanitize_text_field( $input['iban'] ?? '' );
+		$iban = sanitize_text_field( $campo( 'iban' ) );
 		if ( ! empty( $iban ) && ! preg_match( '/^[A-Z]{2}\d{2}[\dA-Z]{10,30}$/', strtoupper( str_replace( ' ', '', $iban ) ) ) ) {
 			$errors[] = __( 'El IBAN no tiene un formato válido.', 'convoca-gateway' );
 		}
@@ -627,6 +640,11 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		// Handle secret key: only update if new value provided.
 		if ( empty( $new_secret ) ) {
 			$secret_to_save = $old_settings['secret_key'] ?? '';
+		} elseif ( str_starts_with( (string) $new_secret, 'enc:' ) ) {
+			// Ya viene cifrada (botón «Reparar» del diagnóstico o un update_option programático):
+			// cifrarla otra vez dejaba la clave descifrada como la cadena `enc:…` y tumbaba
+			// todas las firmas (auditoría 2026-12, gateway#61).
+			$secret_to_save = (string) $new_secret;
 		} else {
 			if ( strlen( $new_secret ) < 16 ) {
 				add_settings_error( 'convoca_gateway_settings', 'convoca_gateway_secret_short', __( 'La clave secreta debe tener al menos 16 caracteres.', 'convoca-gateway' ), 'error' );
@@ -637,31 +655,36 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		return array(
 			'merchant_code'            => $merchant_code,
 			'terminal'                 => $terminal,
-			'default_method'           => in_array( $input['default_method'] ?? '', array( 'any', 'tarjeta', 'bizum', 'transferencia' ), true ) ? $input['default_method'] : 'any',
+			'default_method'           => in_array( $campo( 'default_method', 'any' ), array( 'any', 'tarjeta', 'bizum', 'transferencia' ), true ) ? $campo( 'default_method', 'any' ) : 'any',
 			'secret_key'               => $secret_to_save,
 			'environment'              => $environment,
-			'iban'                     => sanitize_text_field( $input['iban'] ?? '' ),
-			'beneficiary'              => sanitize_text_field( $input['beneficiary'] ?? '' ),
-			'instructions'             => sanitize_textarea_field( $input['instructions'] ?? '' ),
-			'payment_page_id'          => absint( $input['payment_page_id'] ?? 0 ),
-			'ok_page_id'               => absint( $input['ok_page_id'] ?? 0 ),
-			'ko_page_id'               => absint( $input['ko_page_id'] ?? 0 ),
-			'email_confirmation'       => isset( $input['email_confirmation'] ) ? '1' : '0',
+			'iban'                     => $iban,
+			'beneficiary'              => sanitize_text_field( $campo( 'beneficiary' ) ),
+			'instructions'             => sanitize_textarea_field( $campo( 'instructions' ) ),
+			'payment_page_id'          => absint( $campo( 'payment_page_id', '0' ) ),
+			'ok_page_id'               => absint( $campo( 'ok_page_id', '0' ) ),
+			'ko_page_id'               => absint( $campo( 'ko_page_id', '0' ) ),
+			// Los checkbox solo se apagan desde la pestaña que los pinta; en las demás se conserva.
+			'email_confirmation'       => 'emails' === $tab
+				? ( isset( $input['email_confirmation'] ) ? '1' : '0' )
+				: (string) ( $old_settings['email_confirmation'] ?? '1' ),
 			// Sin licencia PRO el campo no se pinta: se conserva lo que hubiera en vez de
 			// apagarlo por un guardado que no lo incluía.
-			'auto_receipt_fees'        => \Convoca\Core\License_Manager::has_pro( 'gateway' )
-				? ( isset( $input['auto_receipt_fees'] ) ? '1' : '0' )
-				: (string) ( $old_settings['auto_receipt_fees'] ?? '1' ),
-			'email_sender_name'        => sanitize_text_field( $input['email_sender_name'] ?? '' ),
-			'email_success_subject'    => sanitize_text_field( $input['email_success_subject'] ?? '' ),
-			'email_success_body'       => wp_kses_post( $input['email_success_body'] ?? '' ),
-			'email_failed_subject'     => sanitize_text_field( $input['email_failed_subject'] ?? '' ),
-			'email_failed_body'        => wp_kses_post( $input['email_failed_body'] ?? '' ),
-			'link_expiry_days'         => max( 1, absint( $input['link_expiry_days'] ?? 7 ) ),
-			'link_expiry_notice_hours' => max( 1, absint( $input['link_expiry_notice_hours'] ?? 24 ) ),
-			'org_name'                 => sanitize_text_field( $input['org_name'] ?? '' ),
-			'org_cif'                  => sanitize_text_field( $input['org_cif'] ?? '' ),
-			'org_address'              => sanitize_text_field( $input['org_address'] ?? '' ),
+			'auto_receipt_fees'        => 'general' !== $tab
+				? (string) ( $old_settings['auto_receipt_fees'] ?? '1' )
+				: ( \Convoca\Core\License_Manager::has_pro( 'gateway' )
+					? ( isset( $input['auto_receipt_fees'] ) ? '1' : '0' )
+					: (string) ( $old_settings['auto_receipt_fees'] ?? '1' ) ),
+			'email_sender_name'        => sanitize_text_field( $campo( 'email_sender_name' ) ),
+			'email_success_subject'    => sanitize_text_field( $campo( 'email_success_subject' ) ),
+			'email_success_body'       => wp_kses_post( $campo( 'email_success_body' ) ),
+			'email_failed_subject'     => sanitize_text_field( $campo( 'email_failed_subject' ) ),
+			'email_failed_body'        => wp_kses_post( $campo( 'email_failed_body' ) ),
+			'link_expiry_days'         => max( 1, absint( $campo( 'link_expiry_days', '7' ) ) ),
+			'link_expiry_notice_hours' => max( 1, absint( $campo( 'link_expiry_notice_hours', '24' ) ) ),
+			'org_name'                 => sanitize_text_field( $campo( 'org_name' ) ),
+			'org_cif'                  => sanitize_text_field( $campo( 'org_cif' ) ),
+			'org_address'              => sanitize_text_field( $campo( 'org_address' ) ),
 		);
 	}
 
@@ -739,6 +762,10 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			<form method="post" action="options.php">
 				<?php
 				settings_fields( 'convoca_gateway_settings_group' );
+				// La pestaña que se está guardando: el saneado conserva los campos de las demás.
+				?>
+				<input type="hidden" name="<?php echo esc_attr( self::OPTION ); ?>[_tab]" value="<?php echo esc_attr( $active_tab ); ?>">
+				<?php
 
 				if ( $active_tab === 'emails' ) {
 					do_settings_sections( 'conv-gateway-settings-emails' );
