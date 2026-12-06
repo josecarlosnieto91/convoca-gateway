@@ -97,24 +97,39 @@ class Payment_Handler {
 			return $this->handle_manual_payment_submission();
 		}
 
-		$pago_id = (int) ( wp_unslash( $_GET['convoca_gateway_pago'] ?? 0 ) );
-		$key     = sanitize_text_field( wp_unslash( $_GET['convoca_gateway_key'] ?? '' ) );
+		$pago_id   = (int) ( wp_unslash( $_GET['convoca_gateway_pago'] ?? 0 ) );
+		$key       = sanitize_text_field( wp_unslash( $_GET['convoca_gateway_key'] ?? '' ) );
+		$legacy_ts = (int) ( wp_unslash( $_GET['convoca_gateway_t'] ?? 0 ) );
 
-		// Handle proof of payment upload.
+		// Handle proof of payment upload. Va DESPUÉS de acreditar el pago (clave del enlace o
+		// firma legacy), con método transferencia y estado pendiente: antes se procesaba con un
+		// nonce anónimo y un ID, así que cualquiera sustituía el justificante de un pago ajeno.
 		if ( isset( $_POST['convoca_gateway_upload_proof'] ) && check_admin_referer( 'convoca_gateway_proof_upload_action', 'convoca_gateway_proof_nonce' ) ) {
-			$upload_result = $this->handle_proof_upload( $pago_id );
-			if ( is_wp_error( $upload_result ) ) {
-				$this->upload_error = $upload_result->get_error_message();
+			$meta_actual = $pago_id > 0 ? CPT_Pago::get_meta( $pago_id ) : array();
+			$autorizado  = $pago_id > 0 && (
+				$this->return_request_is_authorized( $pago_id )
+				|| ( $legacy_ts > 0 && $this->legacy_link_is_valid( $pago_id, $legacy_ts, $key ) )
+			);
+
+			if ( ! $autorizado ) {
+				$this->upload_error = __( 'Enlace de pago no válido. Abre el enlace que recibiste para adjuntar el justificante.', 'convoca-gateway' );
+			} elseif ( 'transferencia' !== (string) ( $meta_actual['method'] ?? '' ) ) {
+				$this->upload_error = __( 'El justificante solo se admite en un pago por transferencia.', 'convoca-gateway' );
+			} elseif ( 'pending' !== (string) ( $meta_actual['status'] ?? '' ) ) {
+				$this->upload_error = __( 'Este pago ya no admite justificante.', 'convoca-gateway' );
 			} else {
-				$this->upload_success = true;
+				$upload_result = $this->handle_proof_upload( $pago_id );
+				if ( is_wp_error( $upload_result ) ) {
+					$this->upload_error = $upload_result->get_error_message();
+				} else {
+					$this->upload_success = true;
+				}
 			}
 		}
 
 		if ( ! $pago_id || ! $key ) {
 			return $this->render_manual_form();
 		}
-
-		$legacy_ts = (int) ( wp_unslash( $_GET['convoca_gateway_t'] ?? 0 ) );
 
 		// 1. Check if it is a legacy link (uses conv_t).
 		if ( $legacy_ts > 0 ) {
@@ -1005,13 +1020,25 @@ class Payment_Handler {
 	}
 
 	/**
-	 * Render payment page for legacy system (24h expiration).
+	 * ¿La clave es la firma válida del enlace legacy?
+	 *
+	 * @param int    $pago_id Pago.
+	 * @param int    $ts      Marca de tiempo del enlace.
+	 * @param string $key     Clave recibida.
+	 * @return bool
 	 */
-	private function render_legacy_payment_page( int $pago_id, int $ts, string $key ): string {
+	private function legacy_link_is_valid( int $pago_id, int $ts, string $key ): bool {
 		$persistent_hash = hash_hmac( 'sha256', $pago_id . '|' . $ts . '_convoca_payment', Pago_Cobros::salt() );
 		$legacy_hash     = wp_hash( $pago_id . '|' . $ts . '_convoca_payment' );
 
-		if ( ! hash_equals( $persistent_hash, $key ) && ! hash_equals( $legacy_hash, $key ) ) {
+		return hash_equals( $persistent_hash, $key ) || hash_equals( $legacy_hash, $key );
+	}
+
+	/**
+	 * Render payment page for legacy system (24h expiration).
+	 */
+	private function render_legacy_payment_page( int $pago_id, int $ts, string $key ): string {
+		if ( ! $this->legacy_link_is_valid( $pago_id, $ts, $key ) ) {
 			return '<div class="convoca-alert convoca-alert--danger">' . esc_html__( 'Enlace de pago inválido o corrupto.', 'convoca-gateway' ) . '</div>';
 		}
 
@@ -1336,9 +1363,11 @@ class Payment_Handler {
 			return new \WP_Error( 'order_not_found', 'Order not found' );
 		}
 
-		// 3. Re-check status AFTER acquiring the lock
+		// 3. Re-check status AFTER acquiring the lock. Un estado final no se reabre: un pago
+		// reembolsado volvía a `paid` al repetirse la notificación firmada y reactivaba la
+		// cuota, el recibo y el correo.
 		$current_status = get_post_meta( $pago_id, '_convoca_status', true );
-		if ( $current_status === 'paid' ) {
+		if ( in_array( $current_status, array( 'paid', 'refunded', 'partially_refunded' ), true ) ) {
 			--$savepoint_depth;
 			if ( $savepoint_depth === 0 ) {
 				$wpdb->query( 'COMMIT' );
@@ -1470,8 +1499,9 @@ class Payment_Handler {
 			return new \WP_Error( 'order_not_found', 'Order not found in payment return' );
 		}
 
-		// Idempotente: si ya está pagado no re-procesar (evita duplicar hooks).
-		if ( get_post_meta( $pago_id, '_convoca_status', true ) === 'paid' ) {
+		// Idempotente: un estado final no se re-procesa. `refunded`/`partially_refunded` también
+		// son terminales: repetir el retorno firmado no puede devolver el pago a `paid`.
+		if ( in_array( (string) get_post_meta( $pago_id, '_convoca_status', true ), array( 'paid', 'refunded', 'partially_refunded' ), true ) ) {
 			$wpdb->query( 'COMMIT' );
 			return true;
 		}

@@ -140,6 +140,62 @@ namespace Convoca\Gateway\Tests {
 			$this->assertStringNotContainsString( 'convoca_gateway_key', $html );
 		}
 
+		// ── Justificante — hallazgo 62 ───────────────────────────────
+
+		public function test_subir_justificante_sin_clave_no_toca_el_pago(): void {
+			$id = $this->pago( 720, 'pending', array( '_convoca_method' => 'transferencia' ) );
+			$_GET  = array( 'convoca_gateway_pago' => (string) $id );
+			$_POST = array( 'convoca_gateway_upload_proof' => '1' );
+			$_FILES = array(
+				'convoca_gateway_proof_file' => array(
+					'name'     => 'falso.pdf',
+					'tmp_name' => '/tmp/falso.pdf',
+					'size'     => 10,
+				),
+			);
+
+			$this->handler()->render_payment_page( array() );
+
+			$this->assertArrayNotHasKey( '_convoca_proof_file', $GLOBALS['__gw_meta'][ $id ] ?? array(), 'sin clave no se sube nada' );
+		}
+
+		public function test_subir_justificante_con_la_clave_pero_pago_pagado_no_se_procesa(): void {
+			$id = $this->pago( 721, 'paid', array( '_convoca_method' => 'transferencia' ) );
+			$_GET  = array(
+				'convoca_gateway_pago' => (string) $id,
+				'convoca_gateway_key'  => 'token-de-prueba',
+			);
+			$_POST = array(
+				'convoca_gateway_upload_proof' => '1',
+				'convoca_gateway_key'          => 'token-de-prueba',
+			);
+
+			$handler = $this->handler();
+			$handler->render_payment_page( array() );
+
+			$prop = new \ReflectionProperty( \Convoca\Gateway\Payment_Handler::class, 'upload_error' );
+			$this->assertStringContainsString( 'ya no admite', (string) $prop->getValue( $handler ) );
+			$this->assertArrayNotHasKey( '_convoca_proof_file', $GLOBALS['__gw_meta'][ $id ] );
+		}
+
+		public function test_el_justificante_solo_vale_para_transferencia(): void {
+			$id = $this->pago( 722, 'pending', array( '_convoca_method' => 'tarjeta' ) );
+			$_GET  = array(
+				'convoca_gateway_pago' => (string) $id,
+				'convoca_gateway_key'  => 'token-de-prueba',
+			);
+			$_POST = array(
+				'convoca_gateway_upload_proof' => '1',
+				'convoca_gateway_key'          => 'token-de-prueba',
+			);
+
+			$handler = $this->handler();
+			$handler->render_payment_page( array() );
+
+			$prop = new \ReflectionProperty( \Convoca\Gateway\Payment_Handler::class, 'upload_error' );
+			$this->assertStringContainsString( 'transferencia', (string) $prop->getValue( $handler ) );
+		}
+
 		// ── Solicitar nuevo enlace — hallazgo 57 ─────────────────────
 
 		public function test_regenerar_sin_la_clave_del_enlace_no_renueva_ni_manda_correo(): void {

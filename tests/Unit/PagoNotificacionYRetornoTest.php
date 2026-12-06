@@ -406,6 +406,30 @@ class PagoNotificacionYRetornoTest extends TestCase
         $this->assertSame('convoca_gateway_payment_failed', \Convoca\Core\Utils::$lanzados[0][0]);
     }
 
+    // ── estados finales que no se reabren (gateway#58) ───────────────────────────────
+
+    public function test_un_pago_reembolsado_no_vuelve_a_paid_con_el_retorno(): void
+    {
+        $this->pago(95, ['order_id' => 'PED-95', 'status' => 'refunded', 'amount_cents' => 3000, 'origin' => 'members']);
+
+        $resultado = (new Payment_Handler())->process_return($this->notificacion($this->parametros(3000, 'PED-95', '0000')));
+
+        $this->assertTrue($resultado);
+        $this->assertSame('refunded', $GLOBALS['__gw_meta'][95]['_convoca_status'], 'un reembolso es terminal');
+        $this->assertSame([], \Convoca\Core\Utils::$lanzados, 'no se vuelve a disparar payment_completed');
+    }
+
+    public function test_un_pago_reembolsado_no_vuelve_a_paid_con_la_notificacion(): void
+    {
+        $this->pago(96, ['order_id' => 'PED-96', 'status' => 'partially_refunded', 'amount_cents' => 3000, 'origin' => 'enroll']);
+
+        $resultado = (new Payment_Handler())->process_notification($this->notificacion($this->parametros(3000, 'PED-96', '0000')));
+
+        $this->assertTrue($resultado);
+        $this->assertSame('partially_refunded', $GLOBALS['__gw_meta'][96]['_convoca_status']);
+        $this->assertSame([], \Convoca\Core\Utils::$lanzados);
+    }
+
     // ── las páginas de resultado ─────────────────────────────────────────────────────
 
     public function test_la_pagina_ok_sin_id_lo_dice(): void
