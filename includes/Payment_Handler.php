@@ -1494,12 +1494,6 @@ class Payment_Handler {
 
 			if ( $is_approved ) {
 				update_post_meta( $pago_id, '_convoca_paid_at', current_time( 'mysql' ) );
-
-				// Get fresh meta for the hooks.
-				$meta = CPT_Pago::get_meta( $pago_id );
-				\Convoca\Core\Utils::do_action( 'convoca_gateway_payment_completed', 'convoca_payment_completed', $pago_id, $meta['origin'], (int) $meta['origin_id'], $meta );
-			} else {
-				\Convoca\Core\Utils::do_action( 'convoca_gateway_payment_failed', 'convoca_payment_failed', $pago_id, $response_code );
 			}
 
 			// Sin este decremento la profundidad se quedaba en 1, el COMMIT no se
@@ -1519,6 +1513,12 @@ class Payment_Handler {
 			\Convoca\Core\Logger::error( 'Error al procesar notificación de pago: ' . $e->getMessage(), 'Gateway/Notification', $pago_id );
 			return new \WP_Error( 'processing_error', 'Error al procesar el pago' );
 		}
+
+		// Los hooks de negocio van **después** del COMMIT (gateway#72). Dentro de la transacción,
+		// un hook que lanzaba excepción deshacía el cobro —y Redsys ya había cobrado—, y el correo
+		// que el hook ya había enviado se repetía en cada reintento. Ahora el estado queda
+		// confirmado pase lo que pase con los hooks, y un reintento cae en la rama de duplicado.
+		$this->disparar_hooks( $pago_id, $is_approved, $response_code );
 
 		// Un aviso ACEPTADO también se registra. Sin esto no se podía distinguir «Redsys no ha
 		// avisado» de «el aviso se ha perdido», y la única forma de saber que el cobro se cerró
@@ -1610,18 +1610,50 @@ class Payment_Handler {
 
 		if ( $is_approved ) {
 			update_post_meta( $pago_id, '_convoca_paid_at', current_time( 'mysql' ) );
-
-			// Get fresh meta for the hooks.
-			$meta = CPT_Pago::get_meta( $pago_id );
-			\Convoca\Core\Utils::do_action( 'convoca_gateway_payment_completed', 'convoca_payment_completed', $pago_id, $meta['origin'], (int) $meta['origin_id'], $meta );
-			\Convoca\Core\Logger::info( "Pago confirmado por retorno síncrono (Order $order_id).", 'Gateway/Return', $pago_id );
-		} else {
-			\Convoca\Core\Utils::do_action( 'convoca_gateway_payment_failed', 'convoca_payment_failed', $pago_id, $response_code );
 		}
 
 		$wpdb->query( 'COMMIT' );
 
+		// Igual que en la notificación: primero se confirma, luego se avisa (#72). Un hook que
+		// revienta no puede dejar la página OK en fatal ni deshacer un cobro ya hecho.
+		$this->disparar_hooks( $pago_id, $is_approved, $response_code );
+
+		if ( $is_approved ) {
+			\Convoca\Core\Logger::info( "Pago confirmado por retorno síncrono (Order $order_id).", 'Gateway/Return', $pago_id );
+		}
+
 		return true;
+	}
+
+	/**
+	 * Dispara los hooks de negocio de un pago ya confirmado.
+	 *
+	 * Se llama **después** del COMMIT: el cobro no depende de que un tercero no lance una excepción,
+	 * y el aviso por correo no se repite en los reintentos de Redsys, porque el pago ya está `paid` y
+	 * el reintento sale por la rama de duplicado. Si un hook falla, se registra y se sigue: el dinero
+	 * está cobrado y el fallo tiene que poder verse en el log.
+	 *
+	 * @param int    $pago_id       Pago.
+	 * @param bool   $is_approved   Si el cobro fue aprobado.
+	 * @param string $response_code Código de respuesta de Redsys.
+	 * @return void
+	 */
+	private function disparar_hooks( int $pago_id, bool $is_approved, string $response_code ): void {
+		try {
+			if ( $is_approved ) {
+				$meta = CPT_Pago::get_meta( $pago_id );
+				\Convoca\Core\Utils::do_action( 'convoca_gateway_payment_completed', 'convoca_payment_completed', $pago_id, $meta['origin'], (int) $meta['origin_id'], $meta );
+				return;
+			}
+
+			\Convoca\Core\Utils::do_action( 'convoca_gateway_payment_failed', 'convoca_payment_failed', $pago_id, $response_code );
+		} catch ( \Throwable $e ) {
+			\Convoca\Core\Logger::error(
+				'Un hook de pago lanzó una excepción (el pago ya está confirmado): ' . $e->getMessage(),
+				'Gateway/Hooks',
+				$pago_id
+			);
+		}
 	}
 
 	/* ── Return pages ──────────────────────────── */

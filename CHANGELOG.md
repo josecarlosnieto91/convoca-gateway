@@ -1,3 +1,23 @@
+## [2.16.36] — 2026-12-06
+
+### Corregido
+
+- **Los hooks de negocio se disparan después del COMMIT (#72).** Iban dentro de la transacción que
+  confirma el cobro: si un hook de prioridad posterior lanzaba una excepción, se deshacía el cambio de
+  estado **con Redsys ya habiendo cobrado**, y el correo que el hook ya había enviado se repetía en
+  cada reintento. En el retorno síncrono, la excepción dejaba un **fatal en la página OK**.
+- Ahora se confirma primero y se avisa después, tanto en la notificación como en el retorno. Un
+  reintento de Redsys cae en la rama de «ya pagado» y no repite los avisos.
+- Si un hook falla, se registra en `Gateway/Hooks` y se sigue: el dinero está cobrado y el fallo tiene
+  que poder verse, en vez de deshacer una operación que ya ocurrió. El compromiso es no cobrar dos
+  veces, no «que el hook salga siempre».
+
+### Pruebas
+
+4 casos nuevos: un hook que revienta no deshace el cobro y deja el error en el log, el orden real es
+`COMMIT` → hook, el aviso de fallo también va después, y el retorno no revienta. 623 pruebas, 1641
+aserciones.
+
 ## [2.16.35] — 2026-12-06
 
 ### Corregido
