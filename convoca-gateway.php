@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Gateway — Payment Gateway
  * Plugin URI:        https://getconvoca.app
  * Description:       Redsys payment gateway (card + Bizum).
- * Version: 2.16.40
+ * Version: 2.16.41
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -178,20 +178,9 @@ add_action(
 			array(
 				'methods'             => 'POST',
 				'callback'            => function ( \WP_REST_Request $request ) {
-					// Rate limit ligero por IP (anti-DoS): 30 notificaciones/min máximo.
-					$ip   = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? 'unknown' ) );
-					$rkey = 'convoca_notify_rt_' . md5( $ip );
-					$rcnt = (int) get_transient( $rkey );
-					if ( $rcnt > 30 ) {
-						return new \WP_REST_Response(
-							array(
-								'code'    => 'too_many_requests',
-								'message' => 'Too Many Requests',
-							),
-							429
-						);
-					}
-					set_transient( $rkey, $rcnt + 1, 60 );
+					// El límite por minuto se aplica **dentro** de `process_notification`, y solo a
+					// las firmas inválidas. Contando todas las peticiones, 31 POST basura por minuto
+					// dejaban a Redsys recibiendo 429 en las notificaciones buenas (gateway#68).
 
 					// Límite de tamaño del payload.
 					if ( strlen( $request->get_body() ) > 16384 ) {
@@ -214,7 +203,7 @@ add_action(
 								'code'    => $result->get_error_code(),
 								'message' => $result->get_error_message(),
 							),
-							400
+							'too_many_requests' === $result->get_error_code() ? 429 : 400
 						);
 					}
 

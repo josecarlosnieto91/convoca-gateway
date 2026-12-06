@@ -251,13 +251,14 @@ class ArranqueTest extends TestCase
             'la ruta la puede llamar cualquiera: la seguridad va dentro del manejador'
         );
 
-        // Abuso: más de 30 avisos por minuto desde la misma IP.
+        // Abuso: más de 30 **firmas inválidas** por minuto desde una IP de Redsys. Solo cuentan las
+        // inválidas: contar todas dejaba a Redsys sin poder avisar (gateway#68).
         // La IP se FIJA aquí: el producto la lee de `$_SERVER['REMOTE_ADDR']`, y si otra suite la dejó puesta el
         // contador de este caso no es el que el manejador consulta — el 429 no salta y la prueba falla por lo que
         // hizo la anterior (gateway#11).
-        $_SERVER['REMOTE_ADDR'] = 'unknown';
-        $ip = md5('unknown');
-        set_transient('convoca_notify_rt_' . $ip, 31, 60);
+        $_SERVER['REMOTE_ADDR'] = '195.76.9.10';
+        $ip = md5('195.76.9.10');
+        set_transient('convoca_notify_rt_' . $ip, 30, 60);
         $respuesta = $callback(new \WP_REST_Request());
         $this->assertSame(429, $respuesta->get_status());
         $this->assertSame('too_many_requests', $respuesta->get_data()['code']);

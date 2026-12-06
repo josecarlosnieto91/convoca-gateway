@@ -30,6 +30,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Payment_Handler {
 
 	/**
+	 * Firmas inválidas por minuto y por IP antes de responder 429.
+	 *
+	 * Solo cuentan las inválidas: una notificación bien firmada nunca se frena (#68).
+	 */
+	private const LIMITE_FIRMAS_INVALIDAS = 30;
+
+
+	/**
 	 * Get a persistent salt for hashing payment links.
 	 * This avoids links breaking when AUTH_SALT is changed in wp-config.php.
 	 */
@@ -1351,7 +1359,9 @@ class Payment_Handler {
 		$host = gethostname();
 		if ( false !== $host ) {
 			$resolved = gethostbyname( $host );
-			if ( $resolved !== $host ) {
+			// Una dirección de loopback o privada resuelta desde el nombre del host no identifica al
+			// sitio: detrás de un proxy admitiría a cualquiera (gateway#68). Solo sirve una pública.
+			if ( $resolved !== $host && filter_var( $resolved, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
 				$ips[] = $resolved;
 			}
 		}
@@ -1370,9 +1380,52 @@ class Payment_Handler {
 	 * Check if the notification comes from a known Redsys IP.
 	 */
 	private function is_redsys_ip(): bool {
-		$ip = wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' );
+		return $this->is_allowed_origin_ip( $this->client_ip(), $this->site_ips() );
+	}
 
-		return $this->is_allowed_origin_ip( $ip, $this->site_ips() );
+	/**
+	 * IP del cliente, teniendo en cuenta los proxies de confianza.
+	 *
+	 * `X-Forwarded-For` **solo** se mira si `REMOTE_ADDR` es un proxy declarado. Confiar en la
+	 * cabecera sin más permitiría a cualquiera falsear su origen; ignorarla siempre deja a todas las
+	 * notificaciones con la IP del proxy, y entonces el filtro no distingue a nadie.
+	 *
+	 * Para declarar el proxy (por ejemplo un nginx local en 127.0.0.1 o la red de Cloudflare):
+	 *
+	 *     add_filter( 'convoca_gateway_trusted_proxies', fn( $ips ) => array_merge( $ips, [ '127.0.0.1' ] ) );
+	 *
+	 * @return string
+	 */
+	private function client_ip(): string {
+		$remoto = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) );
+
+		/**
+		 * Direcciones de proxy en las que se confía para leer `X-Forwarded-For`.
+		 *
+		 * @param string[] $proxies Direcciones de confianza.
+		 */
+		$confianza = (array) apply_filters( 'convoca_gateway_trusted_proxies', array() );
+
+		if ( '' === $remoto || ! in_array( $remoto, $confianza, true ) ) {
+			return $remoto;
+		}
+
+		$cabecera = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '' ) );
+
+		if ( '' === $cabecera ) {
+			return $remoto;
+		}
+
+		// De derecha a izquierda: la última que no sea un proxy conocido es la del cliente.
+		$ips = array_reverse( array_map( 'trim', explode( ',', $cabecera ) ) );
+
+		foreach ( $ips as $ip ) {
+			if ( '' !== $ip && ! in_array( $ip, $confianza, true ) ) {
+				return $ip;
+			}
+		}
+
+		return $remoto;
 	}
 
 	/**
@@ -1390,6 +1443,22 @@ class Payment_Handler {
 		$data = Redsys_Client::verify_notification( $post_data );
 
 		if ( $data === false ) {
+			// Solo los intentos con firma inválida cuentan para el límite. Antes contaban todos, y
+			// 31 POST basura por minuto bastaban para que Redsys recibiera 429 en las notificaciones
+			// buenas: un DoS trivial contra el cobro (gateway#68).
+			$rkey = 'convoca_notify_rt_' . md5( $this->client_ip() );
+			$rcnt = (int) get_transient( $rkey );
+
+			if ( $rcnt >= self::LIMITE_FIRMAS_INVALIDAS ) {
+				\Convoca\Core\Logger::warning(
+					'Notificación rechazada: demasiadas firmas inválidas desde ' . $this->client_ip() . ' en el último minuto.',
+					'Gateway/Notification'
+				);
+				return new \WP_Error( 'too_many_requests', 'Too Many Requests' );
+			}
+
+			set_transient( $rkey, $rcnt + 1, 60 );
+
 			$order_ref = $post_data['Ds_MerchantParameters'] ?? '';
 			// Decodificar Ds_Order si es posible para trazabilidad sin romper el flujo.
 			$order_id_trace = '';

@@ -1,3 +1,25 @@
+## [2.16.41] — 2026-12-06
+
+### Corregido
+
+- **El límite de peticiones ya no puede tumbar las notificaciones buenas (#68).** Se contaban **todas**
+  las peticiones por IP: 31 POST basura por minuto bastaban para que Redsys recibiera 429 en los avisos
+  legítimos — un DoS trivial contra el cobro. Ahora el contador va **después** de verificar la firma y
+  solo suma las firmas **inválidas**: una notificación bien firmada nunca se frena.
+- **Proxies de confianza explícitos.** `X-Forwarded-For` solo se lee si `REMOTE_ADDR` está en
+  `convoca_gateway_trusted_proxies`; se toma la última IP de la cabecera que no sea un proxy conocido.
+  Sin declarar el proxy, la cabecera se ignora como antes: confiar en ella sin más deja que cualquiera
+  falsee su origen.
+- **El nombre del host ya no puede admitir a todo el mundo.** Si resuelve a una dirección de loopback o
+  privada, no se añade a las direcciones propias: detrás de un proxy, eso convertía el filtro de IP en
+  un colador.
+
+### Pruebas
+
+5 casos nuevos: sin proxy declarado no se cree la cabecera, con proxy sí, con varios saltos se coge la
+del cliente, 40 firmas basura no frenan una notificación válida, y las inválidas sí se frenan. 648
+pruebas, 1684 aserciones.
+
 ## [2.16.40] — 2026-12-06
 
 ### Corregido
