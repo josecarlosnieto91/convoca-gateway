@@ -71,6 +71,10 @@ namespace Convoca\Gateway\Tests {
 			$this->assertFalse( $this->recordar( $this->meta( array( '_convoca_email_sin_verificar' => '1' ) ) ), 'correo de formulario público' );
 		}
 
+		public function test_un_cargo_en_duda_no_se_reclama_al_socio(): void {
+			$this->assertFalse( $this->recordar( $this->meta( array( '_convoca_charge_unknown' => '1' ) ) ), 'espera a Redsys, no al socio' );
+		}
+
 		public function test_la_media_hora_se_mira_por_los_dos_lados(): void {
 			$this->assertFalse(
 				$this->recordar( $this->meta( array( '_convoca_created_ts' => self::AHORA - 1799 ) ) ),

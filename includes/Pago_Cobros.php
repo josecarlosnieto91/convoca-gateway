@@ -63,6 +63,14 @@ final class Pago_Cobros {
 			return new \WP_Error( 'no_token', 'El socio no tiene token de tarjeta almacenado.' );
 		}
 
+		// Un intento anterior que quedó «en duda» (timeout con el cargo quizá ejecutado) bloquea
+		// el alta de otro pago: crear otro `order_id` sería un segundo cargo al socio
+		// (auditoría 2026-12, gateway#64). Se resuelve con el aviso de Redsys o a mano.
+		$en_duda = self::intento_en_duda( $member_id, $amount_cents );
+		if ( $en_duda > 0 ) {
+			return new \WP_Error( 'charge_unknown', sprintf( 'Hay un cargo en duda para este socio (pago #%d): espera la confirmación de Redsys antes de reintentar.', $en_duda ) );
+		}
+
 		// 1. Create the payment (same as manual renewal).
 		$payment = self::crear_pago(
 			array(
@@ -92,12 +100,16 @@ final class Pago_Cobros {
 		);
 
 		if ( is_wp_error( $charge ) ) {
+			// Timeout o error de red: el cargo PUEDE haberse ejecutado en Redsys. El pago se
+			// marca «en duda» y no se crea otro: el aviso del TPV lo resolverá.
+			update_post_meta( $pago_id, '_convoca_charge_unknown', '1' );
 			\Convoca\Core\Logger::warning(
-				sprintf( 'Cargo automático por token fallido (miembro #%d, pago #%d): %s', $member_id, $pago_id, $charge->get_error_message() ),
+				sprintf( 'Cargo automático por token en duda (miembro #%d, pago #%d): %s', $member_id, $pago_id, $charge->get_error_message() ),
 				'Gateway/Recurring',
 				$pago_id
 			);
-			return $charge;
+
+			return new \WP_Error( 'charge_unknown', $charge->get_error_message(), array( 'pago_id' => $pago_id ) );
 		}
 
 		// 3. Apply the charge result (same semantics as a Redsys notification).
@@ -109,6 +121,51 @@ final class Pago_Cobros {
 			'status'      => $charge['approved'] ? 'paid' : 'failed',
 			'response'    => $charge['response'],
 		);
+	}
+
+	/**
+	 * Pago de renovación que quedó «en duda» y sigue sin resolver.
+	 *
+	 * @param int $member_id    Socio.
+	 * @param int $amount_cents Importe.
+	 * @return int ID del pago, o 0.
+	 */
+	private static function intento_en_duda( int $member_id, int $amount_cents ): int {
+		$pagos = get_posts(
+			array(
+				'post_type'      => 'pago',
+				'post_status'    => 'any',
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+				'orderby'        => 'date',
+				'order'          => 'DESC',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- una comprobación por renovación.
+				'meta_query'     => array(
+					array(
+						'key'   => '_convoca_origin',
+						'value' => 'members',
+					),
+					array(
+						'key'   => '_convoca_origin_id',
+						'value' => $member_id,
+					),
+					array(
+						'key'   => '_convoca_status',
+						'value' => 'pending',
+					),
+					array(
+						'key'   => '_convoca_charge_unknown',
+						'value' => '1',
+					),
+					array(
+						'key'   => '_convoca_amount_cents',
+						'value' => $amount_cents,
+					),
+				),
+			)
+		);
+
+		return ! empty( $pagos ) ? (int) $pagos[0] : 0;
 	}
 
 	/**

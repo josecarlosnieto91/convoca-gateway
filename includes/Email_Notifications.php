@@ -275,6 +275,11 @@ class Email_Notifications {
 			return false;
 		}
 
+		// Un cargo en duda espera a Redsys, no al socio: no se le reclama nada.
+		if ( '1' === (string) ( $meta['_convoca_charge_unknown'] ?? '' ) ) {
+			return false;
+		}
+
 		// Sin correo no hay a quién avisar.
 		if ( '' === self::reminder_email( $meta ) ) {
 			return false;
