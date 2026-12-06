@@ -323,3 +323,8 @@ jobs:
   # Los números de .quality/baseline.json solo pueden bajar.
   calidad:
     uses: josecarlosnieto91/convoca-health-check/.github/workflows/quality.yml@main
+    # Un workflow reutilizable no puede ampliar lo que le concede el llamador. El job necesita
+    # escribir para commitear `.quality/baseline.json` con el número que mide el CI (decisión del
+    # 06/12/2026: manda el número del CI, no el de la máquina de desarrollo).
+    permissions:
+      contents: write
