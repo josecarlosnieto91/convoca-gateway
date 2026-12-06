@@ -883,7 +883,8 @@ class Payment_Handler {
 		// los del tema y quedaban amontonados y con anchos distintos.
 		wp_enqueue_style( 'convoca-gateway' );
 
-		License_Gate::registrar_uso();
+		// Aquí **no** se arranca la prueba: se arranca al crear el primer cobro (CPT_Pago::create).
+		// Abrir la página no es cobrar, y un rastreador gastaba la prueba sin que nadie cobrara (#66).
 		if ( ! License_Gate::puede_cobrar() ) {
 			return '<div class="convoca-alert convoca-alert--info">' . esc_html( License_Gate::aviso_publico() ) . '</div>';
 		}

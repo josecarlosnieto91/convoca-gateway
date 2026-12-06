@@ -1,3 +1,27 @@
+## [2.16.37] — 2026-12-06
+
+### Corregido
+
+- **La licencia se comprueba donde pasan todos los cobros (#66).** `puede_cobrar()` solo la miraba el
+  formulario manual: el generador de enlaces, `Pago_Cobros` de los plugins de negocio y los donativos
+  cobraban sin licencia, así que la prueba de 14 días no empezaba ni caducaba nunca. Ahora el control
+  vive en `CPT_Pago::create()` y `create_link_payment()`, por donde pasan todas las vías.
+- **La prueba empieza al instalar, no al abrir una página.** `registrar_uso()` se llamaba al pintar el
+  formulario manual: un rastreador que visitara `/pago/` gastaba la prueba sin que nadie hubiera
+  cobrado. Ahora se registra en la activación del plugin y, como red de seguridad, al crear el primer
+  cobro.
+- Nuevo filtro `convoca_gateway_puede_cobrar` para forzar el veredicto (instalaciones con licencia
+  gestionada fuera del núcleo, pruebas).
+
+La notificación y el retorno de Redsys **no** pasan por el candado, como estaba documentado: si la
+licencia caduca a mitad de un cobro, el dinero se cobra igual y hay que registrarlo.
+
+### Pruebas
+
+7 casos nuevos: sin licencia y sin prueba no se crea ni pago ni enlace, borrar la fecha no reinicia la
+prueba, con licencia sí, el filtro manda en ambos sentidos, el primer cobro arranca la prueba y abrir
+el formulario no. 630 pruebas, 1653 aserciones.
+
 ## [2.16.36] — 2026-12-06
 
 ### Corregido

@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Gateway — Payment Gateway
  * Plugin URI:        https://getconvoca.app
  * Description:       Redsys payment gateway (card + Bizum).
- * Version: 2.16.36
+ * Version: 2.16.37
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -236,6 +236,8 @@ register_activation_hook(
 		add_option( 'convoca_gateway_db_version', CONVOCA_GATEWAY_DB_VERSION, '', false );
 		Link_Expiry::schedule();
 		Email_Notifications::schedule_reminders();
+		// La prueba de 14 días empieza al instalar, no al primer cobro ni al abrir una página.
+		License_Gate::registrar_uso();
 	}
 );
 

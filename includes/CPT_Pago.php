@@ -152,6 +152,23 @@ class CPT_Pago {
 			return new \WP_Error( 'invalid_amount', __( 'El importe debe ser mayor que 0.', 'convoca-gateway' ) );
 		}
 
+		// Único punto de control de la licencia: por aquí pasan todos los cobros nuevos —el
+		// formulario manual, el generador de enlaces, `Pago_Cobros` de los plugins de negocio y los
+		// donativos—. Antes solo lo miraba el formulario manual, así que el resto de vías cobraban
+		// sin licencia y la prueba de 14 días no se gastaba nunca (gateway#66).
+		$puede_cobrar = (bool) apply_filters( 'convoca_gateway_puede_cobrar', License_Gate::puede_cobrar() );
+
+		if ( ! $puede_cobrar ) {
+			return new \WP_Error(
+				'sin_licencia',
+				__( 'La licencia de Convoca no cubre la creación de cobros nuevos.', 'convoca-gateway' )
+			);
+		}
+
+		// El uso se cuenta al crear el primer cobro, no al pintar una página: un rastreador que
+		// abriera `/pago/` arrancaba la prueba sin que nadie hubiera cobrado nada.
+		License_Gate::registrar_uso();
+
 		$title = sprintf(
 			'%s — %s€ — %s',
 			$order_id,
@@ -453,6 +470,23 @@ class CPT_Pago {
 		if ( ! $open_amount && $amount_cents < 50 ) {
 			return new \WP_Error( 'invalid_amount', __( 'El importe mínimo es 0.50€', 'convoca-gateway' ) );
 		}
+
+		// Único punto de control de la licencia: por aquí pasan todos los cobros nuevos —el
+		// formulario manual, el generador de enlaces, `Pago_Cobros` de los plugins de negocio y los
+		// donativos—. Antes solo lo miraba el formulario manual, así que el resto de vías cobraban
+		// sin licencia y la prueba de 14 días no se gastaba nunca (gateway#66).
+		$puede_cobrar = (bool) apply_filters( 'convoca_gateway_puede_cobrar', License_Gate::puede_cobrar() );
+
+		if ( ! $puede_cobrar ) {
+			return new \WP_Error(
+				'sin_licencia',
+				__( 'La licencia de Convoca no cubre la creación de cobros nuevos.', 'convoca-gateway' )
+			);
+		}
+
+		// El uso se cuenta al crear el primer cobro, no al pintar una página: un rastreador que
+		// abriera `/pago/` arrancaba la prueba sin que nadie hubiera cobrado nada.
+		License_Gate::registrar_uso();
 
 		$order_id = Redsys_Client::generate_order_id();
 
