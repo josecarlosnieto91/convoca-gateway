@@ -1,0 +1,32 @@
+# Publica la release del plugin al empujar un tag v*.
+#
+# El empaquetado (vendor de producción + .distignore), la publicación y la verificación del asset
+# publicado viven en un solo workflow compartido —el mismo comando en todos los repos
+# (convoca-release#4)—. Aquí no se empaqueta a mano: se delega y se exige el asset verificado.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag ya creado que hay que publicar (ej. v2.5.64)
+        required: true
+        type: string
+
+concurrency:
+  group: release-${ github.ref }
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    uses: josecarlosnieto91/convoca-health-check/.github/workflows/release-plugin.yml@main
+    with:
+      slug: convoca-gateway
+      tag: ${{ inputs.tag || github.ref_name }}
+    permissions:
+      contents: write
