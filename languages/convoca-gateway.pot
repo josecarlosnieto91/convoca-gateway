@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-10T18:48:38+00:00\n"
-"Project-Id-Version: Convoca Gateway — Payment Gateway 2.16.49\n"
+"POT-Creation-Date: 2026-12-10T19:13:45+00:00\n"
+"Project-Id-Version: Convoca Gateway — Payment Gateway 2.16.50\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-gateway\n"
 "X-Domain: convoca-gateway\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -789,6 +789,14 @@ msgstr ""
 msgid "Introduce los datos proporcionados por tu banco para el TPV Virtual."
 msgstr ""
 
+#: includes/Admin_Settings.php:141
+msgid "En Producción, el FUC y la clave que te dio tu banco. En Prueba, un comercio habilitado en el sandbox: el público es 999008881 con terminal 1 y su clave de pruebas. Un FUC de producción en modo Prueba acaba en «Pantalla de excepción» (gateway#93)."
+msgstr ""
+
+#: includes/Admin_Settings.php:146
+msgid "Normalmente 001; el comercio público de pruebas usa 1."
+msgstr ""
+
 #: includes/Admin_Settings.php:149
 msgid "Método de pago por defecto"
 msgstr ""
@@ -1298,73 +1306,73 @@ msgstr ""
 msgid "Convoca Gateway"
 msgstr ""
 
-#: includes/Diagnostic.php:250
-#: includes/Diagnostic.php:262
-#: includes/Diagnostic.php:273
+#: includes/Diagnostic.php:310
+#: includes/Diagnostic.php:322
+#: includes/Diagnostic.php:333
 msgid "Aviso de privacidad del formulario"
 msgstr ""
 
-#: includes/Diagnostic.php:251
+#: includes/Diagnostic.php:311
 msgid "Sin texto propio: el formulario muestra el texto por defecto con el nombre del sitio. Revísalo y ajústalo a tu entidad."
 msgstr ""
 
-#: includes/Diagnostic.php:253
+#: includes/Diagnostic.php:313
 msgid "Gateway → Privacidad: escribe el texto informativo (responsable, finalidad, base jurídica, destinatarios y derechos)"
 msgstr ""
 
-#: includes/Diagnostic.php:263
+#: includes/Diagnostic.php:323
 msgid "El texto está puesto, pero no hay política de privacidad publicada ni enlace configurado: el formulario informa a medias."
 msgstr ""
 
-#: includes/Diagnostic.php:265
+#: includes/Diagnostic.php:325
 msgid "Publica una página de política de privacidad (Ajustes → Privacidad) o pon su enlace"
 msgstr ""
 
-#: includes/Diagnostic.php:274
+#: includes/Diagnostic.php:334
 msgid "Texto propio y enlace a la política de privacidad"
 msgstr ""
 
-#: includes/Diagnostic.php:340
+#: includes/Diagnostic.php:400
 msgid "Verifica que la página de pago y las de éxito/error existen y tienen los shortcodes"
 msgstr ""
 
-#: includes/Diagnostic.php:342
+#: includes/Diagnostic.php:402
 msgid "Hay páginas faltantes"
 msgstr ""
 
-#: includes/Diagnostic.php:342
+#: includes/Diagnostic.php:402
 msgid "Páginas OK y error configuradas"
 msgstr ""
 
-#: includes/Diagnostic.php:435
+#: includes/Diagnostic.php:495
 msgid "Hay errores de configuración"
 msgstr ""
 
-#: includes/Diagnostic.php:442
+#: includes/Diagnostic.php:502
 msgid "Hay advertencias"
 msgstr ""
 
-#: includes/Diagnostic.php:448
+#: includes/Diagnostic.php:508
 msgid "Todo correcto"
 msgstr ""
 
-#: includes/Diagnostic.php:464
+#: includes/Diagnostic.php:524
 msgid "Terminal configurado a 001"
 msgstr ""
 
-#: includes/Diagnostic.php:515
+#: includes/Diagnostic.php:575
 msgid "<!-- wp:shortcode -->[convoca_pago_ok]<!-- /wp:shortcode -->"
 msgstr ""
 
-#: includes/Diagnostic.php:539
+#: includes/Diagnostic.php:599
 msgid "<!-- wp:shortcode -->[convoca_pago_ko]<!-- /wp:shortcode -->"
 msgstr ""
 
-#: includes/Diagnostic.php:558
+#: includes/Diagnostic.php:618
 msgid "Las páginas ya estaban configuradas"
 msgstr ""
 
-#: includes/Diagnostic.php:564
+#: includes/Diagnostic.php:624
 msgid "Creadas: "
 msgstr ""
 
@@ -1909,108 +1917,108 @@ msgstr ""
 msgid "Emitido el"
 msgstr ""
 
-#: includes/Redsys_Client.php:571
+#: includes/Redsys_Client.php:585
 msgid "Transacción autorizada"
 msgstr ""
 
-#: includes/Redsys_Client.php:575
+#: includes/Redsys_Client.php:589
 msgid "Tarjeta caducada"
 msgstr ""
 
-#: includes/Redsys_Client.php:576
+#: includes/Redsys_Client.php:590
 msgid "Tarjeta en excepción transitoria o bajo sospecha de fraude"
 msgstr ""
 
-#: includes/Redsys_Client.php:577
+#: includes/Redsys_Client.php:591
 msgid "Intentos de PIN excedidos"
 msgstr ""
 
-#: includes/Redsys_Client.php:578
+#: includes/Redsys_Client.php:592
 msgid "Tarjeta no operativa"
 msgstr ""
 
-#: includes/Redsys_Client.php:579
+#: includes/Redsys_Client.php:593
 msgid "Código de seguridad (CVV2/CVC2) incorrecto"
 msgstr ""
 
-#: includes/Redsys_Client.php:580
+#: includes/Redsys_Client.php:594
 msgid "Tarjeta ajena al servicio"
 msgstr ""
 
-#: includes/Redsys_Client.php:581
+#: includes/Redsys_Client.php:595
 msgid "Error en la autenticación del titular"
 msgstr ""
 
-#: includes/Redsys_Client.php:582
+#: includes/Redsys_Client.php:596
 msgid "Denegación sin especificar motivo"
 msgstr ""
 
-#: includes/Redsys_Client.php:583
+#: includes/Redsys_Client.php:597
 msgid "Fecha de caducidad errónea"
 msgstr ""
 
-#: includes/Redsys_Client.php:584
+#: includes/Redsys_Client.php:598
 msgid "Tarjeta en excepción transitoria o bajo sospecha de fraude con retirada de tarjeta"
 msgstr ""
 
-#: includes/Redsys_Client.php:585
+#: includes/Redsys_Client.php:599
 msgid "Comercio no registrado en FUC"
 msgstr ""
 
-#: includes/Redsys_Client.php:586
+#: includes/Redsys_Client.php:600
 msgid "Error de sistema"
 msgstr ""
 
-#: includes/Redsys_Client.php:587
+#: includes/Redsys_Client.php:601
 msgid "Emisor no disponible"
 msgstr ""
 
-#: includes/Redsys_Client.php:588
+#: includes/Redsys_Client.php:602
 msgid "Pedido repetido"
 msgstr ""
 
-#: includes/Redsys_Client.php:589
+#: includes/Redsys_Client.php:603
 msgid "Sesión caducada"
 msgstr ""
 
-#: includes/Redsys_Client.php:590
+#: includes/Redsys_Client.php:604
 msgid "Operación de devolución no permitida"
 msgstr ""
 
-#: includes/Redsys_Client.php:591
+#: includes/Redsys_Client.php:605
 msgid "Emisor no disponible (9912)"
 msgstr ""
 
-#: includes/Redsys_Client.php:592
+#: includes/Redsys_Client.php:606
 msgid "Confirmación denegada"
 msgstr ""
 
-#: includes/Redsys_Client.php:593
+#: includes/Redsys_Client.php:607
 msgid "Usuario ha cancelado el pago"
 msgstr ""
 
-#: includes/Redsys_Client.php:594
+#: includes/Redsys_Client.php:608
 msgid "Anulación de autorización en curso"
 msgstr ""
 
-#: includes/Redsys_Client.php:595
+#: includes/Redsys_Client.php:609
 msgid "Anulación después de 15 minutos"
 msgstr ""
 
-#: includes/Redsys_Client.php:596
+#: includes/Redsys_Client.php:610
 msgid "Transacción simultánea en curso"
 msgstr ""
 
-#: includes/Redsys_Client.php:597
+#: includes/Redsys_Client.php:611
 msgid "Operación en proceso de solicitud de datos de tarjeta"
 msgstr ""
 
-#: includes/Redsys_Client.php:598
+#: includes/Redsys_Client.php:612
 msgid "Operación interrumpida o redirigida al emisor para autenticar"
 msgstr ""
 
 #. translators: %s: numeric Redsys response code.
-#: includes/Redsys_Client.php:602
+#: includes/Redsys_Client.php:616
 #, php-format
 msgid "Denegación o error desconocido (Código: %s)"
 msgstr ""

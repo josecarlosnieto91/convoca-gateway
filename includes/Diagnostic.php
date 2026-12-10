@@ -202,6 +202,66 @@ class Diagnostic {
 			return self::result( 'merchant_code', 'Código de comercio (FUC)', "FUC inválido: $merchant_code", self::SEVERITY_WARNING, 'El FUC debe tener 9 dígitos' );
 		}
 
+		// Un FUC de 9 dígitos **no** es un FUC que cobre. En modo prueba, Redsys solo atiende a los
+		// comercios habilitados en el sandbox; con uno de producción devuelve «Pantalla de excepción»
+		// (importe 0,00, comercio vacío) y aquí se decía «válido» mirando el formato (gateway#93).
+		$environment = (string) ( $settings['environment'] ?? 'test' );
+		$terminal    = (string) ( $settings['terminal'] ?? '' );
+		$es_pruebas  = Redsys_Client::FUC_PRUEBAS === (string) $merchant_code;
+
+		if ( 'test' === $environment ) {
+			if ( ! $es_pruebas ) {
+				return self::result(
+					'merchant_code',
+					'Código de comercio (FUC)',
+					"FUC: $merchant_code — no es el comercio de pruebas de Redsys",
+					self::SEVERITY_WARNING,
+					sprintf(
+						'En modo Prueba hay que usar un comercio habilitado en el sandbox. El público es %1$s (terminal %2$s) con la clave de pruebas. Con un FUC de producción la operación acaba en «Pantalla de excepción» con importe 0,00.',
+						Redsys_Client::FUC_PRUEBAS,
+						Redsys_Client::TERMINAL_PRUEBAS
+					)
+				);
+			}
+
+			if ( '' !== $terminal && Redsys_Client::TERMINAL_PRUEBAS !== ltrim( $terminal, '0' ) && '0' !== $terminal ) {
+				return self::result(
+					'merchant_code',
+					'Código de comercio (FUC)',
+					"FUC de pruebas $merchant_code con terminal $terminal",
+					self::SEVERITY_WARNING,
+					'El comercio público de pruebas usa el terminal ' . Redsys_Client::TERMINAL_PRUEBAS . '; con otro, Redsys rechaza la operación.'
+				);
+			}
+
+			// Se miran las dos formas, como en `check_environment()`: la guardada (descifrada) y la
+			// efectiva, porque una constante del `wp-config` puede mandar sobre la opción.
+			$clave_guardada = (string) Redsys_Client::resolver_clave( (string) ( $settings['secret_key'] ?? '' ) );
+			$clave_efectiva = (string) Redsys_Client::secret_key();
+
+			if ( Redsys_Client::CLAVE_PRUEBAS === $clave_guardada || Redsys_Client::CLAVE_PRUEBAS === $clave_efectiva ) {
+				return self::result( 'merchant_code', 'Código de comercio (FUC)', "FUC de pruebas $merchant_code — configuración de pruebas completa (clave de pruebas)", self::SEVERITY_OK );
+			}
+
+			return self::result(
+				'merchant_code',
+				'Código de comercio (FUC)',
+				"FUC de pruebas $merchant_code — la clave no es la de pruebas",
+				self::SEVERITY_WARNING,
+				'Con el comercio de pruebas, la clave ha de ser la de pruebas (' . Redsys_Client::CLAVE_PRUEBAS . '). Si es la de producción, la firma no valida.'
+			);
+		}
+
+		if ( $es_pruebas ) {
+			return self::result(
+				'merchant_code',
+				'Código de comercio (FUC)',
+				"FUC: $merchant_code — es el comercio público de pruebas",
+				self::SEVERITY_WARNING,
+				'Estás en Producción con el comercio de pruebas: no vas a cobrar. Pon el FUC que te dio tu banco.'
+			);
+		}
+
 		return self::result( 'merchant_code', 'Código de comercio (FUC)', "FUC: $merchant_code (válido)", self::SEVERITY_OK );
 	}
 

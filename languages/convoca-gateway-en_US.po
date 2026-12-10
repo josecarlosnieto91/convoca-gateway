@@ -1824,3 +1824,11 @@ msgstr "Unknown decline or error (Code: %s)"
 
 #~ msgid "Referencia"
 #~ msgstr "Reference"
+
+#: includes/Admin_Settings.php:141
+msgid "En Producción, el FUC y la clave que te dio tu banco. En Prueba, un comercio habilitado en el sandbox: el público es 999008881 con terminal 1 y su clave de pruebas. Un FUC de producción en modo Prueba acaba en «Pantalla de excepción» (gateway#93)."
+msgstr "In Production, the FUC and key your bank gave you. In Test, a merchant enabled in the sandbox: the public one is 999008881 with terminal 1 and its test key. A production FUC in Test mode ends in the «Exception screen»."
+
+#: includes/Admin_Settings.php:146
+msgid "Normalmente 001; el comercio público de pruebas usa 1."
+msgstr "Usually 001; the public test merchant uses 1."

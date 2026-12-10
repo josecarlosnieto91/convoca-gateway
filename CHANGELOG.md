@@ -1,3 +1,24 @@
+## [2.16.50] — 2026-12-11
+
+### Corregido
+
+- **El diagnóstico ya no da por bueno un FUC que no puede cobrar** (gateway#93). En modo Prueba Redsys
+  solo atiende a los comercios habilitados en su sandbox: con un FUC de producción devuelve «Pantalla de
+  excepción» (importe 0,00, comercio y terminal vacíos) y el panel decía «FUC: … (válido)» mirando solo
+  los nueve dígitos.
+  - En **Prueba** con un FUC que no es el comercio público (`999008881`, terminal `1`) → advertencia con
+    la salida: usar un comercio habilitado en el sandbox o pasar a Producción.
+  - En **Prueba** con el comercio público pero clave que no es la de pruebas → advertencia de firma.
+  - Con comercio y clave de pruebas → «configuración de pruebas completa».
+  - En **Producción** con el comercio de pruebas → advertencia de que no se cobra.
+- **Ayuda de los campos**: FUC y terminal explican qué corresponde a cada entorno y qué pasa si se
+  mezclan (`Redsys_Client::FUC_PRUEBAS` / `CLAVE_PRUEBAS` / `TERMINAL_PRUEBAS` como fuente única).
+
+### Pruebas
+
+- `DiagnosticoFucPruebasTest`: FUC de producción en modo prueba avisa, comercio público con su clave es
+  correcto, producción con FUC real sigue en verde y el comercio de pruebas en producción avisa.
+
 ## [2.16.49] — 2026-12-11
 
 ### Corregido

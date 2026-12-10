@@ -138,12 +138,12 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			'merchant_code'  => array(
 				'label' => 'FUC (Código comercio)',
 				'type'  => 'text',
-				'desc'  => 'Ejemplo: 999008881 (test)',
+				'desc'  => __( 'En Producción, el FUC y la clave que te dio tu banco. En Prueba, un comercio habilitado en el sandbox: el público es 999008881 con terminal 1 y su clave de pruebas. Un FUC de producción en modo Prueba acaba en «Pantalla de excepción» (gateway#93).', 'convoca-gateway' ),
 			),
 			'terminal'       => array(
 				'label' => 'Terminal',
 				'type'  => 'text',
-				'desc'  => 'Normalmente 001',
+				'desc'  => __( 'Normalmente 001; el comercio público de pruebas usa 1.', 'convoca-gateway' ),
 			),
 			'default_method' => array(
 				'label'   => __( 'Método de pago por defecto', 'convoca-gateway' ),

@@ -53,6 +53,20 @@ class Redsys_Client {
 	private const SIG_VERSION = 'HMAC_SHA256_V1';
 
 	/** Currency code for EUR (ISO 4217 numeric). */
+	/**
+	 * Comercio público de pruebas de Redsys: el único FUC que garantiza que el sandbox responde.
+	 *
+	 * Con un FUC de producción en modo prueba Redsys devuelve «Pantalla de excepción» con importe 0,00
+	 * y comercio vacío, sin más pista (gateway#93).
+	 */
+	public const FUC_PRUEBAS = '999008881';
+
+	/** Clave SHA-256 del comercio público de pruebas (la de la documentación de Redsys). */
+	public const CLAVE_PRUEBAS = 'sq7HjrUOBfKmC576ILgskD5srU870gJ7';
+
+	/** Terminal del comercio público de pruebas. */
+	public const TERMINAL_PRUEBAS = '1';
+
 	public const CURRENCY_EUR = '978';
 
 	/** Transaction type: authorization. */
