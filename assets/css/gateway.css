@@ -98,18 +98,18 @@
 	align-items: center;
 	justify-content: center;
 	padding: 1.5rem;
-	border: 2px solid #eee;
+	border: 2px solid var(--conv-card-border, #eee);
 	border-radius: 12px;
 	text-decoration: none;
-	color: #333 !important;
-	background: #fafafa;
+	color: var(--conv-card-text, #333);
+	background: var(--conv-card-bg, #fafafa);
 	transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 	position: relative;
 }
 .conv-method-card:hover,
 .conv-method-card:focus-visible {
 	border-color: var(--conv-accent);
-	background: #fff;
+	background: var(--conv-card-bg-hover, #fff);
 	transform: translateY(-4px);
 	box-shadow: 0 8px 20px rgba(255, 135, 0, 0.12);
 }
@@ -406,4 +406,19 @@ button.conv-method-card {
 .conv-result-icon {
 	font-size: 4rem;
 	margin-bottom: 1rem;
+}
+
+/* Modo oscuro del tema Convoca (gateway#91): estas tarjetas fijaban fondo claro y texto oscuro con
+   `!important`, así que en `.dark-mode` quedaban dos recuadros blancos flotando. */
+.dark-mode {
+	--conv-card-bg: #241019;
+	--conv-card-bg-hover: #2E1520;
+	--conv-card-border: rgba(244, 246, 248, 0.22);
+	--conv-card-text: #F4F6F8;
+}
+
+.dark-mode .conv-method-card:hover,
+.dark-mode .conv-method-card:focus-visible {
+	background: var(--conv-card-bg-hover);
+	box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }

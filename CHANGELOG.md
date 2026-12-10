@@ -1,3 +1,17 @@
+## [2.16.49] — 2026-12-11
+
+### Corregido
+
+- **Las tarjetas de método de pago se leen en modo oscuro** (gateway#91): fijaban `background:#fafafa` y
+  `color:#333 !important`, así que en `.dark-mode` eran dos recuadros blancos flotando y el
+  `!important` impedía corregirlo desde el tema. Ahora los colores salen de variables con respaldo
+  (`--conv-card-bg`, `--conv-card-text`, `--conv-card-border`) y hay bloque `.dark-mode` con fondo
+  oscuro, borde visible y texto claro; el hover también cambia en oscuro. En claro, igual que antes.
+
+### Pruebas
+
+- `TarjetasModoOscuroTest`: sin `!important`, variables con respaldo y bloque oscuro completo.
+
 ## [2.16.48] — 2026-12-11
 
 ### Corregido
