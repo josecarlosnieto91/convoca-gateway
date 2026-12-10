@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-07T12:31:12+00:00\n"
-"Project-Id-Version: Convoca Gateway — Payment Gateway 2.16.47\n"
+"POT-Creation-Date: 2026-12-10T18:34:30+00:00\n"
+"Project-Id-Version: Convoca Gateway — Payment Gateway 2.16.48\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-gateway\n"
 "X-Domain: convoca-gateway\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -1290,7 +1290,7 @@ msgid "%1$d pagos, %2$s"
 msgstr ""
 
 #: includes/Dashboard_Widget.php:130
-#: includes/Pending_Payments.php:256
+#: includes/Pending_Payments.php:268
 msgid "Ver todos los pagos"
 msgstr ""
 
@@ -1826,33 +1826,33 @@ msgstr ""
 msgid "Convoca · Pagos sin terminar"
 msgstr ""
 
-#: includes/Pending_Payments.php:186
+#: includes/Pending_Payments.php:198
 msgid "con correo"
 msgstr ""
 
-#: includes/Pending_Payments.php:187
+#: includes/Pending_Payments.php:199
 msgid "sin correo"
 msgstr ""
 
 #. translators: %s: number of unfinished payments, possibly suffixed with "+".
-#: includes/Pending_Payments.php:207
+#: includes/Pending_Payments.php:219
 #, php-format
 msgid "Hay %s pago empezado que no ha terminado."
 msgid_plural "Hay %s pagos empezados que no han terminado."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Pending_Payments.php:213
+#: includes/Pending_Payments.php:225
 msgid "Un pago sin respuesta del banco no se cobra solo: míralo en el panel de Redsys antes de darlo por bueno o por perdido."
 msgstr ""
 
 #. translators: %d: number of payments not shown.
-#: includes/Pending_Payments.php:246
+#: includes/Pending_Payments.php:258
 #, php-format
 msgid "y %d más en el listado."
 msgstr ""
 
-#: includes/Pending_Payments.php:269
+#: includes/Pending_Payments.php:281
 msgid "Ningún pago a medias. Todo lo empezado ha terminado."
 msgstr ""
 

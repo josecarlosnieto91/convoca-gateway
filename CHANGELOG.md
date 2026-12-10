@@ -1,3 +1,16 @@
+## [2.16.48] — 2026-12-11
+
+### Corregido
+
+- **El widget «Pagos sin terminar» ya no pinta enlaces vacíos** (gateway#92): `pago` no es un CPT
+  público, así que `get_edit_post_link()` devuelve vacío y cada fila salía con `<a href="">`, que
+  recargaba el escritorio. Ahora, sin enlace de WordPress, se usa el detalle del producto
+  (`admin.php?page=conv-gateway-payments-detail&id=N`); si tampoco hubiera id, el nombre va como texto.
+
+### Pruebas
+
+- `WidgetPendientesEnlacesTest`: respaldo al detalle y texto (no `<a>`) cuando no hay enlace.
+
 ## [2.16.47] — 2026-12-07
 
 ### Traducciones

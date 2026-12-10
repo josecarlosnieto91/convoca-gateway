@@ -176,10 +176,22 @@ class Pending_Payments {
 			)
 		);
 
+		// `pago` no es un CPT público, así que `get_edit_post_link()` devuelve vacío y la fila salía
+		// con `<a href="">`: al pulsar se recargaba el escritorio (gateway#92). El detalle propio
+		// existe; si tampoco hubiera id, el nombre va como texto, no como enlace muerto.
+		$enlace = (string) get_edit_post_link( $id );
+		if ( '' === $enlace && $id > 0 ) {
+			$enlace = admin_url( 'admin.php?page=conv-gateway-payments-detail&id=' . (int) $id );
+		}
+
+		$nombre = '' !== (string) $meta['product_desc'] ? (string) $meta['product_desc'] : (string) $meta['order_id'];
+		$celda  = '' !== $enlace
+			? '<a href="' . esc_url( $enlace ) . '">' . esc_html( $nombre ) . '</a>'
+			: '<strong>' . esc_html( $nombre ) . '</strong>';
+
 		return sprintf(
-			'<tr><td><a href="%s">%s</a><br><span style="color:#666;">%s · %s · %s</span></td><td style="text-align:right;white-space:nowrap;">%s</td></tr>',
-			esc_url( (string) get_edit_post_link( $id ) ),
-			esc_html( '' !== (string) $meta['product_desc'] ? (string) $meta['product_desc'] : (string) $meta['order_id'] ),
+			'<tr><td>%s<br><span style="color:#666;">%s · %s · %s</span></td><td style="text-align:right;white-space:nowrap;">%s</td></tr>',
+			$celda,
 			esc_html( $fecha ? (string) wp_date( 'd/m/Y H:i', $fecha ) : '—' ),
 			esc_html( CPT_Pago::method_label( (string) $meta['method'] ) ),
 			'' !== $correo
