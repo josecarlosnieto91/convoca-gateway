@@ -1,3 +1,10 @@
+## [2.16.51] — 2026-12-12
+
+### Cambiado
+
+- **Los pagos pendientes llegan al panel de control**
+- core#150: el contador reutiliza la consulta del listado, incluida la exclusion de enlaces de pago.
+
 ## [2.16.50] — 2026-12-11
 
 ### Corregido

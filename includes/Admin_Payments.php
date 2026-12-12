@@ -224,15 +224,8 @@ class Admin_Payments extends \WP_List_Table {
 		$order        = $get_data['order'] ?? 'desc';
 		$search       = $get_data['s'] ?? '';
 
-		$args = array(
-			'post_type'      => 'pago',
-			'post_status'    => array( 'publish', 'pending', 'draft', 'private', 'future' ),
-			'posts_per_page' => $per_page,
-			'paged'          => $current_page,
-			'order'          => $order,
-		);
+		$args = self::consulta( $get_data );
 
-		// Sortable columns.
 		if ( 'amount' === $orderby ) {
 			$args['orderby']  = 'meta_value_num';
 			$args['meta_key'] = '_convoca_amount_cents';
@@ -240,7 +233,39 @@ class Admin_Payments extends \WP_List_Table {
 			$args['orderby'] = 'date';
 		}
 
-		// Search by order_id.
+		$args['order']          = $order;
+		$args['posts_per_page'] = $per_page;
+		$args['paged']          = $current_page;
+
+		$query       = new \WP_Query( $args );
+		$this->items = (array) $query->posts;
+
+		$this->set_pagination_args(
+			array(
+				'total_items' => $query->found_posts,
+				'per_page'    => $per_page,
+			)
+		);
+	}
+
+	/**
+	 * Consulta del listado, sin orden ni paginación.
+	 *
+	 * Vive aquí para que el contador del panel (core#150) use **la misma** consulta que la pantalla
+	 * filtrada: si se contara por otro camino, el panel diría un número y el listado otro. Cualquier
+	 * filtro que se añada al listado entra sola en la cuenta.
+	 *
+	 * @param array<string, mixed> $get_data Parámetros de la pantalla (los de `$_GET`).
+	 * @return array<string, mixed> Argumentos de `WP_Query`.
+	 */
+	public static function consulta( array $get_data ): array {
+		$search = $get_data['s'] ?? '';
+
+		$args = array(
+			'post_type'   => 'pago',
+			'post_status' => array( 'publish', 'pending', 'draft', 'private', 'future' ),
+		);
+
 		if ( ! empty( $search ) ) {
 			$args['meta_query'][] = array(
 				'key'     => '_convoca_order_id',
@@ -266,12 +291,11 @@ class Admin_Payments extends \WP_List_Table {
 			),
 		);
 
-		// Filters.
 		foreach ( array( 'status', 'method', 'origin' ) as $key ) {
 			if ( ! empty( $get_data[ $key . '_filter' ] ) ) {
 				$args['meta_query'][] = array(
 					'key'   => '_convoca_' . $key,
-					'value' => sanitize_text_field( $get_data[ $key . '_filter' ] ),
+					'value' => sanitize_text_field( (string) $get_data[ $key . '_filter' ] ),
 				);
 			}
 		}
@@ -281,15 +305,46 @@ class Admin_Payments extends \WP_List_Table {
 			$args['meta_query'][] = $rango;
 		}
 
-		$query       = new \WP_Query( $args );
-		$this->items = (array) $query->posts;
+		return $args;
+	}
 
-		$this->set_pagination_args(
-			array(
-				'total_items' => $query->found_posts,
-				'per_page'    => $per_page,
-			)
+	/**
+	 * Pagos pendientes de cobro, con el criterio del listado.
+	 *
+	 * @return int
+	 */
+	public static function contar_pendientes(): int {
+		$args = self::consulta( array( 'status_filter' => 'pending' ) );
+
+		$args['posts_per_page']         = -1;
+		$args['fields']                 = 'ids';
+		$args['no_found_rows']          = true;
+		$args['update_post_meta_cache'] = false;
+		$args['update_post_term_cache'] = false;
+
+		$query = new \WP_Query( $args );
+
+		return count( (array) $query->posts );
+	}
+
+	/**
+	 * Aporta al panel los pagos pendientes (core#150).
+	 *
+	 * @param array<string, array{texto: string, cuenta: int, url: string}> $items Avisos ya aportados.
+	 * @return array<string, array{texto: string, cuenta: int, url: string}>
+	 */
+	public static function anunciar_pendientes( array $items ): array {
+		if ( ! current_user_can( 'convoca_view_payments' ) ) {
+			return $items;
+		}
+
+		$items['pagos_pendientes'] = array(
+			'texto'  => __( 'pagos pendientes de cobro', 'convoca-gateway' ),
+			'cuenta' => self::contar_pendientes(),
+			'url'    => admin_url( 'admin.php?page=conv-gateway-payments&status_filter=pending' ),
 		);
+
+		return $items;
 	}
 
 	/**
