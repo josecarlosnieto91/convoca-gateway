@@ -37,9 +37,10 @@ La documentación completa (manual de usuario, API REST, hooks, instalación) vi
 
 convoca-core, WordPress 6.4+, PHP 8.2+, Cuenta Redsys activa
 
+
 ## Version
 
-2.16.53
+2.16.54
 
 ## Changelog
 

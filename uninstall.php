@@ -55,6 +55,10 @@ delete_option( 'convoca_gateway_settings' );
 // Las encontró la prueba de contrato de opciones (issue #10): la sal de firma se quedaba en la base para siempre.
 delete_option( 'convoca_gateway_persistent_salt' );
 delete_option( 'convoca_gateway_secret_needs_reentry' );
+// Huella del sitio y arranque de la prueba: se quedaban tras desinstalar (medido en un WordPress
+// limpio el 12/12/2026).
+delete_option( 'convoca_gateway_site_fingerprint' );
+delete_option( 'convoca_gateway_trial_start' );
 
 // Los pagos son el libro económico y la referencia de los recibos: por defecto se conservan.
 // Solo se borran si alguien lo pide expresamente, con la constante o la opción de abajo (#29).

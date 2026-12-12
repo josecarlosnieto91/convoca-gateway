@@ -1,3 +1,10 @@
+## [2.16.54] — 2026-12-12
+
+### Cambiado
+
+- **Desinstalacion completa: huella del sitio y prueba**
+- Se quedaban convoca_gateway_site_fingerprint y convoca_gateway_trial_start.
+
 ## [2.16.53] — 2026-12-12
 
 ### Cambiado
