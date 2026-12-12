@@ -1,3 +1,10 @@
+## [2.16.53] — 2026-12-12
+
+### Cambiado
+
+- **Medir el WordPress del lock en phpstan y dos borrados con id comprobado**
+- PHPStan resolvia stubs con highest y medía otro WordPress que el del desarrollo.
+
 ## [2.16.52] — 2026-12-12
 
 ### Cambiado

@@ -119,8 +119,11 @@ class Link_Expiry {
 		$expires_ts = self::compute_expiry_timestamp( self::default_expiry_days() );
 		update_post_meta( $pago_id, '_convoca_expires_at', $expires_ts );
 
-		// Reset the notice flag so the renewed link can be announced again.
-		delete_post_meta( $pago_id, '_convoca_expiry_notice_sent' );
+		// Reset the notice flag so the renewed link can be announced again. Sin id no hay marca
+		// que borrar: `delete_post_meta` con 0 no es una llamada válida.
+		if ( $pago_id > 0 ) {
+			delete_post_meta( $pago_id, '_convoca_expiry_notice_sent' );
+		}
 
 		$token = get_post_meta( $pago_id, '_convoca_link_key', true );
 

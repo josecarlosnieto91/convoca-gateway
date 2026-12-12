@@ -404,7 +404,9 @@ class Email_Notifications {
 			return false;
 		}
 
-		delete_post_meta( $pago_id, '_convoca_reminder_error' );
+		if ( $pago_id > 0 ) {
+			delete_post_meta( $pago_id, '_convoca_reminder_error' );
+		}
 		return true;
 	}
 

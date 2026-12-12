@@ -20,12 +20,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
       - name: README coherente con la cabecera
         run: bash bin/comprobar-readme.sh
@@ -40,12 +40,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
       - run: vendor/bin/phpstan analyse --configuration=phpstan.neon --memory-limit=4G
 
@@ -67,13 +67,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ matrix.php }}-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ matrix.php }}-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-${{ matrix.php }}-
             ${{ runner.os }}-composer-
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
       - name: Instalar gettext (msgfmt, del contrato de traducciones)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq gettext
@@ -130,12 +130,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vendor/
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
       - name: Build clean plugin dir (as published)
         # Replica el paquete de distribución: excluye tooling dev (.distignore)
@@ -237,7 +237,7 @@ jobs:
           tools: wp-cli
       - uses: ramsey/composer-install@v3
         with:
-          dependency-versions: highest
+          dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
       - name: Montar el entorno de WordPress
         env:
