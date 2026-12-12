@@ -1,3 +1,10 @@
+## [2.16.52] — 2026-12-12
+
+### Cambiado
+
+- **El aviso de pagos pendientes responde fuera del panel de admin**
+- El filtro se registraba dentro de is_admin() y no llegaba cuando el panel se pinta desde otra entrada.
+
 ## [2.16.51] — 2026-12-12
 
 ### Cambiado

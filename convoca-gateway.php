@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Gateway — Payment Gateway
  * Plugin URI:        https://getconvoca.app
  * Description:       Redsys payment gateway (card + Bizum).
- * Version: 2.16.51
+ * Version: 2.16.52
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -141,10 +141,12 @@ add_action(
 			new Admin_Settings();
 			new Admin_Generador();
 			new Dashboard_Widget();
-
-			// Panel de Control: los pagos pendientes se cuentan con la consulta del listado (core#150).
-			add_filter( 'convoca_dashboard_pendientes', array( Admin_Payments::class, 'anunciar_pendientes' ) );
 		}
+
+		// Panel de Control: los pagos pendientes se cuentan con la consulta del listado (core#150).
+		// Fuera de `is_admin()` a propósito: el filtro solo se evalúa al pintar el panel, y así también
+		// responde cuando el panel se renderiza desde otra entrada (procesos de fondo, comprobaciones).
+		add_filter( 'convoca_dashboard_pendientes', array( Admin_Payments::class, 'anunciar_pendientes' ) );
 
 		// Upgrade Manager (checks for DB version upgrades on admin_init).
 		new Gateway_Upgrade_Manager();
