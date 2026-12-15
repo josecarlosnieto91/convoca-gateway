@@ -30,3 +30,17 @@ jobs:
       tag: ${{ inputs.tag || github.ref_name }}
     permissions:
       contents: write
+
+  # El paquete publicado se instala en un WordPress limpio y se arranca de verdad (smoke-release-plugin.yml).
+  # No basta con que el ZIP lleve vendor/: lo que se rompe es lo que solo se ve al instalarlo.
+  smoke:
+    name: Smoke del paquete publicado
+    needs: release
+    uses: josecarlosnieto91/convoca-health-check/.github/workflows/smoke-release-plugin.yml@main
+    with:
+      slug: convoca-gateway
+      tag: ${{ inputs.tag || github.ref_name }}
+      admin_page: conv-gateway-payments
+      namespace: 'convoca-gateway/v1'
+    permissions:
+      contents: read
