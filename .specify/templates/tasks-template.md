@@ -250,3 +250,12 @@ With multiple developers:
 - Commit after each task or logical group
 - Stop at any checkpoint to validate story independently
 - Avoid: vague tasks, same file conflicts, cross-story dependencies that break independence
+
+---
+
+## Hecho y evidencia *(obligatorio al cerrar)*
+
+<!-- Al marcar una tarea como [x], deja al lado su evidencia verificable: URL, fila de BD,
+     artefacto o comando con la salida esperada. Una tarea sin evidencia NO se marca [x]. -->
+
+- [ ] Txxx [tarea] — **Evidencia**: `[URL / fila de BD / artefacto / comando]` → `[salida esperada]`

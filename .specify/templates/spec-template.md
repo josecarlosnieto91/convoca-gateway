@@ -129,3 +129,18 @@
 - [Assumption about scope boundaries, e.g., "Mobile support is out of scope for v1"]
 - [Assumption about data/environment, e.g., "Existing authentication system will be reused"]
 - [Dependency on existing system/service, e.g., "Requires access to the existing user profile API"]
+
+---
+
+## Hecho y evidencia *(mandatory)*
+
+<!-- OBLIGATORIO: sin esta sección la spec NO se da por terminada. Por cada criterio de hecho,
+     escribe la prueba observable (URL, fila de BD, artefacto o correo) y el comando que la
+     produce con su salida esperada. «200» no prueba que la función haga lo que debe. -->
+
+| Criterio de hecho | Evidencia (URL / fila de BD / artefacto) | Comando o comprobación | Salida esperada |
+|---|---|---|---|
+| [qué tiene que pasar para decir «hecho»] | [dónde se comprueba] | `[comando reproducible]` | `[valor o salida concreta]` |
+
+- Un criterio sin evidencia verificable **no está hecho**.
+- La evidencia se mide en el entorno real (o en el arnés que reproduzca la condición).
