@@ -113,8 +113,6 @@ jobs:
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: wordpress
-        ports:
-          - 3306:3306
         options: >-
           --health-cmd="mysqladmin ping --silent"
           --health-interval=10s
@@ -194,7 +192,7 @@ jobs:
           unzip -oq "$RUNNER_TEMP/pcp-archivos/wordpress.zip" -d "$RUNNER_TEMP/wp"
           cp -r build-dir/convoca-gateway "$RUNNER_TEMP/wp/wordpress/wp-content/plugins/convoca-gateway"
           wp config create --path="$RUNNER_TEMP/wp/wordpress" --dbname=wordpress \
-            --dbuser=root --dbpass=root --dbhost=127.0.0.1
+            --dbuser=root --dbpass=root --dbhost=mysql
           wp core install --path="$RUNNER_TEMP/wp/wordpress" --url=http://localhost:8880 \
             --title=Convoca --admin_user=admin --admin_password=NoEsUnSecreto123 \
             --admin_email=ci@example.org --skip-email
@@ -226,8 +224,6 @@ jobs:
         env:
           MYSQL_ROOT_PASSWORD: convoca_test
           MYSQL_DATABASE: convoca_test
-        ports:
-          - 3306:3306
         options: >-
           --health-cmd="mariadb-admin ping"
           --health-interval=10s
@@ -253,11 +249,11 @@ jobs:
           composer-options: '--ignore-platform-req=ext-iconv'
       - name: Montar el entorno de WordPress
         env:
-          DB_HOST: 127.0.0.1:3306
+          DB_HOST: mysql:3306
           DB_USER: root
           DB_PASSWORD: convoca_test
         run: |
-          mysql -h 127.0.0.1 -uroot -pconvoca_test -e 'CREATE DATABASE IF NOT EXISTS convoca_test;'
+          mysql -h mysql -uroot -pconvoca_test -e 'CREATE DATABASE IF NOT EXISTS convoca_test;'
           bash bin/instalar-entorno-integracion.sh /tmp/entorno
       - name: Pruebas de integración, con WordPress de verdad
         env:
