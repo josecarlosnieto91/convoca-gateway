@@ -153,6 +153,7 @@ jobs:
         # ejecuta composer y PCP activa el plugin en wp-env).
         run: |
           mkdir -p build-dir
+          command -v rsync >/dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq rsync)
           rsync -a --exclude-from=.distignore ./ build-dir/convoca-gateway/
           cp -r vendor build-dir/convoca-gateway/
           find build-dir/convoca-gateway -name '.htaccess' -delete
