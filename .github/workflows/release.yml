@@ -26,6 +26,8 @@ jobs:
   release:
     needs: inicio
     uses: josecnr91/convoca-health-check/.forgejo/workflows/release-plugin.yml@main
+    # Forgejo no expande un job `uses:` sin `runs-on` (health-check#69).
+    runs-on: ubuntu-latest
     with:
       slug: convoca-gateway
       tag: ${{ inputs.tag || github.ref_name }}
@@ -38,6 +40,8 @@ jobs:
     name: Smoke del paquete publicado
     needs: release
     uses: josecnr91/convoca-health-check/.forgejo/workflows/smoke-release-plugin.yml@main
+    # Forgejo no expande un job `uses:` sin `runs-on` (health-check#69).
+    runs-on: ubuntu-latest
     with:
       slug: convoca-gateway
       tag: ${{ inputs.tag || github.ref_name }}
