@@ -254,7 +254,8 @@ jobs:
           DB_USER: root
           DB_PASSWORD: convoca_test
         run: |
-          mysql -h mysql -uroot -pconvoca_test -e 'CREATE DATABASE IF NOT EXISTS convoca_test;'
+          # Se usa PHP y no el cliente mysql: la imagen del runner (act) no lo trae (enroll#211).
+          php -r '$db = new mysqli("mysql", "root", "convoca_test"); if ($db->connect_error) { fwrite(STDERR, $db->connect_error . "\n"); exit(1); } if (!$db->query("CREATE DATABASE IF NOT EXISTS convoca_test")) { fwrite(STDERR, $db->error . "\n"); exit(1); } $db->close();'
           bash bin/instalar-entorno-integracion.sh /tmp/entorno
       - name: Pruebas de integración, con WordPress de verdad
         env:
