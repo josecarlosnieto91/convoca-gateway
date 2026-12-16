@@ -232,12 +232,6 @@ jobs:
           --health-retries=5
     steps:
       - uses: actions/checkout@v4
-      - name: Traer el núcleo (dependencia real, como en producción)
-        # Con su vendor de PRODUCCIÓN: al activarlo, el núcleo revienta si le falta
-        # (Fatal error: Class "Convoca\Core\Installer" not found). Es la misma receta de enroll.
-        run: |
-          git clone --depth 1 https://bionas.tail765684.ts.net:3001/josecnr91/convoca-core.git ../convoca-core
-          ( cd ../convoca-core && composer install --no-dev --no-interaction --ignore-platform-req=ext-iconv --optimize-autoloader )
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -248,6 +242,12 @@ jobs:
         with:
           dependency-versions: locked
           composer-options: '--ignore-platform-req=ext-iconv'
+      - name: Traer el núcleo (dependencia real, como en producción)
+        # Con su vendor de PRODUCCIÓN: al activarlo, el núcleo revienta si le falta
+        # (Fatal error: Class "Convoca\Core\Installer" not found). Es la misma receta de enroll.
+        run: |
+          git clone --depth 1 https://bionas.tail765684.ts.net:3001/josecnr91/convoca-core.git ../convoca-core
+          ( cd ../convoca-core && composer install --no-dev --no-interaction --ignore-platform-req=ext-iconv --optimize-autoloader )
       - name: Montar el entorno de WordPress
         env:
           DB_HOST: mysql:3306
@@ -285,8 +285,6 @@ jobs:
           if len(saltados) == len(casos):
               raise SystemExit("::error::todos los casos se han saltado: la suite no probó nada")
           PY
-
-
   higiene:
     name: Higiene de datos
     runs-on: ubuntu-latest
