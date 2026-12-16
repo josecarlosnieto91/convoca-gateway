@@ -15,6 +15,12 @@ jobs:
     name: PHPCS
     runs-on: ubuntu-latest
     steps:
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
       - uses: actions/checkout@v4
       - name: Cache Composer dependencies
         uses: actions/cache@v4
@@ -35,6 +41,12 @@ jobs:
     name: PHPStan
     runs-on: ubuntu-latest
     steps:
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
       - uses: actions/checkout@v4
       - name: Cache Composer dependencies
         uses: actions/cache@v4
