@@ -227,7 +227,7 @@ jobs:
         # Con su vendor de PRODUCCIÓN: al activarlo, el núcleo revienta si le falta
         # (Fatal error: Class "Convoca\Core\Installer" not found). Es la misma receta de enroll.
         run: |
-          git clone --depth 1 https://github.com/josecarlosnieto91/convoca-core.git ../convoca-core
+          git clone --depth 1 https://bionas.tail765684.ts.net:3001/josecnr91/convoca-core.git ../convoca-core
           ( cd ../convoca-core && composer install --no-dev --no-interaction --ignore-platform-req=ext-iconv --optimize-autoloader )
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -296,7 +296,7 @@ jobs:
         run: |
           curl -fsSL --retry 3 --retry-delay 2 \
             -o "$RUNNER_TEMP/higiene.py" \
-            https://raw.githubusercontent.com/josecarlosnieto91/convoca-health-check/main/scripts/check-data-hygiene.py
+            https://bionas.tail765684.ts.net:3001/josecnr91/convoca-health-check/raw/branch/main/scripts/check-data-hygiene.py
           python3 "$RUNNER_TEMP/higiene.py" .
 
   acoplamiento:
@@ -316,15 +316,22 @@ jobs:
         run: |
           curl -fsSL --retry 3 --retry-delay 2 \
             -o "$RUNNER_TEMP/acoplamiento.py" \
-            https://raw.githubusercontent.com/josecarlosnieto91/convoca-health-check/main/scripts/check-acoplamiento.py
+            https://bionas.tail765684.ts.net:3001/josecnr91/convoca-health-check/raw/branch/main/scripts/check-acoplamiento.py
           python3 "$RUNNER_TEMP/acoplamiento.py" . --reglas R1,R2,R3 --avisos R4
 
   # Puerta de calidad con ratchet: dependencias, secretos, Semgrep propio, PHPMD y PHPStan.
   # Los números de .quality/baseline.json solo pueden bajar.
   calidad:
-    uses: josecarlosnieto91/convoca-health-check/.github/workflows/quality.yml@main
+    needs: inicio
+    uses: josecnr91/convoca-health-check/.forgejo/workflows/quality.yml@main
     # Un workflow reutilizable no puede ampliar lo que le concede el llamador. El job necesita
     # escribir para commitear `.quality/baseline.json` con el número que mide el CI (decisión del
     # 06/12/2026: manda el número del CI, no el de la máquina de desarrollo).
     permissions:
       contents: write
+
+  inicio:
+    name: Inicio
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo inicio
