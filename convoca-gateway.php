@@ -38,6 +38,36 @@ if ( file_exists( $composer_autoload ) ) {
 }
 
 /*
+ * Autoloader de reserva: el paquete que se instala puede construirse sin `vendor/`
+ * (`.distignore` lo excluye). Sin esto, las clases de includes/ y admin/ no existen y
+ * el plugin muere en plugins_loaded con «Class ... not found».
+ */
+spl_autoload_register(
+	static function ( string $class_name ): void {
+		$prefix = 'Convoca\\Gateway\\';
+		if ( 0 !== strncmp( $class_name, $prefix, strlen( $prefix ) ) ) {
+			return;
+		}
+
+		$relative = substr( $class_name, strlen( $prefix ) );
+		if ( '' === $relative || str_contains( $relative, '..' ) ) {
+			return;
+		}
+
+		$relative_path = str_replace( '\\', '/', $relative );
+		$file          = __DIR__ . '/includes/' . $relative_path . '.php';
+
+		if ( ! is_readable( $file ) ) {
+			$file = __DIR__ . '/admin/class-' . strtolower( str_replace( '_', '-', $relative_path ) ) . '.php';
+		}
+
+		if ( is_readable( $file ) ) {
+			require_once $file;
+		}
+	}
+);
+
+/*
 ── Convoca Core fallback ──────────────────────────
 */
 // Core classes auto-loaded via Convoca Core's Composer PSR-4
