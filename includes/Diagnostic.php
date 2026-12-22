@@ -136,15 +136,16 @@ class Diagnostic {
 		$environment = $settings['environment'] ?? 'test';
 		$secret_key  = $settings['secret_key'] ?? '';
 
-		if ( empty( $secret_key ) ) {
-			return self::result( 'environment', 'Modo de entorno', 'Clave SHA-256 no configurada', self::SEVERITY_ERROR, 'Configura la clave secreta en la pestaña General' );
-		}
+		// La clave efectiva es la del wp-config si está definida; si no, la guardada.
+		Redsys_Client::clear_cache();
+		$clave_efectiva = (string) Redsys_Client::secret_key();
 
-		// Tener la clave guardada no es que la clave SIRVA: si no se puede descifrar, el cobro queda
-		// inutilizable —`Redsys_Client::secret_key()` devuelve '' y la página de pago se queda sin
-		// tarjeta ni Bizum—. Antes el diagnóstico decía «clave configurada» mirando solo que hubiera texto.
-		if ( '' === (string) Redsys_Client::secret_key() ) {
-			return self::result( 'environment', 'Clave secreta utilizable', 'La clave guardada no se puede descifrar: los pagos no funcionarán', self::SEVERITY_ERROR, 'Vuelve a pegar la clave secreta de Redsys en la pestaña General' );
+		if ( '' === $clave_efectiva ) {
+			if ( '' !== (string) $secret_key ) {
+				return self::result( 'environment', 'Clave secreta utilizable', 'La clave guardada no se puede descifrar: los pagos no funcionarán', self::SEVERITY_ERROR, 'Vuelve a pegar la clave secreta de Redsys en la pestaña General' );
+			}
+
+			return self::result( 'environment', 'Modo de entorno', 'Clave SHA-256 no configurada', self::SEVERITY_ERROR, 'Configura la clave secreta en la pestaña General' );
 		}
 
 		// La comprobación de arriba sólo se veía al fallar: con una clave sana la fila no decía nada de la
@@ -155,7 +156,6 @@ class Diagnostic {
 		// guardada (descifrada) y la efectiva: la constante del `wp-config` puede mandar sobre la
 		// opción y entonces es la que está cobrando.
 		$clave_guardada = Redsys_Client::resolver_clave( (string) $secret_key );
-		$clave_efectiva = (string) Redsys_Client::secret_key();
 		$largo_clave    = max( strlen( $clave_efectiva ), strlen( $clave_guardada ) );
 
 		$test_keys = array(
@@ -190,8 +190,10 @@ class Diagnostic {
 	 * @return array<string, mixed>
 	 */
 	public static function check_merchant_code(): array {
-		$settings      = get_option( 'convoca_gateway_settings', array() );
-		$merchant_code = $settings['merchant_code'] ?? '';
+		$settings = get_option( 'convoca_gateway_settings', array() );
+
+		Redsys_Client::clear_cache();
+		$merchant_code = (string) Redsys_Client::merchant_code();
 
 		if ( empty( $merchant_code ) ) {
 			return self::result( 'merchant_code', 'Código de comercio (FUC)', 'No configurado', self::SEVERITY_ERROR, 'Configura el FUC en la pestaña General' );
