@@ -345,6 +345,8 @@ class Payment_Handler {
 					<p class="conv-help"><?php esc_html_e( 'Si lo indicas, te enviamos el recibo del pago a este correo.', 'convoca-gateway' ); ?></p>
 				</div>
 
+				<?php echo $this->privacy_notice(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Marcado propio, ya escapado. ?>
+
 				<?php
 				// Tarjetas compartidas: tarjeta y Bizum en paralelo, transferencia a lo ancho.
 				// El botón envía el formulario para que el email tecleado no se pierda (en una
@@ -979,32 +981,7 @@ class Payment_Handler {
 	 * tratamiento lo es— así que se configura en los ajustes y aquí solo se pinta.
 	 */
 	private function privacy_notice(): string {
-		$settings = get_option( 'convoca_gateway_settings', array() );
-		$texto    = trim( (string) ( $settings['privacidad_texto'] ?? '' ) );
-
-		if ( '' === $texto ) {
-			$texto = sprintf(
-				/* translators: %s: site name (the data controller). */
-				__( 'Responsable: %s. Finalidad: gestionar tu pago y enviarte el justificante. Base jurídica: ejecución del contrato. Destinatarios: la pasarela de pago y la entidad bancaria. Puedes ejercer tus derechos de acceso, rectificación, supresión, limitación, portabilidad y oposición ante el responsable.', 'convoca-gateway' ),
-				(string) get_bloginfo( 'name' )
-			);
-		}
-
-		$url = trim( (string) ( $settings['privacidad_url'] ?? '' ) );
-		if ( '' === $url ) {
-			$url = (string) \get_privacy_policy_url();
-		}
-
-		$html  = '<div class="conv-privacy">';
-		$html .= '<p class="conv-privacy-title">' . esc_html__( 'Información sobre tus datos', 'convoca-gateway' ) . '</p>';
-		$html .= '<p class="conv-privacy-note">' . esc_html( $texto );
-
-		if ( '' !== $url ) {
-			$html .= ' <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">'
-				. esc_html__( 'Política de privacidad', 'convoca-gateway' ) . '</a>';
-		}
-
-		return $html . '</p></div>';
+		return Payment_Views::aviso_privacidad();
 	}
 
 	/**

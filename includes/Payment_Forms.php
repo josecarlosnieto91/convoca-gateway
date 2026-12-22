@@ -46,6 +46,7 @@ final class Payment_Forms {
 				'instrucciones' => (string) ( $settings['instructions'] ?? '' ),
 			)
 		);
+		$html .= Payment_Views::aviso_privacidad();
 		$html .= $this->transferencia_justificante( $pago_id, $estado );
 		$html .= $this->transferencia_pie();
 		$html .= '</div>';
