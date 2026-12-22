@@ -1726,22 +1726,34 @@ class Payment_Handler {
 
 		$meta = CPT_Pago::get_meta( $pago_id );
 
-		$return_authorized = $this->return_request_is_authorized( $pago_id );
+		$key_authorized    = $this->return_request_is_authorized( $pago_id );
+		$return_authorized = $key_authorized;
 
 		// E2E-5: si el pago aún no está confirmado pero el navegador vuelve con
 		// parámetros Ds_* de Redsys (retorno síncrono tras el TPV/3DS), procesar
 		// la confirmación verificando la firma HMAC — no depende de que la
 		// notificación server-to-server haya llegado (no llega en sandbox/test).
 		if ( ( $meta['status'] ?? '' ) !== 'paid' && ! empty( $_GET['Ds_MerchantParameters'] ) ) {
-			$return_result = $this->process_return( wp_unslash( $_GET ) );
+			$get_data = wp_unslash( $_GET );
+			$verified = Redsys_Client::verify_notification( $get_data );
+			$order    = is_array( $verified ) ? (string) ( $verified['Ds_Order'] ?? '' ) : '';
+
+			$return_result = $this->process_return( $get_data );
 			if ( is_wp_error( $return_result ) ) {
 				\Convoca\Core\Logger::warning( 'Retorno de pago no procesado en pago-ok: ' . $return_result->get_error_message(), 'Gateway/Return', $pago_id );
 			} elseif ( true === $return_result ) {
-				// La firma de Redsys acredita el retorno: se puede pintar el resultado.
-				$return_authorized = true;
+				// La firma acredita el retorno, pero solo autoriza esta página si el pedido es el
+				// del propio pago de la URL: el retorno firmado de otro pago no desbloquea el ajeno.
+				$order_pago = (string) get_post_meta( $pago_id, '_convoca_order_id', true );
+				if ( '' !== $order && '' !== $order_pago && hash_equals( $order_pago, $order ) ) {
+					$return_authorized = true;
+				}
 			}
 			// Releer meta por si la confirmación acaba de aplicarse.
 			$meta = CPT_Pago::get_meta( $pago_id );
+			if ( 'paid' === ( $meta['status'] ?? '' ) ) {
+				$return_authorized = true;
+			}
 		}
 
 		// Sin clave del pago (o de su retorno) no se enseña nada del pago: ni importe,
@@ -1754,15 +1766,22 @@ class Payment_Handler {
 
 		// Safety check: if the payment is not paid, show an error and a link to retry.
 		if ( ( $meta['status'] ?? '' ) !== 'paid' ) {
-			$token = get_post_meta( $pago_id, '_convoca_link_key', true );
-			$url   = self::build_payment_url( $pago_id, is_string( $token ) ? $token : '' );
+			$retry = '';
+
+			// El enlace firmado con el token guardado solo se pinta si la petición ya trae la
+			// clave válida del pago; la confirmación del retorno no autoriza a repartir el token.
+			if ( $key_authorized ) {
+				$token = get_post_meta( $pago_id, '_convoca_link_key', true );
+				$url   = self::build_payment_url( $pago_id, is_string( $token ) ? $token : '' );
+				$retry = '
+                <div style="margin-top:1.5rem">
+                    <a href="' . esc_url( $url ) . '" class="wp-block-button__link">Intentar completar el pago</a>
+                </div>';
+			}
 
 			return '<div class="convoca-alert convoca-alert--warning">
                 <h4>⚠️ Pago aún no confirmado</h4>
-                <p>El sistema no ha recibido la confirmación del pago todavía. Si acabas de realizarlo, espera unos minutos y recarga la página.</p>
-                <div style="margin-top:1.5rem">
-                    <a href="' . esc_url( $url ) . '" class="wp-block-button__link">Intentar completar el pago</a>
-                </div>
+                <p>El sistema no ha recibido la confirmación del pago todavía. Si acabas de realizarlo, espera unos minutos y recarga la página.</p>' . $retry . '
             </div>';
 		}
 
