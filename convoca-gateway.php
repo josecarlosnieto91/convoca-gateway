@@ -3,7 +3,7 @@
  * Plugin Name:       Convoca Gateway — Payment Gateway
  * Plugin URI:        https://getconvoca.app
  * Description:       Redsys payment gateway (card + Bizum).
- * Version: 2.16.54
+ * Version: 2.16.55
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Tested up to:      7.1.3
@@ -36,6 +36,36 @@ $composer_autoload = __DIR__ . '/vendor/autoload.php';
 if ( file_exists( $composer_autoload ) ) {
 	require_once $composer_autoload;
 }
+
+/*
+ * Autoloader de reserva: el paquete que se instala puede construirse sin `vendor/`
+ * (`.distignore` lo excluye). Sin esto, las clases de includes/ y admin/ no existen y
+ * el plugin muere en plugins_loaded con «Class ... not found».
+ */
+spl_autoload_register(
+	static function ( string $class_name ): void {
+		$prefix = 'Convoca\\Gateway\\';
+		if ( 0 !== strncmp( $class_name, $prefix, strlen( $prefix ) ) ) {
+			return;
+		}
+
+		$relative = substr( $class_name, strlen( $prefix ) );
+		if ( '' === $relative || str_contains( $relative, '..' ) ) {
+			return;
+		}
+
+		$relative_path = str_replace( '\\', '/', $relative );
+		$file          = __DIR__ . '/includes/' . $relative_path . '.php';
+
+		if ( ! is_readable( $file ) ) {
+			$file = __DIR__ . '/admin/class-' . strtolower( str_replace( '_', '-', $relative_path ) ) . '.php';
+		}
+
+		if ( is_readable( $file ) ) {
+			require_once $file;
+		}
+	}
+);
 
 /*
 ── Convoca Core fallback ──────────────────────────

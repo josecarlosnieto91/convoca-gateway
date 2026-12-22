@@ -710,7 +710,10 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			'payment_page_id'          => absint( $campo( 'payment_page_id', '0' ) ),
 			'ok_page_id'               => absint( $campo( 'ok_page_id', '0' ) ),
 			'ko_page_id'               => absint( $campo( 'ko_page_id', '0' ) ),
-			'email_confirmation'       => 'emails' === $tab ? ( isset( $input['email_confirmation'] ) ? '1' : '0' ) : (string) ( $old_settings['email_confirmation'] ?? '1' ),
+			// La casilla «Habilitar confirmación de pago» se pinta en la pestaña General
+			// (sección convoca_gateway_emails del formulario conv-gateway-settings), así
+			// que su valor solo se toca al guardar General. Guardar Correos la conserva.
+			'email_confirmation'       => 'general' === $tab ? ( isset( $input['email_confirmation'] ) ? '1' : '0' ) : (string) ( $old_settings['email_confirmation'] ?? '1' ),
 			'auto_receipt_fees'        => 'general' === $tab && \Convoca\Core\License_Manager::has_pro( 'gateway' ) ? ( isset( $input['auto_receipt_fees'] ) ? '1' : '0' ) : (string) ( $old_settings['auto_receipt_fees'] ?? '1' ),
 			'email_sender_name'        => sanitize_text_field( $campo( 'email_sender_name' ) ),
 			'email_success_subject'    => sanitize_text_field( $campo( 'email_success_subject' ) ),

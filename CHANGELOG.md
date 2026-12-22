@@ -1,3 +1,15 @@
+## [2.16.55] — 2026-12-22
+
+### Corregido
+
+- **H-021** — La pagina OK acepta el retorno firmado de otro pago y desbloquea el token de un pago pendiente ajeno
+- **H-022** — Guardar la pestana Correos desactiva email_confirmation y la pestana General no puede activarlo
+- **H-080** — El formulario manual pide 'Email para el recibo' pero nunca lo guarda como payer_email; no se envia recibo ni confirmacion
+- **H-083** — Los formularios de enlace y donativo no muestran informacion de privacidad; solo el formulario manual la pinta
+- **H-084** — El PDF suma como cobrado el importe completo de pagos parcialmente devueltos y no usa el email del pagador
+- **H-085** — El plugin no tiene autoloader de reserva y .distignore excluye vendor/: un paquete sin vendor muere en plugins_loaded
+- **H-087** — El diagnostico ignora las constantes de wp-config y da por no configurada una clave o FUC que si funcionan
+
 ## [2.16.54] — 2026-12-12
 
 ### Cambiado

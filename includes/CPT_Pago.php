@@ -66,6 +66,7 @@ class CPT_Pago {
 		'receipt_year',       // Year the receipt number was assigned.
 		'receipt_pdf',        // URL of the receipt/justification print page.
 		'receipt_key',        // Unguessable access key for the receipt page.
+		'refunded_cents',     // Importe devuelto en céntimos (reembolsos).
 	);
 
 	/**
@@ -640,8 +641,9 @@ class CPT_Pago {
 		update_post_meta( $post_id, '_convoca_link_generated_by', get_current_user_id() );
 
 		// Email de quien paga (para el recibo) y, en donativos, orden de enviarlo
-		// aunque el aviso general de confirmaciones esté apagado.
-		$payer_email = sanitize_email( $data['payer_email'] ?? '' );
+		// aunque el aviso general de confirmaciones esté apagado. Si solo llega
+		// `email` (formulario manual y generador), es también el del pagador.
+		$payer_email = sanitize_email( $data['payer_email'] ?? ( $data['email'] ?? '' ) );
 		if ( '' !== $payer_email ) {
 			update_post_meta( $post_id, '_convoca_payer_email', $payer_email );
 		}

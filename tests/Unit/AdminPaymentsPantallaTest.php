@@ -361,7 +361,7 @@ class AdminPaymentsPantallaTest extends TestCase
         $this->assertSame('pago', $args['post_type']);
         $this->assertSame('asc', $args['order']);
 
-        $claves = array_map(static fn ($c) => $c['key'], $args['meta_query']);
+        $claves = array_map(static fn ($c) => $c['key'] ?? '', $args['meta_query']);
         $this->assertContains('_convoca_order_id', $claves);
         $this->assertContains('_convoca_status', $claves);
     }
@@ -370,7 +370,8 @@ class AdminPaymentsPantallaTest extends TestCase
     {
         $args = $this->privado('build_export_query_args');
 
-        $this->assertArrayNotHasKey('meta_query', $args, 'sin filtros no se añade una consulta vacía');
+        // La única condición es la que excluye los enlaces (plantillas), igual que el listado.
+        $this->assertSame(['convoca_sin_enlaces'], array_keys($args['meta_query'] ?? []));
         $this->assertSame('desc', $args['order']);
     }
 

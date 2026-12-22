@@ -21,6 +21,45 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Payment_Views {
 
 	/**
+	 * Aviso de privacidad que se muestra en los formularios, antes del botón.
+	 *
+	 * Deber de información (art. 13 RGPD) en el momento de recoger los datos. NO es una casilla de
+	 * consentimiento: el pago se apoya en la ejecución de un contrato (art. 6.1.b), y una casilla de
+	 * «acepto la política» no aporta base jurídica. El texto es de cada instalación —el responsable del
+	 * tratamiento lo es— así que se configura en los ajustes y aquí solo se pinta.
+	 *
+	 * @return string HTML.
+	 */
+	public static function aviso_privacidad(): string {
+		$settings = get_option( 'convoca_gateway_settings', array() );
+		$texto    = trim( (string) ( $settings['privacidad_texto'] ?? '' ) );
+
+		if ( '' === $texto ) {
+			$texto = sprintf(
+				/* translators: %s: site name (the data controller). */
+				__( 'Responsable: %s. Finalidad: gestionar tu pago y enviarte el justificante. Base jurídica: ejecución del contrato. Destinatarios: la pasarela de pago y la entidad bancaria. Puedes ejercer tus derechos de acceso, rectificación, supresión, limitación, portabilidad y oposición ante el responsable.', 'convoca-gateway' ),
+				(string) get_bloginfo( 'name' )
+			);
+		}
+
+		$url = trim( (string) ( $settings['privacidad_url'] ?? '' ) );
+		if ( '' === $url ) {
+			$url = (string) \get_privacy_policy_url();
+		}
+
+		$html  = '<div class="conv-privacy">';
+		$html .= '<p class="conv-privacy-title">' . esc_html__( 'Información sobre tus datos', 'convoca-gateway' ) . '</p>';
+		$html .= '<p class="conv-privacy-note">' . esc_html( $texto );
+
+		if ( '' !== $url ) {
+			$html .= ' <a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">'
+				. esc_html__( 'Política de privacidad', 'convoca-gateway' ) . '</a>';
+		}
+
+		return $html . '</p></div>';
+	}
+
+	/**
 	 * Formulario de donativo.
 	 *
 	 * @param array<string,mixed> $d Datos ya resueltos.
@@ -94,6 +133,7 @@ final class Payment_Views {
 		$html .= '<input type="hidden" name="convoca_gateway_method" value="' . $metodo . '">';
 		$html .= self::campo_importe( (string) ( $d['importe'] ?? '' ) );
 		$html .= self::campo_correo( (string) ( $d['correo'] ?? '' ) );
+		$html .= self::aviso_privacidad();
 		$html .= '<div class="form-actions"><button type="submit" class="wp-block-button__link">';
 
 		$html .= esc_html(

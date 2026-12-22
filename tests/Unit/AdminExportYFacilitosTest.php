@@ -99,7 +99,13 @@ class AdminExportYFacilitosTest extends TestCase
     {
         $args = $this->argsExportacion();
 
-        $this->assertEmpty($args['meta_query'] ?? [], 'sin filtros se exporta todo');
+        // Solo va la exclusión de plantillas de enlace (igual que el listado): ni filtros
+        // de estado, método u origen inventados.
+        $this->assertArrayHasKey('convoca_sin_enlaces', $args['meta_query'] ?? [], 'los enlaces no son cobros');
+        $claves = array_map(static fn ($c) => $c['key'] ?? '', $args['meta_query']);
+        $this->assertNotContains('_convoca_status', $claves);
+        $this->assertNotContains('_convoca_method', $claves);
+        $this->assertNotContains('_convoca_origin', $claves);
     }
 
     // ── los avisos al guardar un enlace ────────────────────────────────────────────────

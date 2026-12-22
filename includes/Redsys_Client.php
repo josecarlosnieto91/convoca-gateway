@@ -112,6 +112,16 @@ class Redsys_Client {
 	}
 
 	/**
+	 * Suelta los ajustes y las claves resueltas cacheados en esta petición.
+	 *
+	 * Lo usa el diagnóstico para leer el valor efectivo del momento (por ejemplo tras
+	 * guardar los ajustes) sin depender de una lectura anterior.
+	 */
+	public static function clear_cache(): void {
+		self::$settings = null;
+	}
+
+	/**
 	 * Get the signature version configured by this plugin (fixed, not client-controlled).
 	 * Solo dos existen en Redsys: `HMAC_SHA256_V1` (3DES + HMAC-SHA256) y `HMAC_SHA512_V2`
 	 * (3DES + HMAC-SHA512). Cualquier otro valor se trata como V1.
@@ -392,13 +402,19 @@ class Redsys_Client {
 	 * @return string|false Decrypted key or false on failure.
 	 */
 	private static function decrypt_key( string $payload ): string|false {
-		$data      = base64_decode( $payload );
-		$iv_len    = openssl_cipher_iv_length( 'aes-256-cbc' );
-		$iv        = substr( $data, 0, $iv_len );
-		$encrypted = substr( $data, $iv_len );
-		$salt      = defined( 'AUTH_SALT' ) ? AUTH_SALT : wp_salt();
+		$data      = (string) base64_decode( $payload );
+		$iv_len    = (int) openssl_cipher_iv_length( 'aes-256-cbc' );
+		$decrypted = false;
 
-		$decrypted = openssl_decrypt( $encrypted, 'aes-256-cbc', $salt, 0, $iv );
+		// Un payload manipulado o truncado no trae el IV completo: sin esta guarda
+		// openssl_decrypt() emite un aviso de PHP además de fallar.
+		if ( strlen( $data ) > $iv_len ) {
+			$iv        = substr( $data, 0, $iv_len );
+			$encrypted = substr( $data, $iv_len );
+			$salt      = defined( 'AUTH_SALT' ) ? AUTH_SALT : wp_salt();
+
+			$decrypted = openssl_decrypt( $encrypted, 'aes-256-cbc', $salt, 0, $iv );
+		}
 
 		if ( $decrypted === false ) {
 			\Convoca\Core\Logger::error( 'Error crítico: No se pudo descifrar la clave secreta de Redsys (openssl_decrypt falló).', 'Gateway/Redsys' );

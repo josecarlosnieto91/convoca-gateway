@@ -243,11 +243,45 @@ class AdminSettingsSanitizeTest extends TestCase
 
     public function test_las_casillas_ausentes_son_cero(): void
     {
-        // Desde la pestaña que pinta la casilla, ausente = desmarcada.
-        $salida = $this->ajustes()->sanitize(['_tab' => 'emails']);
+        // Desde la pestaña que pinta la casilla (General), ausente = desmarcada.
+        $salida = $this->ajustes()->sanitize(['_tab' => 'general']);
 
         $this->assertSame('0', $salida['email_confirmation']);
         $this->assertArrayNotHasKey('recurring_enabled', $salida, 'La recurrencia retirada no se guarda (#26).');
+    }
+
+    public function test_guardar_correos_conserva_el_aviso_de_confirmacion(): void
+    {
+        $GLOBALS['__gw_options']['convoca_gateway_settings'] = [
+            'email_confirmation'    => '1',
+            'email_success_subject' => 'Asunto viejo',
+        ];
+
+        $salida = $this->ajustes()->sanitize([
+            '_tab'                  => 'emails',
+            'email_success_subject' => 'Asunto nuevo',
+        ]);
+
+        $this->assertSame('1', $salida['email_confirmation'], 'La casilla vive en General: guardar Correos no la apaga.');
+        $this->assertSame('Asunto nuevo', $salida['email_success_subject']);
+    }
+
+    public function test_guardar_general_puede_activar_y_desactivar_el_aviso_de_confirmacion(): void
+    {
+        $GLOBALS['__gw_options']['convoca_gateway_settings'] = ['email_confirmation' => '0'];
+
+        $activado = $this->ajustes()->sanitize([
+            '_tab'               => 'general',
+            'email_confirmation' => '1',
+        ]);
+        $this->assertSame('1', $activado['email_confirmation'], 'General sí puede activarlo.');
+
+        $GLOBALS['__gw_options']['convoca_gateway_settings'] = ['email_confirmation' => '1'];
+        $desactivado = $this->ajustes()->sanitize([
+            '_tab'          => 'general',
+            'merchant_code' => '123456789',
+        ]);
+        $this->assertSame('0', $desactivado['email_confirmation'], 'Desmarcada en General es 0.');
     }
 
     public function test_las_casillas_marcadas_son_uno(): void

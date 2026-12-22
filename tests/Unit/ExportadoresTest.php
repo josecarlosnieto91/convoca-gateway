@@ -199,6 +199,52 @@ class ExportadoresTest extends TestCase
         $this->assertStringContainsString('Cobrado: 0,00 €', $html, 'un documento sin pagos no puede decir un total inventado');
     }
 
+    /**
+     * Un reembolso parcial descuenta lo devuelto en la fila y en el total (H-084).
+     */
+    public function test_el_pdf_descuenta_lo_devuelto_de_un_reembolso_parcial(): void
+    {
+        $post = $this->pago(30, [
+            'order_id' => 'PED-30',
+            'amount_cents' => 10000,
+            'method' => 'tarjeta',
+            'status' => 'partially_refunded',
+            'origin' => 'enroll',
+            'origin_id' => 30,
+            'created_at' => '2026-01-07 10:00:00',
+            'paid_at' => '2026-01-07 10:02:00',
+            'refunded_cents' => 4000,
+        ]);
+
+        $html = PDF_Exporter::build_document([$post]);
+
+        $this->assertStringContainsString('Cobrado: 60,00 €', $html, 'El total descuenta los 40 € devueltos.');
+        $this->assertStringNotContainsString('Cobrado: 100,00 €', $html, 'No se suma como cobrado el importe completo.');
+        $this->assertStringContainsString('60,00 €', $html);
+    }
+
+    /**
+     * La columna Email del PDF usa el correo del pagador, no solo el del origen.
+     */
+    public function test_el_pdf_muestra_el_email_del_pagador_en_un_pago_manual(): void
+    {
+        $post = $this->pago(31, [
+            'order_id' => 'PED-31',
+            'amount_cents' => 2500,
+            'method' => 'tarjeta',
+            'status' => 'paid',
+            'origin' => 'manual',
+            'origin_id' => 0,
+            'created_at' => '2026-01-08 10:00:00',
+            'paid_at' => '2026-01-08 10:01:00',
+            'payer_email' => 'pagador@example.test',
+        ]);
+
+        $html = PDF_Exporter::build_document([$post]);
+
+        $this->assertStringContainsString('pagador@example.test', $html, 'El PDF debe enseñar el email del pagador.');
+    }
+
     public function test_sin_permiso_no_se_exporta_el_pdf(): void
     {
         $GLOBALS['__gw_caps'] = ['convoca_view_payments' => false];
