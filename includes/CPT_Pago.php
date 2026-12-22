@@ -66,6 +66,7 @@ class CPT_Pago {
 		'receipt_year',       // Year the receipt number was assigned.
 		'receipt_pdf',        // URL of the receipt/justification print page.
 		'receipt_key',        // Unguessable access key for the receipt page.
+		'refunded_cents',     // Importe devuelto en céntimos (reembolsos).
 	);
 
 	/**

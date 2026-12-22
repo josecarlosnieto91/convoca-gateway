@@ -278,18 +278,7 @@ class Admin_Payments extends \WP_List_Table {
 		// Se excluye aquí para que no se confunda con un pago pendiente. La condición va
 		// con NOT EXISTS porque los registros antiguos pueden no tener el metadato, y un
 		// `!=` a secas los dejaría fuera.
-		$args['meta_query']['convoca_sin_enlaces'] = array(
-			'relation' => 'OR',
-			array(
-				'key'     => '_convoca_origin',
-				'value'   => 'link_payment',
-				'compare' => '!=',
-			),
-			array(
-				'key'     => '_convoca_origin',
-				'compare' => 'NOT EXISTS',
-			),
-		);
+		$args['meta_query']['convoca_sin_enlaces'] = self::condicion_sin_enlaces();
 
 		foreach ( array( 'status', 'method', 'origin' ) as $key ) {
 			if ( ! empty( $get_data[ $key . '_filter' ] ) ) {
@@ -636,6 +625,26 @@ class Admin_Payments extends \WP_List_Table {
 	/* ── CSV Export ───────────────────────────────── */
 
 	/**
+	 * Condición meta_query que excluye las plantillas de enlace del listado y la exportación.
+	 *
+	 * @return array<int|string, mixed>
+	 */
+	private static function condicion_sin_enlaces(): array {
+		return array(
+			'relation' => 'OR',
+			array(
+				'key'     => '_convoca_origin',
+				'value'   => 'link_payment',
+				'compare' => '!=',
+			),
+			array(
+				'key'     => '_convoca_origin',
+				'compare' => 'NOT EXISTS',
+			),
+		);
+	}
+
+	/**
 	 * Build WP_Query args for export (CSV/PDF), respecting list filters.
 	 *
 	 * @return array<string, mixed>
@@ -652,6 +661,10 @@ class Admin_Payments extends \WP_List_Table {
 			'orderby'     => 'meta_value',
 			'meta_key'    => '_convoca_created_at',
 			'order'       => $order,
+			// La exportación ve lo mismo que el listado: los enlaces son plantillas, no cobros.
+			'meta_query'  => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- filtro acotado por el listado.
+				'convoca_sin_enlaces' => self::condicion_sin_enlaces(),
+			),
 		);
 
 		// Search by order_id.

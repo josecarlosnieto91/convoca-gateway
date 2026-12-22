@@ -128,7 +128,7 @@ class PDF_Exporter {
 			}
 
 			$status_label = CPT_Pago::status()[ $meta['status'] ] ?? $meta['status'];
-			$email        = CSV_Exporter::get_user_email( $meta['origin'], (int) $meta['origin_id'] );
+			$email        = CSV_Exporter::email_del_pago( $post->ID, (string) $meta['origin'], (int) $meta['origin_id'] );
 
 			$rows_html .= '<tr>'
 				. '<td>' . esc_html( (string) $post->ID ) . '</td>'

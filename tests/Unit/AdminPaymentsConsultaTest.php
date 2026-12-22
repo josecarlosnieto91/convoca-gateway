@@ -155,4 +155,21 @@ class AdminPaymentsConsultaTest extends TestCase
         $ref    = $objeto->getProperty('_column_headers');
         $this->assertNotEmpty($ref->getValue($tabla), 'sin cabeceras la tabla no pinta las columnas');
     }
+
+    /**
+     * La exportación (CSV/PDF) excluye las plantillas de enlace igual que el listado (H-084).
+     */
+    public function test_la_exportacion_excluye_los_enlaces_como_el_listado(): void
+    {
+        $metodo = new \ReflectionMethod(Admin_Payments::class, 'build_export_query_args');
+        $args   = $metodo->invoke(new Admin_Payments());
+        $lista  = $this->preparar();
+
+        $this->assertArrayHasKey('convoca_sin_enlaces', $args['meta_query'], 'La exportación no debe incluir plantillas de enlace.');
+        $this->assertSame(
+            $lista['meta_query']['convoca_sin_enlaces'],
+            $args['meta_query']['convoca_sin_enlaces'],
+            'La condición de exclusión es la misma que la del listado.'
+        );
+    }
 }
