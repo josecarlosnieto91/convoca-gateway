@@ -212,7 +212,7 @@ class Payment_Handler {
 			update_post_meta( $pago_id, '_convoca_payer_email', $email_form );
 		}
 
-		$selected_method = sanitize_text_field( wp_unslash( $_GET['convoca_gateway_method'] ?? '' ) );
+		$selected_method = $this->requested_method();
 		if ( $selected_method && in_array( $selected_method, array( 'tarjeta', 'bizum' ), true ) ) {
 			update_post_meta( $pago_id, '_convoca_method', $selected_method );
 			return $this->render_redsys_redirect( $pago_id, $meta, $selected_method );
@@ -347,9 +347,9 @@ class Payment_Handler {
 
 				<?php
 				// Tarjetas compartidas: tarjeta y Bizum en paralelo, transferencia a lo ancho.
-				// En un enlace son botones que envían el formulario: el cobro se emite al
-				// pulsar, no al abrir la página (una visita no deja registros de pago).
-				echo $this->render_method_picker( $base_url, __( 'Selecciona un método de pago', 'convoca-gateway' ), array(), $suggested, $es_plantilla ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Marcado propio, ya escapado.
+				// El botón envía el formulario para que el email tecleado no se pierda (en una
+				// plantilla, además, el cobro se emite al pulsar y no al abrir la página).
+				echo $this->render_method_picker( $base_url, __( 'Selecciona un método de pago', 'convoca-gateway' ), array(), $suggested, true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Marcado propio, ya escapado.
 				?>
 			</form>
 		</div>
@@ -1038,14 +1038,15 @@ class Payment_Handler {
 
 		$pago_id = CPT_Pago::create_link_payment(
 			array(
-				'amount'     => $amount,
-				'concepto'   => $desc,
-				'email'      => $email,
-				'method'     => $method,
-				'expires_at' => 'never',
+				'amount'      => $amount,
+				'concepto'    => $desc,
+				'email'       => $email,
+				'payer_email' => $email,
+				'method'      => $method,
+				'expires_at'  => 'never',
 				// Un cobro del formulario no es un enlace: si no se distingue, aparece
 				// en el listado de enlaces y desaparece del de pagos.
-				'origin'     => 'manual',
+				'origin'      => 'manual',
 			)
 		);
 
