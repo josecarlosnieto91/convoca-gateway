@@ -230,13 +230,18 @@ class Dashboard_Widget {
 
 		// `_convoca_paid_at` está guardado en hora local del sitio (`current_time( 'mysql' )`), así
 		// que se compara con la misma forma: cadena local contra cadena local.
+		// Los pagos demo de la pasarela externa (#124) no son ingresos: ni suman en el mes ni
+		// reparten por método. Se excluyen tanto por la marca `_ceg_demo=1` como por el método
+		// `demo` (los pagos antiguos traen `_convoca_method=any` con la marca).
 		$paid_posts = $wpdb->get_col(
 			$wpdb->prepare(
 				"SELECT p.ID FROM $posts p
              INNER JOIN $postmeta m ON m.post_id = p.ID AND m.meta_key = '_convoca_status' AND m.meta_value IN ('paid', 'partially_refunded')
              INNER JOIN $postmeta mp ON mp.post_id = p.ID AND mp.meta_key = '_convoca_paid_at' AND mp.meta_value >= %s
              WHERE p.post_type = 'pago'
-               AND p.post_status = 'publish'",
+               AND p.post_status = 'publish'
+               AND NOT EXISTS (SELECT 1 FROM $postmeta md WHERE md.post_id = p.ID AND md.meta_key = '_ceg_demo' AND md.meta_value = '1')
+               AND NOT EXISTS (SELECT 1 FROM $postmeta mm WHERE mm.post_id = p.ID AND mm.meta_key IN ('_convoca_method', '_convoca_payment_method') AND mm.meta_value = 'demo')",
 				$inicio_mes->format( 'Y-m-d H:i:s' )
 			)
 		);
@@ -262,6 +267,7 @@ class Dashboard_Widget {
 
 		$total_month   = 0;
 		$count_today   = 0;
+		$count_month   = 0;
 		$methods_count = array(
 			'tarjeta'       => 0,
 			'bizum'         => 0,
@@ -270,10 +276,17 @@ class Dashboard_Widget {
 		);
 
 		foreach ( $paid_posts as $pid ) {
+			// Doble cierre: la consulta ya excluye la demo, pero algunos dobles de prueba y
+			// cachés antiguas pueden colar filas; el filtro de verdad se hace aquí.
+			if ( CPT_Pago::is_demo( (int) $pid ) ) {
+				continue;
+			}
+
 			$importe      = (int) get_post_meta( $pid, '_convoca_amount_cents', true );
 			$devuelto     = (int) get_post_meta( $pid, '_convoca_refunded_cents', true );
 			$total_month += max( 0, $importe - $devuelto );
-			$method       = get_post_meta( $pid, '_convoca_method', true );
+			++$count_month;
+			$method = get_post_meta( $pid, '_convoca_method', true );
 			if ( isset( $methods_count[ $method ] ) ) {
 				++$methods_count[ $method ];
 			}
@@ -309,6 +322,8 @@ class Dashboard_Widget {
                AND p.post_status = 'publish'
                AND mp.meta_value >= %s
                AND mp.meta_value < %s
+               AND NOT EXISTS (SELECT 1 FROM $postmeta md WHERE md.post_id = p.ID AND md.meta_key = '_ceg_demo' AND md.meta_value = '1')
+               AND NOT EXISTS (SELECT 1 FROM $postmeta mm WHERE mm.post_id = p.ID AND mm.meta_key IN ('_convoca_method', '_convoca_payment_method') AND mm.meta_value = 'demo')
              GROUP BY DATE(mp.meta_value)
              ORDER BY day ASC",
 				$inicio_semana->format( 'Y-m-d H:i:s' ),
@@ -339,7 +354,7 @@ class Dashboard_Widget {
 		$data = array(
 			'total_month' => $total_month,
 			'count_today' => $count_today,
-			'count_month' => count( $paid_posts ),
+			'count_month' => $count_month,
 			'methods'     => $methods_pct,
 			'last_7_days' => $last_7_days,
 		);

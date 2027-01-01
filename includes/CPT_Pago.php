@@ -367,7 +367,43 @@ class CPT_Pago {
 		foreach ( self::META_KEYS as $key ) {
 			$data[ $key ] = get_post_meta( $post_id, '_convoca_' . $key, true );
 		}
+
+		// Un pago demo se lee siempre como `demo`, aunque el alta pasara por
+		// `create_payment()` y dejara `_convoca_method=any` (#124).
+		if ( self::is_demo( $post_id ) ) {
+			$data['method'] = 'demo';
+		}
+
 		return $data;
+	}
+
+	/**
+	 * ¿Es un pago de demostración de la pasarela externa?
+	 *
+	 * Vale cualquiera de las señales que deja `convoca-ext-gateway`: la marca propia
+	 * `_ceg_demo=1`, el método `demo` en `_convoca_method` o el método antiguo
+	 * `_convoca_payment_method=demo`. Los pagos de versiones previas pueden tener
+	 * `_convoca_method=any` y solo la marca `_ceg_demo=1`.
+	 *
+	 * @param int $pago_id Pago.
+	 * @return bool
+	 */
+	public static function is_demo( int $pago_id ): bool {
+		if ( $pago_id <= 0 ) {
+			return false;
+		}
+
+		if ( '1' === (string) get_post_meta( $pago_id, '_ceg_demo', true ) ) {
+			return true;
+		}
+
+		foreach ( array( '_convoca_method', '_convoca_payment_method' ) as $clave ) {
+			if ( 'demo' === strtolower( (string) get_post_meta( $pago_id, $clave, true ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -497,6 +533,7 @@ class CPT_Pago {
 			'tarjeta'       => __( 'Tarjeta', 'convoca-gateway' ),
 			'bizum'         => __( 'Bizum', 'convoca-gateway' ),
 			'transferencia' => __( 'Transferencia', 'convoca-gateway' ),
+			'demo'          => __( 'Demo', 'convoca-gateway' ),
 			'any'           => __( 'Cualquiera', 'convoca-gateway' ),
 			default         => '' !== $method ? ucfirst( $method ) : '',
 		};

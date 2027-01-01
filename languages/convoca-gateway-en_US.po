@@ -1105,7 +1105,11 @@ msgstr "The amount must be greater than 0."
 msgid "No se pudo crear el registro de pago."
 msgstr "The payment record could not be created."
 
-#: includes/CPT_Pago.php:312
+#: includes/CPT_Pago.php:536
+msgid "Demo"
+msgstr "Demo"
+
+#: includes/CPT_Pago.php:537
 msgid "Cualquiera"
 msgstr "Any"
 
