@@ -704,6 +704,29 @@ if ( ! function_exists( 'update_meta_cache' ) ) {
 			return true;
 		}
 	}
+	if ( ! function_exists( 'wp_dropdown_pages' ) ) {
+		/**
+		 * Doble de wp_dropdown_pages(): un select con la opción «ninguna» y las páginas del almacén.
+		 *
+		 * @param array $args Argumentos de wp_dropdown_pages().
+		 * @return string
+		 */
+		function wp_dropdown_pages( $args = array() ) {
+			$id    = $args['id'] ?? ( $args['name'] ?? '' );
+			$name  = $args['name'] ?? '';
+			$nada  = $args['show_option_none'] ?? '';
+			$valor = (int) ( $args['selected'] ?? 0 );
+			$html  = '<select name="' . htmlspecialchars( (string) $name, ENT_QUOTES ) . '" id="' . htmlspecialchars( (string) $id, ENT_QUOTES ) . '">';
+			if ( '' !== $nada ) {
+				$html .= '<option value="0">' . htmlspecialchars( (string) $nada, ENT_QUOTES ) . '</option>';
+			}
+			$html .= '</select>';
+			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- doble de pruebas.
+			$GLOBALS['__gw_dropdowns'][] = array( 'args' => $args, 'html' => $html );
+
+			return $html;
+		}
+	}
 	if ( ! function_exists( 'sanitize_textarea_field' ) ) {
 		function sanitize_textarea_field( $text ) {
 			return trim( strip_tags( (string) $text ) );

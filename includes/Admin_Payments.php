@@ -164,7 +164,7 @@ class Admin_Payments extends \WP_List_Table {
 		echo '<div class="alignleft actions">';
 
 		// Status Filter.
-		echo '<select name="status_filter">';
+		echo '<select name="status_filter" aria-label="' . esc_attr__( 'Estado', 'convoca-gateway' ) . '">';
 		printf( '<option value="">— %s —</option>', esc_html__( 'Todos los estados', 'convoca-gateway' ) );
 		foreach ( CPT_Pago::status() as $key => $label ) {
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $key ), selected( $status_filter, $key, false ), esc_html( $label ) );
@@ -177,7 +177,7 @@ class Admin_Payments extends \WP_List_Table {
 			'bizum'         => 'Bizum',
 			'transferencia' => 'Transferencia',
 		);
-		echo '<select name="method_filter">';
+		echo '<select name="method_filter" aria-label="' . esc_attr__( 'Método', 'convoca-gateway' ) . '">';
 		printf( '<option value="">— %s —</option>', esc_html__( 'Todos los métodos', 'convoca-gateway' ) );
 		foreach ( $metodos as $key => $label ) {
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $key ), selected( $method_filter, $key, false ), esc_html( $label ) );
@@ -186,7 +186,7 @@ class Admin_Payments extends \WP_List_Table {
 
 		// Origin Filter: mismo mapa que la columna (`CPT_Pago::origins()`), no una copia (#107).
 		$origenes = CPT_Pago::origins();
-		echo '<select name="origin_filter">';
+		echo '<select name="origin_filter" aria-label="' . esc_attr__( 'Origen', 'convoca-gateway' ) . '">';
 		printf( '<option value="">— %s —</option>', esc_html__( 'Todos los orígenes', 'convoca-gateway' ) );
 		foreach ( $origenes as $key => $label ) {
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $key ), selected( $origin_filter, $key, false ), esc_html( $label ) );
@@ -285,9 +285,9 @@ class Admin_Payments extends \WP_List_Table {
 
 		// Origen: «Socio/a» incluye también el slug legacy `socios` (#107).
 		if ( ! empty( $get_data['origin_filter'] ) ) {
-			$origen = sanitize_text_field( (string) $get_data['origin_filter'] );
-			$slugs  = CPT_Pago::origin_slugs( $origen );
-			$args['meta_query'][] = count( $slugs ) > 1
+			$origen    = sanitize_text_field( (string) $get_data['origin_filter'] );
+			$slugs     = CPT_Pago::origin_slugs( $origen );
+			$condicion = count( $slugs ) > 1
 				? array(
 					'key'     => '_convoca_origin',
 					'value'   => $slugs,
@@ -297,6 +297,8 @@ class Admin_Payments extends \WP_List_Table {
 					'key'   => '_convoca_origin',
 					'value' => $slugs[0],
 				);
+
+			$args['meta_query'][] = $condicion;
 		}
 
 		$rango = Payment_Date_Filter::meta( $get_data );
@@ -425,7 +427,12 @@ class Admin_Payments extends \WP_List_Table {
 	 * @param \WP_Post $item Row item (WP_Post from WP_Query).
 	 */
 	public function column_cb( $item ): string {
-		return sprintf( '<input type="checkbox" name="pago[]" value="%s" />', $item->ID );
+		$meta   = CPT_Pago::get_meta( $item->ID );
+		$pedido = (string) ( $meta['order_id'] ?? '' );
+		$nombre = '' !== $pedido ? $pedido : '#' . (int) $item->ID;
+		/* translators: %s: número de pedido del pago. */
+		$etiqueta = sprintf( __( 'Seleccionar pago %s', 'convoca-gateway' ), $nombre );
+		return sprintf( '<input type="checkbox" name="pago[]" value="%s" aria-label="%s" />', $item->ID, esc_attr( $etiqueta ) );
 	}
 
 	/**

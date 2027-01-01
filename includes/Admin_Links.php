@@ -147,7 +147,12 @@ class Admin_Links extends \WP_List_Table {
 	 * @param \WP_Post $item Row item (WP_Post from WP_Query).
 	 */
 	public function column_cb( $item ): string {
-		return sprintf( '<input type="checkbox" name="enlace[]" value="%s" />', $item->ID );
+		$meta   = CPT_Pago::get_meta( $item->ID );
+		$pedido = (string) ( $meta['order_id'] ?? '' );
+		$nombre = '' !== $pedido ? $pedido : '#' . (int) $item->ID;
+		/* translators: %s: número de pedido del enlace. */
+		$etiqueta = sprintf( __( 'Seleccionar enlace %s', 'convoca-gateway' ), $nombre );
+		return sprintf( '<input type="checkbox" name="enlace[]" value="%s" aria-label="%s" />', $item->ID, esc_attr( $etiqueta ) );
 	}
 
 	/**
@@ -458,7 +463,8 @@ class Admin_Links extends \WP_List_Table {
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Enlace', 'convoca-gateway' ); ?></th>
 						<td>
-							<input type="text" class="large-text code" readonly value="<?php echo esc_url( $enlace ); ?>">
+							<label class="screen-reader-text" for="convoca_enlace_url"><?php esc_html_e( 'Enlace', 'convoca-gateway' ); ?></label>
+							<input type="text" id="convoca_enlace_url" class="large-text code" readonly value="<?php echo esc_url( $enlace ); ?>">
 							<p class="description"><?php esc_html_e( 'La dirección no cambia al editar: si el enlace ya está publicado, sigue funcionando igual.', 'convoca-gateway' ); ?></p>
 						</td>
 					</tr>

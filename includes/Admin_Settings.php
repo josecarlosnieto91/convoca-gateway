@@ -439,7 +439,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			add_settings_field(
 				'convoca_gateway_' . $key,
 				$label,
-				fn() => $this->render_page_dropdown( $key ),
+				fn() => $this->render_page_dropdown( $key, $label ),
 				'conv-gateway-settings',
 				'convoca_gateway_pages'
 			);
@@ -483,8 +483,10 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 
 		if ( self::settings_locked() && in_array( $key, self::locked_fields(), true ) ) {
 			printf(
-				'<input type="text" value="%s" class="regular-text" disabled>
-                 <p class="description"><em>%s</em></p>',
+				'<input type="text" id="%1$s" aria-label="%2$s" value="%3$s" class="regular-text" disabled>
+                 <p class="description"><em>%4$s</em></p>',
+				esc_attr( 'convoca_gateway_' . $key ),
+				esc_attr( (string) ( $field['label'] ?? $key ) ),
 				esc_attr__( 'Fijado en esta instalación', 'convoca-gateway' ),
 				esc_html__( 'En esta instalación los datos del TPV no se pueden cambiar.', 'convoca-gateway' )
 			);
@@ -493,8 +495,10 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 
 		if ( $is_constant ) {
 			printf(
-				'<input type="text" value="********" class="regular-text" disabled>
-                 <p class="description"><em>%s</em></p>',
+				'<input type="text" id="%1$s" aria-label="%2$s" value="********" class="regular-text" disabled>
+                 <p class="description"><em>%3$s</em></p>',
+				esc_attr( 'convoca_gateway_' . $key ),
+				esc_attr( (string) ( $field['label'] ?? $key ) ),
 				esc_html__( 'Definido en wp-config.php', 'convoca-gateway' )
 			);
 			return;
@@ -522,15 +526,22 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			$value = \Convoca\Gateway\Redsys_Client::default_method();
 		}
 
+		// Nombre accesible en cada control: el texto de la fila vive en el `<th>` del form-table,
+		// que no asocia con el campo (#108).
+		$id_accesible     = 'convoca_gateway_' . $key;
+		$nombre_accesible = (string) ( $field['label'] ?? $key );
+
 		if ( $type === 'select' ) {
-			printf( '<select name="%s[%s]">', esc_attr( self::OPTION ), esc_attr( $key ) );
+			printf( '<select id="%s" aria-label="%s" name="%s[%s]">', esc_attr( $id_accesible ), esc_attr( $nombre_accesible ), esc_attr( self::OPTION ), esc_attr( $key ) );
 			foreach ( $field['options'] as $v => $l ) {
 				printf( '<option value="%s" %s>%s</option>', esc_attr( $v ), selected( $value, $v, false ), esc_html( $l ) );
 			}
 			echo '</select>';
 		} elseif ( $type === 'checkbox' ) {
 			printf(
-				'<input type="checkbox" name="%s[%s]" value="1" %s>',
+				'<input type="checkbox" id="%s" aria-label="%s" name="%s[%s]" value="1" %s>',
+				esc_attr( $id_accesible ),
+				esc_attr( $nombre_accesible ),
 				esc_attr( self::OPTION ),
 				esc_attr( $key ),
 				checked( $value, '1', false )
@@ -541,7 +552,9 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			$classes      = $is_html_body ? 'large-text code' : 'regular-text';
 			$rows         = $is_html_body ? 10 : 4;
 			printf(
-				'<textarea name="%s[%s]" class="%s" rows="%d">%s</textarea>',
+				'<textarea id="%s" aria-label="%s" name="%s[%s]" class="%s" rows="%d">%s</textarea>',
+				esc_attr( $id_accesible ),
+				esc_attr( $nombre_accesible ),
 				esc_attr( self::OPTION ),
 				esc_attr( $key ),
 				esc_attr( $classes ),
@@ -550,8 +563,10 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			);
 		} else {
 			printf(
-				'<input type="%s" name="%s[%s]" value="%s" class="regular-text" %s>',
+				'<input type="%s" id="%s" aria-label="%s" name="%s[%s]" value="%s" class="regular-text" %s>',
 				esc_attr( $type ),
+				esc_attr( $id_accesible ),
+				esc_attr( $nombre_accesible ),
 				esc_attr( self::OPTION ),
 				esc_attr( $key ),
 				esc_attr( $value ),
@@ -566,13 +581,22 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 
 	/**
 	 * Render a page dropdown.
+	 *
+	 * @param string $key   Clave del ajuste.
+	 * @param string $label Etiqueta visible del campo (nombre accesible del desplegable).
 	 */
-	private function render_page_dropdown( string $key ): void {
+	private function render_page_dropdown( string $key, string $label = '' ): void {
 		$settings = get_option( self::OPTION, array() );
 		$selected = (int) ( $settings[ $key ] ?? 0 );
+		$id       = 'convoca_gateway_' . $key;
+
+		if ( '' !== $label ) {
+			printf( '<label class="screen-reader-text" for="%s">%s</label>', esc_attr( $id ), esc_html( $label ) );
+		}
 
 		wp_dropdown_pages(
 			array(
+				'id'                => $id,
 				'name'              => esc_attr( self::OPTION . '[' . $key . ']' ),
 				'selected'          => (int) $selected,
 				'show_option_none'  => __( '— Seleccionar página —', 'convoca-gateway' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_dropdown_pages() escapes show_option_none internally.
