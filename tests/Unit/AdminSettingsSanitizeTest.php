@@ -45,6 +45,15 @@ class AdminSettingsSanitizeTest extends TestCase
         return array_column($GLOBALS['__gw_settings_errors'] ?? [], 'code');
     }
 
+    private function campoDeAjuste(string $clave, string $etiqueta): string
+    {
+        ob_start();
+        (new \ReflectionMethod(Admin_Settings::class, 'render_form_field'))
+            ->invoke(new Admin_Settings(), $clave, ['label' => $etiqueta, 'type' => 'number']);
+
+        return (string) ob_get_clean();
+    }
+
     // ── aviso de privacidad del formulario ───────────────────────────────────────────────
 
     /**
@@ -223,20 +232,69 @@ class AdminSettingsSanitizeTest extends TestCase
 
     // ── plazos ───────────────────────────────────────────────────────────────────────────
 
-    public function test_los_plazos_nunca_quedan_en_cero(): void
+    public function test_opcion_sin_claves_guarda_los_plazos_por_defecto(): void
     {
-        $salida = $this->ajustes()->sanitize(['link_expiry_days' => 0, 'link_expiry_notice_hours' => 0]);
+        $GLOBALS['__gw_options']['convoca_gateway_settings'] = ['terminal' => '001'];
 
-        $this->assertSame(1, $salida['link_expiry_days'], 'un enlace que caduca en cero días no existe');
-        $this->assertSame(1, $salida['link_expiry_notice_hours']);
+        $salida = $this->ajustes()->sanitize(['_tab' => 'general']);
+
+        $this->assertSame(7, $salida['link_expiry_days'], 'sin clave guardada, 7 días por defecto y no 1 (#123)');
+        $this->assertSame(24, $salida['link_expiry_notice_hours'], 'sin clave guardada, 24 h de aviso y no 1');
     }
 
-    public function test_los_plazos_buenos_se_respetan(): void
+    public function test_campo_vacio_o_cero_cae_al_default(): void
     {
-        $salida = $this->ajustes()->sanitize(['link_expiry_days' => 15, 'link_expiry_notice_hours' => 48]);
+        $vacios = $this->ajustes()->sanitize([
+            '_tab'                     => 'general',
+            'link_expiry_days'         => '',
+            'link_expiry_notice_hours' => '',
+        ]);
 
-        $this->assertSame(15, $salida['link_expiry_days']);
+        $this->assertSame(7, $vacios['link_expiry_days'], 'un campo vacío no deja 1 día');
+        $this->assertSame(24, $vacios['link_expiry_notice_hours'], 'ni 1 hora de aviso');
+
+        $ceros = $this->ajustes()->sanitize(['link_expiry_days' => 0, 'link_expiry_notice_hours' => 0]);
+
+        $this->assertSame(7, $ceros['link_expiry_days'], 'un enlace que caduca en cero días no existe: default 7');
+        $this->assertSame(24, $ceros['link_expiry_notice_hours'], 'default 24 h');
+    }
+
+    public function test_los_plazos_personalizados_se_conservan(): void
+    {
+        $salida = $this->ajustes()->sanitize(['link_expiry_days' => 10, 'link_expiry_notice_hours' => 48]);
+
+        $this->assertSame(10, $salida['link_expiry_days']);
         $this->assertSame(48, $salida['link_expiry_notice_hours']);
+    }
+
+    public function test_guardar_correos_no_toca_los_plazos_guardados(): void
+    {
+        $GLOBALS['__gw_options']['convoca_gateway_settings'] = [
+            'link_expiry_days'         => 10,
+            'link_expiry_notice_hours' => 48,
+        ];
+
+        $salida = $this->ajustes()->sanitize(['_tab' => 'emails', 'email_success_subject' => 'Nuevo asunto']);
+
+        $this->assertSame(10, $salida['link_expiry_days'], 'guardar Correos no toca la caducidad');
+        $this->assertSame(48, $salida['link_expiry_notice_hours'], 'ni el aviso previo');
+    }
+
+    public function test_el_formulario_muestra_el_valor_efectivo_si_faltan_las_claves(): void
+    {
+        $this->assertMatchesRegularExpression('/value="7"/', $this->campoDeAjuste('link_expiry_days', 'Caducidad por defecto (días)'));
+        $this->assertMatchesRegularExpression('/value="24"/', $this->campoDeAjuste('link_expiry_notice_hours', 'Aviso previo (horas)'));
+    }
+
+    public function test_el_formulario_muestra_los_plazos_guardados(): void
+    {
+        $GLOBALS['__gw_options']['convoca_gateway_settings'] = [
+            'link_expiry_days'         => 10,
+            'link_expiry_notice_hours' => 48,
+        ];
+
+        $this->assertMatchesRegularExpression('/value="10"/', $this->campoDeAjuste('link_expiry_days', 'Caducidad por defecto (días)'));
+        $this->assertMatchesRegularExpression('/value="48"/', $this->campoDeAjuste('link_expiry_notice_hours', 'Aviso previo (horas)'));
     }
 
     // ── casillas ─────────────────────────────────────────────────────────────────────────

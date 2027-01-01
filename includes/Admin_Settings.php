@@ -515,6 +515,15 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			$value = \Convoca\Gateway\Redsys_Client::default_method();
 		}
 
+		// Los plazos muestran su valor efectivo si la opción no trae la clave o está vacía:
+		// un campo vacío guardaba 1 día / 1 hora en vez de 7 / 24 (#123).
+		if ( 'link_expiry_days' === $key && absint( $value ) < 1 ) {
+			$value = (string) \Convoca\Gateway\Link_Expiry::default_expiry_days();
+		}
+		if ( 'link_expiry_notice_hours' === $key && absint( $value ) < 1 ) {
+			$value = (string) \Convoca\Gateway\Link_Expiry::notice_hours();
+		}
+
 		// Nombre accesible en cada control: el texto de la fila vive en el `<th>` del form-table,
 		// que no asocia con el campo (#108).
 		$id_accesible     = 'convoca_gateway_' . $key;
@@ -715,6 +724,24 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			$secret_to_save = Redsys_Client::encrypt_key( $new_secret );
 		}
 
+		// Plazos de los enlaces: un campo vacío o 0 guardaba 1 día / 1 hora (`absint('')=0` y
+		// `max(1, 0)=1`) en vez de 7 / 24 (#123). Si el campo no viene (otra pestaña) se
+		// conserva el plazo guardado válido; si viene vacío o no hay guardado válido, cae al
+		// default de Link_Expiry.
+		$link_expiry_days = array_key_exists( 'link_expiry_days', $input )
+			? absint( $input['link_expiry_days'] )
+			: absint( $old_settings['link_expiry_days'] ?? 0 );
+		if ( $link_expiry_days < 1 ) {
+			$link_expiry_days = \Convoca\Gateway\Link_Expiry::DEFAULT_DAYS;
+		}
+
+		$link_expiry_notice_hours = array_key_exists( 'link_expiry_notice_hours', $input )
+			? absint( $input['link_expiry_notice_hours'] )
+			: absint( $old_settings['link_expiry_notice_hours'] ?? 0 );
+		if ( $link_expiry_notice_hours < 1 ) {
+			$link_expiry_notice_hours = \Convoca\Gateway\Link_Expiry::DEFAULT_NOTICE_HOURS;
+		}
+
 		return array(
 			'merchant_code'            => $merchant_code,
 			'terminal'                 => $terminal,
@@ -742,8 +769,8 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			// (y el diagnóstico avisando de algo que el panel no dejaba resolver). gateway#77.
 			'privacidad_texto'         => sanitize_textarea_field( $campo( 'privacidad_texto' ) ),
 			'privacidad_url'           => esc_url_raw( $campo( 'privacidad_url' ) ),
-			'link_expiry_days'         => max( 1, absint( $campo( 'link_expiry_days', '7' ) ) ),
-			'link_expiry_notice_hours' => max( 1, absint( $campo( 'link_expiry_notice_hours', '24' ) ) ),
+			'link_expiry_days'         => $link_expiry_days,
+			'link_expiry_notice_hours' => $link_expiry_notice_hours,
 			'org_name'                 => sanitize_text_field( $campo( 'org_name' ) ),
 			'org_cif'                  => sanitize_text_field( $campo( 'org_cif' ) ),
 			'org_address'              => sanitize_text_field( $campo( 'org_address' ) ),
