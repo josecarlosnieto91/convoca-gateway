@@ -586,8 +586,14 @@ class Admin_Payments extends \WP_List_Table {
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- cada rama verifica su nonce con check_admin_referer().
 		if ( isset( $_POST['convoca_gateway_resend_email'] ) && check_admin_referer( 'convoca_gateway_resend_' . $id ) ) {
-			do_action( 'convoca_gateway_resend_email', $id );
-			echo '<div class="updated"><p>' . esc_html__( 'Email reenviado a la cola.', 'convoca-gateway' ) . '</p></div>';
+			$reenviado = (bool) apply_filters( 'convoca_gateway_resend_email', false, $id );
+			if ( $reenviado ) {
+				$correo = (string) get_post_meta( $id, '_convoca_payer_email', true );
+				/* translators: %s: email address. */
+				echo '<div class="updated"><p>' . esc_html( sprintf( __( 'Email de confirmación reenviado a %s.', 'convoca-gateway' ), $correo ) ) . '</p></div>';
+			} else {
+				echo '<div class="error"><p>' . esc_html__( 'No se pudo reenviar el email de confirmación: el pago no está completado, no tiene correo del pagador o el envío ha fallado.', 'convoca-gateway' ) . '</p></div>';
+			}
 		}
 
 		if ( isset( $_POST['convoca_gateway_refund_payment'] ) && check_admin_referer( 'convoca_gateway_refund_' . $id ) ) {
