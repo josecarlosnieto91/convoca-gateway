@@ -815,18 +815,17 @@ class Redsys_Client {
 			return false;
 		}
 
-		// REST responde con HMAC_SHA512_V2 (esquema actual); aceptamos también
-		// V1/V2 SHA256 por compatibilidad con terminales antiguos.
+		// REST responde con HMAC_SHA512_V2 (esquema actual); aceptamos también V1.
+		// `HMAC_SHA256_V2` no existe en Redsys: se rechaza con motivo explícito en vez de
+		// verificarlo con la derivación SHA-512 de V2 (#104).
 		$expected = '';
 		if ( 'HMAC_SHA512_V2' === $signature_version ) {
-			$expected = self::sign_sha512_v2( $mp_b64, $order_id );
-		} elseif ( 'HMAC_SHA256_V2' === $signature_version ) {
 			$expected = self::sign_sha512_v2( $mp_b64, $order_id );
 		} elseif ( 'HMAC_SHA256_V1' === $signature_version ) {
 			$expected = self::sign( $mp_b64, $order_id );
 		} else {
 			\Convoca\Core\Logger::error(
-				"Versión de firma REST inesperada: '$signature_version'.",
+				"Versión de firma REST no soportada: '$signature_version'.",
 				'Gateway/Redsys'
 			);
 			return false;
