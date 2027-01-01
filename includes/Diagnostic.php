@@ -159,6 +159,7 @@ class Diagnostic {
 		$largo_clave    = max( strlen( $clave_efectiva ), strlen( $clave_guardada ) );
 
 		$test_keys = array(
+			Redsys_Client::CLAVE_PRUEBAS,
 			'sq7H8UFiN7w5oZ8xP2vT9mL4kJ6gH3n',
 			'b0c9d2E4fA6gH8iJ0kL2mN4oP6qR8sT',
 			'test',

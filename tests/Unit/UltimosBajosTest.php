@@ -108,6 +108,23 @@ final class UltimosBajosTest extends TestCase {
 		$this->assertSame( Diagnostic::SEVERITY_OK, $resultado['severity'] );
 	}
 
+	/**
+	 * La clave pública de pruebas de Redsys en Producción avisa (#99).
+	 */
+	public function test_la_clave_publica_de_pruebas_en_produccion_avisa(): void {
+		$this->configurar(
+			array(
+				'environment' => 'production',
+				'secret_key'  => Redsys_Client::encrypt_key( Redsys_Client::CLAVE_PRUEBAS ),
+			)
+		);
+
+		$resultado = Diagnostic::check_environment();
+
+		$this->assertSame( Diagnostic::SEVERITY_WARNING, $resultado['severity'], 'la clave de pruebas de Redsys en producción tiene que avisar' );
+		$this->assertStringContainsString( 'test', strtolower( (string) $resultado['message'] ) );
+	}
+
 	// ── #89: el panel cuenta lo que hay, no el tamaño de la lista ─────────────────────
 
 	/**
