@@ -201,7 +201,7 @@ class Receipt_View {
 		.total__importe { font-size: 24px; font-weight: 700; }
 		.estado { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 13px; font-weight: 600; }
 		.legal { margin-top: 26px; padding: 12px 14px; background: #f8fafc; border-left: 3px solid <?php echo esc_attr( $acento ); ?>; color: #4b5563; font-size: 13px; }
-		.pie { margin-top: 34px; padding-top: 12px; border-top: 1px solid #e5e7eb; color: #9ca3af; font-size: 12px; display: flex; justify-content: space-between; gap: 16px; }
+		.pie { margin-top: 34px; padding-top: 12px; border-top: 1px solid #e5e7eb; color: #50575e; font-size: 12px; display: flex; justify-content: space-between; gap: 16px; }
 		.acciones { max-width: 210mm; margin: 0 auto 32px; text-align: right; }
 		.acciones button { font: inherit; font-weight: 600; color: #fff; background: <?php echo esc_attr( $acento ); ?>; border: 0; border-radius: 8px; padding: 12px 22px; cursor: pointer; }
 		.error { max-width: 640px; margin: 48px auto; padding: 24px; background: #fff; border-radius: 10px; color: #991b1b; }

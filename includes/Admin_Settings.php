@@ -951,17 +951,17 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		</script>
 		<style>
 		.conv-gateway-diagnostic-badge { margin-left: 5px; }
-		.conv-gateway-badge--ok { color: #46b450; }
-		.conv-gateway-badge--warning { color: #f56e28; }
-		.conv-gateway-badge--error { color: #dc3232; }
+		.conv-gateway-badge--ok { color: #0a7c3f; }
+		.conv-gateway-badge--warning { color: #a65d00; }
+		.conv-gateway-badge--error { color: #b32d2e; }
 		.conv-gateway-diagnostic-row { padding: 12px; border-bottom: 1px solid #e0e0e0; }
 		.conv-gateway-diagnostic-row:last-child { border-bottom: none; }
 		.conv-gateway-diagnostic-row .conv-gateway-severity-icon { font-size: 1.2em; margin-right: 8px; }
-		.conv-gateway-diagnostic-row .conv-gateway-severity-ok { color: #46b450; }
-		.conv-gateway-diagnostic-row .conv-gateway-severity-warning { color: #f56e28; }
-		.conv-gateway-diagnostic-row .conv-gateway-severity-error { color: #dc3232; }
+		.conv-gateway-diagnostic-row .conv-gateway-severity-ok { color: #0a7c3f; }
+		.conv-gateway-diagnostic-row .conv-gateway-severity-warning { color: #a65d00; }
+		.conv-gateway-diagnostic-row .conv-gateway-severity-error { color: #b32d2e; }
 		.conv-gateway-diagnostic-row .conv-gateway-message { display: block; margin-top: 4px; color: #666; font-size: 0.9em; }
-		.conv-gateway-diagnostic-row .conv-gateway-fix-info { display: block; margin-top: 4px; color: #dc3232; font-size: 0.9em; }
+		.conv-gateway-diagnostic-row .conv-gateway-fix-info { display: block; margin-top: 4px; color: #50575e; font-size: 0.9em; }
 		.conv-gateway-diagnostic-children { margin-left: 20px; border-left: 2px solid #e0e0e0; padding-left: 10px; margin-top: 8px; }
 		.conv-gateway-summary { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; }
 		.conv-gateway-summary-icon { font-size: 2em; }
