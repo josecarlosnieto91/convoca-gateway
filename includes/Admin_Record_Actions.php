@@ -233,6 +233,7 @@ class Admin_Record_Actions {
 				<?php endif; ?>
 			</div>
 
+			<div class="conv-table-scroll" style="overflow-x:auto; max-width:100%;">
 			<table class="widefat striped">
 				<thead>
 					<tr>
@@ -265,6 +266,7 @@ class Admin_Record_Actions {
 					<?php endforeach; ?>
 				</tbody>
 			</table>
+			</div>
 
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:1.5rem;">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION ); ?>">
