@@ -93,16 +93,26 @@ class Admin_Links extends \WP_List_Table {
 	public function prepare_items(): void {
 		$per_page     = 20;
 		$current_page = $this->get_pagenum();
-		$orderby      = wp_unslash( $_GET['orderby'] ?? 'date' );
+		$orderby_raw  = (string) wp_unslash( $_GET['orderby'] ?? 'date' );
 		$order        = wp_unslash( $_GET['order'] ?? 'desc' );
+
+		// La columna «Importe» se anuncia ordenable: `orderby=amount_cents` (lo que envía
+		// WP_List_Table) tiene que ordenar por el importe, no seguir ordenando por fecha (#103).
+		if ( 'amount' === $orderby_raw || 'amount_cents' === $orderby_raw ) {
+			$orderby  = 'meta_value_num';
+			$meta_key = '_convoca_amount_cents';
+		} else {
+			$orderby  = 'meta_value';
+			$meta_key = '_convoca_created_at';
+		}
 
 		$args = array(
 			'post_type'      => 'pago',
 			'post_status'    => 'publish',
 			'posts_per_page' => $per_page,
 			'paged'          => $current_page,
-			'orderby'        => 'meta_value',
-			'meta_key'       => '_convoca_created_at',
+			'orderby'        => $orderby,
+			'meta_key'       => $meta_key,
 			'order'          => $order,
 			'meta_query'     => array(
 				array(
