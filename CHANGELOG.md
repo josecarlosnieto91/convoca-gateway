@@ -1,3 +1,9 @@
+## [2.16.56] — 2027-01-02
+
+### Corregido
+
+- **Correcciones del banco Convoca 2027 (#94–#126) y panel: pagos demo fuera de ingresos y recibos**
+
 ## [2.16.55] — 2026-12-22
 
 ### Corregido

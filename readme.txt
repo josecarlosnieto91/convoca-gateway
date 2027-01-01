@@ -4,7 +4,7 @@ Tags: payments, redsys, donations, fees, tpv
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 2.16.55
+Stable tag: 2.16.56
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,10 @@ This plugin connects to the Redsys payment gateway to process transactions. Paym
 4. Configure your Redsys account in Settings > Convoca Gateway
 
 == Changelog ==
+
+= 2.16.56 =
+* Corregido: correcciones del banco Convoca 2027 (#94–#126).
+* Corregido: los pagos demo quedan fuera de ingresos y no gastan número de recibo.
 
 = 2.16.55 =
 * Corregido: la página OK acepta el retorno firmado de otro pago y desbloquea un pago ajeno.
