@@ -559,7 +559,7 @@ namespace {
 	}
 	if ( ! function_exists( 'add_submenu_page' ) ) {
 		function add_submenu_page( $parent, $page_title, $menu_title, $capability, $menu_slug, $callback = '', $position = null ) {
-			$GLOBALS['__gw_submenus'][ $menu_slug ] = compact( 'parent', 'page_title', 'capability', 'callback' );
+			$GLOBALS['__gw_submenus'][ $menu_slug ] = compact( 'parent', 'page_title', 'menu_title', 'capability', 'callback' );
 			return 'hook-' . $menu_slug;
 		}
 	}

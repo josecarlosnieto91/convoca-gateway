@@ -74,7 +74,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		$this->registrar_subpagina(
 			'conv-gateway-payments',
 			__( 'Ajustes del TPV', 'convoca-gateway' ),
-			__( 'Configuración', 'convoca-gateway' ),
+			__( 'Ajustes del TPV', 'convoca-gateway' ),
 			'manage_options',
 			'conv-gateway-settings',
 			array( $this, 'render_page' )
@@ -780,8 +780,8 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			?>
 			<div class="conv-gateway-admin-header" style="margin-bottom: 20px;">
 				<div>
-					<h1 style="margin: 0; padding: 0;"><?php esc_html_e( 'Pasarela de pago — Redsys', 'convoca-gateway' ); ?></h1>
-					<p style="margin: 5px 0 0; color: #50575e; font-size: 1.1em;"><?php esc_html_e( 'Configuración y estado de transacciones', 'convoca-gateway' ); ?></p>
+					<h1 style="margin: 0; padding: 0;"><?php esc_html_e( 'Ajustes del TPV', 'convoca-gateway' ); ?></h1>
+					<p style="margin: 5px 0 0; color: #50575e; font-size: 1.1em;"><?php esc_html_e( 'Pasarela de pago — Redsys · Configuración y estado de transacciones', 'convoca-gateway' ); ?></p>
 				</div>
 			</div>
 

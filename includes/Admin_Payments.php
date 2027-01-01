@@ -112,8 +112,8 @@ class Admin_Payments extends \WP_List_Table {
 		// Submenu: Payments.
 		add_submenu_page(
 			'conv-gateway-payments',
-			__( 'Todos los Pagos', 'convoca-gateway' ),
-			__( 'Todos los Pagos', 'convoca-gateway' ),
+			__( 'Pagos Convoca', 'convoca-gateway' ),
+			__( 'Pagos Convoca', 'convoca-gateway' ),
 			'convoca_view_payments',
 			'conv-gateway-payments',
 			array( $this, 'render_page' )

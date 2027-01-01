@@ -58,7 +58,7 @@ class Dashboard_Widget {
 
 		// Todos los métodos que pueden acabar en `_convoca_method` (incluida la transferencia,
 		// que era invisible en el widget aunque fuera el método más usado del sitio, #114).
-		$metodos = array(
+		$metodos         = array(
 			'tarjeta'       => array(
 				'icon'  => '💳',
 				'clase' => 'card',
