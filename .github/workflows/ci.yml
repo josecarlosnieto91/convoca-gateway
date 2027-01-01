@@ -283,9 +283,13 @@ jobs:
           raiz = ET.parse('build/junit-integracion.xml').getroot()
           casos = list(raiz.iter('testcase'))
           saltados = [c for c in casos if c.find('skipped') is not None]
-          print(f"casos: {len(casos)} · ejecutados: {len(casos)-len(saltados)} · saltados: {len(saltados)}")
+          ejecutados = len(casos) - len(saltados)
+          print(f"casos: {len(casos)} · ejecutados: {ejecutados} · saltados: {len(saltados)}")
           if len(saltados) == len(casos):
               raise SystemExit("::error::todos los casos se han saltado: la suite no probó nada")
+          # Al menos los 4 de reflexión y los 3 que exigen WordPress real (convoca-gateway#96).
+          if ejecutados < 7:
+              raise SystemExit(f"::error::solo {ejecutados} casos ejecutados; se esperan al menos 7 con WordPress real")
           PY
   higiene:
     name: Higiene de datos

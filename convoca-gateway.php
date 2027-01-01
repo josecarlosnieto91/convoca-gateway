@@ -219,7 +219,7 @@ add_action(
 					// dejaban a Redsys recibiendo 429 en las notificaciones buenas (gateway#68).
 
 					// Límite de tamaño del payload.
-					if ( strlen( $request->get_body() ) > 16384 ) {
+					if ( strlen( (string) $request->get_body() ) > 16384 ) {
 						return new \WP_REST_Response(
 							array(
 								'code'    => 'payload_too_large',
