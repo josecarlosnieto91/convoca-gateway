@@ -68,7 +68,7 @@ final class AjustesEstadoUxTest extends TestCase {
 		}
 	}
 
-	public function test_la_cabecera_no_pinta_el_logo_de_biodevas(): void {
+	public function test_la_cabecera_no_pinta_un_logo_ajeno(): void {
 		$html = $this->pagina( 'general' );
 
 		$this->assertStringNotContainsString( 'logo.png', $html );
