@@ -92,19 +92,41 @@ class Admin_Generador {
 	public function render_page(): void {
 		$message        = '';
 		$generated_link = '';
+		$error_code     = '';
+		$valores        = array();
 
 		if ( isset( $_POST['convoca_gateway_generate_link'] ) && check_admin_referer( 'convoca_gateway_generate_link_nonce', 'convoca_gateway_generate_link_nonce' ) ) {
 			$result = $this->process_generation( $_POST );
 
 			if ( is_wp_error( $result ) ) {
-				$message = '<div class="convoca-alert convoca-alert--danger" style="display:block;margin-bottom:20px;"><p>' . esc_html( $result->get_error_message() ) . '</p></div>';
+				$error_code = $result->get_error_code();
+				$message    = '<div class="convoca-alert convoca-alert--danger" style="display:block;margin-bottom:20px;"><p>' . esc_html( $result->get_error_message() ) . '</p></div>';
+				// Lo tecleado se conserva al repintar tras un error (#109).
+				$valores = $_POST;
 			} else {
 				$message        = '<div class="convoca-alert convoca-alert--success" style="display:block;margin-bottom:20px;"><p>Enlace generado correctamente. Copia el enlace y envíaselo al cliente.</p></div>';
 				$generated_link = ! empty( $result['url'] ) ? $result['url'] : '';
 			}
 		}
 
+		$valor = static function ( string $clave, string $defecto = '' ) use ( $valores ): string {
+			return isset( $valores[ $clave ] ) ? (string) $valores[ $clave ] : $defecto;
+		};
+
+		// El foco va al campo que ha fallado.
+		$foco = match ( $error_code ) {
+			'invalid_amount'     => 'convoca_gateway_amount',
+			'missing_concept',
+			'long_concept'       => 'convoca_gateway_concepto',
+			'invalid_method'     => 'convoca_gateway_method',
+			'confirmar_donativo' => 'convoca_gateway_confirmar_donativo',
+			default              => '',
+		};
+		$autofocus = static fn( string $id ): string => $id === $foco ? ' autofocus' : '';
+
 		$offline_methods = $this->get_offline_methods();
+		$metodo_actual   = $valor( 'convoca_gateway_method', \Convoca\Gateway\Redsys_Client::default_method() );
+		$dias_defecto    = \Convoca\Gateway\Link_Expiry::default_expiry_days();
 		?>
 		<div class="wrap conv-gateway-generador">
 			<h1><?php esc_html_e( 'Generador de Enlaces de Pago', 'convoca-gateway' ); ?></h1>
@@ -118,13 +140,14 @@ class Admin_Generador {
 					<table class="form-table">
 						<tr>
 							<th scope="row">
-								<label for="convoca_gateway_amount"><?php esc_html_e( 'Cantidad (€)', 'convoca-gateway' ); ?></label>
+								<label for="convoca_gateway_amount"><?php esc_html_e( 'Importe (€)', 'convoca-gateway' ); ?></label>
 							</th>
 							<td>
 								<input type="number" name="convoca_gateway_amount" id="convoca_gateway_amount"
 										class="regular-text" step="0.01" min="0.50"
+										value="<?php echo esc_attr( $valor( 'convoca_gateway_amount' ) ); ?>"<?php echo $autofocus( 'convoca_gateway_amount' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- atributo fijo. ?>
 										placeholder="Ej: 50.00">
-								<p class="description"><?php esc_html_e( 'Importe en euros (mínimo 0.50€). Déjalo vacío para crear un enlace de donativo de importe libre: quien aporte decidirá cuánto.', 'convoca-gateway' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Importe en euros (mínimo 0,50 €). Déjalo vacío para crear un enlace de donativo de importe libre: quien aporte decidirá cuánto.', 'convoca-gateway' ); ?></p>
 							</td>
 						</tr>
 
@@ -135,6 +158,7 @@ class Admin_Generador {
 							<td>
 								<input type="text" name="convoca_gateway_concepto" id="convoca_gateway_concepto"
 										class="regular-text" maxlength="125"
+										value="<?php echo esc_attr( $valor( 'convoca_gateway_concepto' ) ); ?>"<?php echo $autofocus( 'convoca_gateway_concepto' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- atributo fijo. ?>
 										placeholder="Ej: Cuota mensual de socio">
 								<p class="description"><?php esc_html_e( 'Descripción del pago (máx. 125 caracteres). Obligatorio salvo en enlaces de donativo, donde se usa «Donativo».', 'convoca-gateway' ); ?></p>
 							</td>
@@ -145,13 +169,12 @@ class Admin_Generador {
 								<label for="convoca_gateway_method"><?php esc_html_e( 'Método de pago', 'convoca-gateway' ); ?></label>
 							</th>
 							<td>
-								<?php $default_method = \Convoca\Gateway\Redsys_Client::default_method(); ?>
-								<select name="convoca_gateway_method" id="convoca_gateway_method">
-									<option value="any" <?php selected( $default_method, 'any' ); ?>><?php esc_html_e( 'Cualquiera (usuario elige)', 'convoca-gateway' ); ?></option>
-									<option value="tarjeta" <?php selected( $default_method, 'tarjeta' ); ?>><?php esc_html_e( 'Tarjeta', 'convoca-gateway' ); ?></option>
-									<option value="bizum" <?php selected( $default_method, 'bizum' ); ?>><?php esc_html_e( 'Bizum', 'convoca-gateway' ); ?></option>
+								<select name="convoca_gateway_method" id="convoca_gateway_method"<?php echo $autofocus( 'convoca_gateway_method' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- atributo fijo. ?>>
+									<option value="any" <?php selected( $metodo_actual, 'any' ); ?>><?php esc_html_e( 'Cualquiera (usuario elige)', 'convoca-gateway' ); ?></option>
+									<option value="tarjeta" <?php selected( $metodo_actual, 'tarjeta' ); ?>><?php esc_html_e( 'Tarjeta', 'convoca-gateway' ); ?></option>
+									<option value="bizum" <?php selected( $metodo_actual, 'bizum' ); ?>><?php esc_html_e( 'Bizum', 'convoca-gateway' ); ?></option>
 									<?php if ( ! empty( $offline_methods ) ) : ?>
-										<option value="transferencia" <?php selected( $default_method, 'transferencia' ); ?>><?php esc_html_e( 'Transferencia', 'convoca-gateway' ); ?></option>
+										<option value="transferencia" <?php selected( $metodo_actual, 'transferencia' ); ?>><?php esc_html_e( 'Transferencia', 'convoca-gateway' ); ?></option>
 									<?php endif; ?>
 								</select>
 							</td>
@@ -164,6 +187,7 @@ class Admin_Generador {
 							<td>
 								<input type="email" name="convoca_gateway_email" id="convoca_gateway_email"
 										class="regular-text"
+										value="<?php echo esc_attr( $valor( 'convoca_gateway_email' ) ); ?>"
 										placeholder="Ej: cliente@email.com">
 								<p class="description">Pre-rellena el email en el formulario de pago</p>
 							</td>
@@ -175,7 +199,7 @@ class Admin_Generador {
 							</th>
 							<td>
 								<textarea name="convoca_gateway_params" id="convoca_gateway_params" rows="4" class="large-text"
-											placeholder="referencia=12345&#10;factura=ABC-001&#10;concepto_extra=Pago mensual"></textarea>
+											placeholder="referencia=12345&#10;factura=ABC-001&#10;concepto_extra=Pago mensual"><?php echo esc_textarea( $valor( 'convoca_gateway_params' ) ); ?></textarea>
 								<p class="description">Clave=Valor por línea. Se mostrarán en el formulario como datos adicionales.</p>
 							</td>
 						</tr>
@@ -186,12 +210,31 @@ class Admin_Generador {
 							</th>
 							<td>
 								<input type="date" name="convoca_gateway_expires" id="convoca_gateway_expires" class="regular-text"
+										value="<?php echo esc_attr( $valor( 'convoca_gateway_expires' ) ); ?>"
 										min="<?php echo esc_attr( (string) wp_date( 'Y-m-d', strtotime( '+1 day' ) ) ); ?>">
-								<p class="description">Dejar vacío para usar la validez por defecto (7 días)</p>
+								<p class="description">
+									<?php
+									/* translators: %d: días de validez por defecto. */
+									echo esc_html( sprintf( __( 'Dejar vacío para usar la validez por defecto (%d días)', 'convoca-gateway' ), $dias_defecto ) );
+									?>
+								</p>
 								<label style="display: block; margin-top: 10px;">
-									<input type="checkbox" name="convoca_gateway_never_expires" id="convoca_gateway_never_expires" value="1">
+									<input type="checkbox" name="convoca_gateway_never_expires" id="convoca_gateway_never_expires" value="1" <?php checked( ! empty( $valores['convoca_gateway_never_expires'] ) ); ?>>
 									<?php esc_html_e( 'El enlace no caduca nunca', 'convoca-gateway' ); ?>
 								</label>
+							</td>
+						</tr>
+
+						<tr>
+							<th scope="row">
+								<label for="convoca_gateway_confirmar_donativo"><?php esc_html_e( 'Enlace de donativo', 'convoca-gateway' ); ?></label>
+							</th>
+							<td>
+								<label>
+									<input type="checkbox" name="convoca_gateway_confirmar_donativo" id="convoca_gateway_confirmar_donativo" value="1"<?php echo $autofocus( 'convoca_gateway_confirmar_donativo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- atributo fijo. ?> <?php checked( ! empty( $valores['convoca_gateway_confirmar_donativo'] ) ); ?>>
+									<?php esc_html_e( 'Crear enlace de donativo de importe libre (sin caducidad)', 'convoca-gateway' ); ?>
+								</label>
+								<p class="description"><?php esc_html_e( 'Márcalo si dejas el importe vacío a propósito: el enlace nace sin importe y sin caducidad.', 'convoca-gateway' ); ?></p>
 							</td>
 						</tr>
 					</table>
@@ -264,8 +307,13 @@ class Admin_Generador {
 					<li>El enlace permite al cliente realizar el pago directamente desde cualquier dispositivo.</li>
 					<li>Si seleccionas "Cualquiera", el cliente podrá elegir entre tarjeta, Bizum o transferencia.</li>
 					<li>Los parámetros personalizados se mostrarán como texto informativo en el formulario.</li>
-					<li>El enlace caducará automáticamente en la fecha seleccionada o a los 7 días si no se especifica.</li>
-					<li>Una vez completado el pago, el enlace ya no será válido.</li>
+					<li>
+						<?php
+						/* translators: %d: días de validez por defecto. */
+						echo esc_html( sprintf( __( 'El enlace caducará en la fecha seleccionada o a los %d días (ajuste vigente) si no se especifica.', 'convoca-gateway' ), $dias_defecto ) );
+						?>
+					</li>
+					<li>El enlace es una plantilla reutilizable: cada pago con él emite un cobro independiente y no se gasta al usarlo.</li>
 				</ul>
 			</div>
 		</div>
@@ -283,14 +331,20 @@ class Admin_Generador {
 		$open_amount = ( '' === $raw_amount ); // Sin cantidad = enlace de donativo de importe libre.
 		$amount      = (float) $raw_amount;
 
+		// Un envío vacío creaba un enlace de donativo eterno sin avisar: ahora hay que confirmarlo
+		// con la casilla del formulario (#109).
+		if ( $open_amount && empty( $post['convoca_gateway_confirmar_donativo'] ) ) {
+			return new \WP_Error( 'confirmar_donativo', 'Un enlace sin importe es un enlace de donativo de importe libre y sin caducidad. Marca «Crear enlace de donativo» si es lo que quieres.' );
+		}
+
 		if ( ! $open_amount && $amount < 0.50 ) {
-			return new \WP_Error( 'invalid_amount', 'El importe mínimo es 0.50€' );
+			return new \WP_Error( 'invalid_amount', 'El importe mínimo es 0,50 €.' );
 		}
 
 		$concepto = sanitize_text_field( $post['convoca_gateway_concepto'] ?? '' );
 		if ( empty( $concepto ) ) {
 			if ( ! $open_amount ) {
-				return new \WP_Error( 'missing_concept', 'El concepto es obligatorio' );
+				return new \WP_Error( 'missing_concept', 'El concepto es obligatorio.' );
 			}
 
 			$concepto = __( 'Donativo', 'convoca-gateway' );

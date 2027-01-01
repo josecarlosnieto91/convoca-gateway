@@ -73,6 +73,55 @@ class AdminGeneradorPantallaTest extends TestCase
             'concepto vacío sin donativo'   => [['convoca_gateway_amount' => '10'], 'missing_concept'],
             'concepto demasiado largo'      => [['convoca_gateway_amount' => '10', 'convoca_gateway_concepto' => str_repeat('a', 126)], 'long_concept'],
             'método desconocido'            => [['convoca_gateway_amount' => '10', 'convoca_gateway_concepto' => 'Cuota', 'convoca_gateway_method' => 'criptomoneda'], 'invalid_method'],
+            'envío vacío sin confirmar'     => [[], 'confirmar_donativo'],
         ];
+    }
+
+    /**
+     * Tras un error, lo tecleado se conserva y el foco va al campo que falla (#109).
+     */
+    public function test_un_error_conserva_lo_tecleado_y_lleva_el_foco(): void
+    {
+        $_POST = [
+            'convoca_gateway_generate_link' => '1',
+            'convoca_gateway_generate_link_nonce' => 'nonce',
+            'convoca_gateway_amount'        => '10',
+            'convoca_gateway_concepto'      => '',
+            'convoca_gateway_email'         => 'cliente@example.test',
+        ];
+        $_GET = [];
+        $GLOBALS['__gw_nonce_ok'] = true;
+
+        ob_start();
+        (new Admin_Generador())->render_page();
+        $html = (string) ob_get_clean();
+        $_POST = [];
+
+        $this->assertStringContainsString('El concepto es obligatorio.', $html);
+        $this->assertMatchesRegularExpression('/name="convoca_gateway_amount"[^>]*value="10"/', $html, 'no se pierde el importe tecleado');
+        $this->assertMatchesRegularExpression('/name="convoca_gateway_email"[^>]*value="cliente@example\.test"/', $html, 'ni el email');
+        $this->assertMatchesRegularExpression('/id="convoca_gateway_concepto"[^>]*autofocus|autofocus[^>]*id="convoca_gateway_concepto"/', $html, 'el foco va al campo que falla');
+    }
+
+    /**
+     * La ayuda del generador dice la verdad y la caducidad sale del ajuste (#109).
+     */
+    public function test_la_ayuda_no_miente_y_caducidad_sale_del_ajuste(): void
+    {
+        include_once dirname(__DIR__, 2) . '/includes/Link_Expiry.php';
+        $GLOBALS['__gw_options'] = ['convoca_gateway_settings' => ['link_expiry_days' => 12]];
+        $_POST = [];
+        $_GET  = [];
+
+        ob_start();
+        (new Admin_Generador())->render_page();
+        $html = (string) ob_get_clean();
+        $GLOBALS['__gw_options'] = [];
+
+        $this->assertStringNotContainsString('ya no será válido', $html, 'el enlace es una plantilla: no se gasta');
+        $this->assertStringContainsString('12 días', $html, 'la caducidad de la ayuda sale del ajuste vigente');
+        $this->assertStringContainsString('Importe (€)', $html, 'la etiqueta es la misma que en la edición');
+        $this->assertStringNotContainsString('Cantidad (€)', $html);
+        $this->assertStringContainsString('convoca_gateway_confirmar_donativo', $html, 'la casilla de confirmación está en el formulario');
     }
 }

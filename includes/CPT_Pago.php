@@ -602,7 +602,7 @@ class CPT_Pago {
 		// Enlace de donativo: nace sin importe, porque lo decide quien aporta en la
 		// página pública. Es el único caso en que no se exige el mínimo.
 		if ( ! $open_amount && $amount_cents < 50 ) {
-			return new \WP_Error( 'invalid_amount', __( 'El importe mínimo es 0.50€', 'convoca-gateway' ) );
+			return new \WP_Error( 'invalid_amount', __( 'El importe mínimo es 0,50 €.', 'convoca-gateway' ) );
 		}
 
 		$licencia = self::comprobar_licencia();
