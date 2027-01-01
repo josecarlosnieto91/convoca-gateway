@@ -50,9 +50,12 @@ final class Admin_Payments_Detail {
 	 * @return void
 	 */
 	public function render( int $id, array $meta, array $logs ): void {
+		$es_enlace = 'link_payment' === (string) ( $meta['origin'] ?? '' );
+		/* translators: %s: número de pedido. */
+		$titulo = sprintf( $es_enlace ? __( 'Enlace #%s', 'convoca-gateway' ) : __( 'Pago #%s', 'convoca-gateway' ), (string) ( $meta['order_id'] ?? '' ) );
 		?>
 		<div class="wrap">
-			<h1><?php printf( esc_html__( 'Pago #%s', 'convoca-gateway' ), esc_html( (string) ( $meta['order_id'] ?? '' ) ) ); ?></h1>
+			<h1><?php echo esc_html( $titulo ); ?></h1>
 			<a href="<?php echo esc_url( admin_url( 'admin.php?page=conv-gateway-payments' ) ); ?>" class="button">&lsaquo; <?php echo esc_html__( 'Volver al listado', 'convoca-gateway' ); ?></a>
 
 			<div id="poststuff">
@@ -117,13 +120,14 @@ final class Admin_Payments_Detail {
 	private function filas_base( array $meta ): string {
 		// Pares en vez de un array con claves: las claves con acento hacen que PHPCS cuente distinto
 		// en el runner y en local (bytes contra caracteres) y desalinea las flechas.
-		$filas = array(
-			array( __( 'ID Pedido', 'convoca-gateway' ), '<code>' . esc_html( (string) ( $meta['order_id'] ?? '' ) ) . '</code>' ),
+		$origen_id = (int) ( $meta['origin_id'] ?? 0 );
+		$filas     = array(
+			array( __( 'Pedido', 'convoca-gateway' ), '<code>' . esc_html( (string) ( $meta['order_id'] ?? '' ) ) . '</code>' ),
 			array( __( 'Estado', 'convoca-gateway' ), CPT_Pago::badge( (string) ( $meta['status'] ?? '' ) ) ),
 			array( __( 'Importe', 'convoca-gateway' ), '<strong>' . CPT_Pago::format_amount( (int) ( $meta['amount_cents'] ?? 0 ) ) . '</strong>' ),
 			array( __( 'Método', 'convoca-gateway' ), esc_html( CPT_Pago::method_label( (string) ( $meta['method'] ?? '' ) ) ) ),
-			array( __( 'Origen', 'convoca-gateway' ), esc_html( CPT_Pago::origin_label( (string) ( $meta['origin'] ?? '' ) ) ) . ' (#' . (int) ( $meta['origin_id'] ?? 0 ) . ')' ),
-			array( __( 'Descripción producto', 'convoca-gateway' ), esc_html( (string) ( $meta['product_desc'] ?? '' ) ) ),
+			array( __( 'Origen', 'convoca-gateway' ), esc_html( CPT_Pago::origin_label( (string) ( $meta['origin'] ?? '' ) ) ) . ( $origen_id > 0 ? ' (#' . $origen_id . ')' : '' ) ),
+			array( __( 'Concepto', 'convoca-gateway' ), esc_html( (string) ( $meta['product_desc'] ?? '' ) ) ),
 			array( __( 'Código Autorización', 'convoca-gateway' ), esc_html( (string) ( $meta['redsys_auth_code'] ?? '' ) ?: '—' ) ),
 		);
 
@@ -217,6 +221,12 @@ final class Admin_Payments_Detail {
 	 * @return string HTML.
 	 */
 	private function caja_acciones( int $id, array $meta ): string {
+		// Una plantilla de enlace no es un cobro: no se confirma a mano, no se reenvía un recibo
+		// ni se marca como donación. Se ofrece su URL y el acceso a editarla (#116).
+		if ( 'link_payment' === (string) ( $meta['origin'] ?? '' ) ) {
+			return $this->caja_enlace( $id );
+		}
+
 		$estado = (string) ( $meta['status'] ?? '' );
 		$pagado = 'paid' === $estado;
 		// «Confirmar pago manual» solo tiene sentido mientras el pago espera cobro. En un reembolsado
@@ -240,6 +250,34 @@ final class Admin_Payments_Detail {
 				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- idem.
 				echo $this->enlace_origen( $meta );
 				?>
+			</div>
+		</div>
+		<?php
+
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * La caja de una plantilla de enlace: su URL para copiar y el acceso a editar (#116).
+	 *
+	 * @param int $id Enlace (plantilla).
+	 * @return string HTML.
+	 */
+	private function caja_enlace( int $id ): string {
+		$token = (string) get_post_meta( $id, '_convoca_link_key', true );
+		$url   = Payment_Handler::build_payment_url( $id, $token );
+
+		ob_start();
+		?>
+		<div class="postbox">
+			<h2 class="hndle"><span><?php esc_html_e( 'Enlace de pago', 'convoca-gateway' ); ?></span></h2>
+			<div class="inside">
+				<p><?php esc_html_e( 'Esta ficha es una plantilla de enlace, no un cobro: cada pago con ella emite un cobro independiente.', 'convoca-gateway' ); ?></p>
+				<label class="screen-reader-text" for="convoca_gateway_enlace_url"><?php esc_html_e( 'URL del enlace', 'convoca-gateway' ); ?></label>
+				<input type="text" id="convoca_gateway_enlace_url" class="large-text code" readonly value="<?php echo esc_url( $url ); ?>" onclick="this.select();">
+				<p>
+					<a class="button button-primary" href="<?php echo esc_url( admin_url( 'admin.php?page=conv-gateway-links&action=edit&id=' . $id ) ); ?>"><?php esc_html_e( 'Editar enlace', 'convoca-gateway' ); ?></a>
+				</p>
 			</div>
 		</div>
 		<?php

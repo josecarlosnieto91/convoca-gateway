@@ -567,10 +567,27 @@ class Admin_Payments extends \WP_List_Table {
 	public function render_detail(): void {
 		$id = (int) ( wp_unslash( $_GET['id'] ?? 0 ) );
 		if ( ! $id || 'pago' !== get_post_type( $id ) ) {
-			wp_die( esc_html__( 'Pago no encontrado.', 'convoca-gateway' ) );
+			wp_die(
+				esc_html__( 'Pago no encontrado.', 'convoca-gateway' ),
+				esc_html__( 'Pago no encontrado', 'convoca-gateway' )
+			);
 		}
 
 		$meta = CPT_Pago::get_meta( $id );
+
+		// La ficha es una subpágina oculta sin título propio: la pestaña salía vacía (#116).
+		$titulo_documento = sprintf( __( 'Pago %s', 'convoca-gateway' ), (string) ( $meta['order_id'] ?? '' ) );
+		add_filter(
+			'admin_title',
+			static function ( $admin_title, $title = '' ) use ( $titulo_documento ) {
+				$sitio = (string) get_bloginfo( 'name', 'display' );
+
+				return '' !== $sitio ? $titulo_documento . ' ‹ ' . $sitio : $titulo_documento;
+			},
+			10,
+			2
+		);
+
 		$logs = \Convoca\Core\Logger::get_logs(
 			array(
 				'object_id' => $id,
