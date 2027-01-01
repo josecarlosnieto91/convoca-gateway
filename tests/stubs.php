@@ -667,6 +667,43 @@ if ( ! function_exists( 'update_meta_cache' ) ) {
 			$GLOBALS['__gw_settings_errors'][] = compact( 'setting', 'code', 'message', 'type' );
 		}
 	}
+	if ( ! function_exists( 'settings_errors' ) ) {
+		/**
+		 * Doble de settings_errors(): pinta los errores de ajustes guardados en el global y en el
+		 * transitorio `settings_errors` (como WordPress tras pasar por options.php).
+		 *
+		 * @param string $setting        Slug del ajuste o '' para todos.
+		 * @param bool   $sanitize       Sin uso.
+		 * @param bool   $hide_on_update Sin uso.
+		 * @return void
+		 */
+		function settings_errors( $setting = '', $sanitize = false, $hide_on_update = false ) {
+			$errores = array_merge(
+				(array) ( $GLOBALS['__gw_settings_errors'] ?? array() ),
+				(array) ( $GLOBALS['__gw_transients']['settings_errors'] ?? array() )
+			);
+			$html = '';
+			foreach ( $errores as $error ) {
+				if ( '' !== $setting && ( $error['setting'] ?? '' ) !== $setting ) {
+					continue;
+				}
+				$clase = 'error' === ( $error['type'] ?? '' ) ? 'notice-error' : 'notice-success';
+				$html .= '<div class="notice ' . $clase . '"><p>' . (string) ( $error['message'] ?? '' ) . '</p></div>';
+			}
+			$GLOBALS['__gw_settings_errors_pintados'] = $html;
+			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- doble de pruebas.
+		}
+	}
+	if ( ! function_exists( 'settings_fields' ) ) {
+		function settings_fields( $option_group ) {
+			echo '<input type="hidden" name="option_page" value="' . htmlspecialchars( (string) $option_group, ENT_QUOTES ) . '">';
+		}
+	}
+	if ( ! function_exists( 'do_settings_sections' ) ) {
+		function do_settings_sections( $page ) {
+			return true;
+		}
+	}
 	if ( ! function_exists( 'sanitize_textarea_field' ) ) {
 		function sanitize_textarea_field( $text ) {
 			return trim( strip_tags( (string) $text ) );

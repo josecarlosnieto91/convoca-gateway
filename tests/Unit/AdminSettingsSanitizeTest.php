@@ -420,4 +420,51 @@ class AdminSettingsSanitizeTest extends TestCase
         $this->assertStringStartsWith('enc:', (string) $salida['secret_key']);
         $this->assertNotSame('clave-de-pruebas-123456', $salida['secret_key']);
     }
+
+    // ── un valor inválido no sustituye al bueno y la pantalla lo dice (#106) ────────────
+
+    public function test_un_fuc_invalido_no_sustituye_al_guardado(): void
+    {
+        $GLOBALS['__gw_options']['convoca_gateway_settings'] = ['merchant_code' => '999008881', 'terminal' => '001'];
+
+        $salida = $this->ajustes()->sanitize(['_tab' => 'general', 'merchant_code' => '12345']);
+
+        $this->assertContains('convoca_gateway_validation', $this->errores());
+        $this->assertSame('999008881', $salida['merchant_code'], 'el FUC malo no puede sustituir al bueno');
+    }
+
+    public function test_un_terminal_invalido_no_sustituye_al_guardado(): void
+    {
+        $GLOBALS['__gw_options']['convoca_gateway_settings'] = ['merchant_code' => '999008881', 'terminal' => '001'];
+
+        $salida = $this->ajustes()->sanitize(['_tab' => 'general', 'terminal' => 'abc']);
+
+        $this->assertContains('convoca_gateway_validation', $this->errores());
+        $this->assertSame('001', $salida['terminal']);
+    }
+
+    public function test_la_pantalla_de_ajustes_pinta_los_errores_de_validacion(): void
+    {
+        if (!defined('CONVOCA_IMAGES_URL')) {
+            define('CONVOCA_IMAGES_URL', 'https://example.test/wp-content/plugins/convoca-core/assets/images/');
+        }
+        $GLOBALS['__gw_caps'] = ['manage_options' => true];
+        $GLOBALS['__gw_transients']['settings_errors'] = [
+            [
+                'setting' => 'convoca_gateway_settings',
+                'code'    => 'convoca_gateway_validation',
+                'message' => 'El código de comercio debe tener exactamente 9 dígitos.',
+                'type'    => 'error',
+            ],
+        ];
+        $_GET = ['page' => 'conv-gateway-settings', 'tab' => 'general'];
+
+        ob_start();
+        $this->ajustes()->render_page();
+        $html = (string) ob_get_clean();
+        unset($GLOBALS['__gw_transients']['settings_errors']);
+
+        $this->assertStringContainsString('El código de comercio debe tener exactamente 9 dígitos.', $html, 'sin settings_errors() el error se pierde');
+        $this->assertStringContainsString('notice-error', $html);
+    }
 }

@@ -650,12 +650,16 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		$merchant_code = $locked ? (string) ( $old_settings['merchant_code'] ?? '' ) : sanitize_text_field( $campo( 'merchant_code' ) );
 		if ( ! empty( $merchant_code ) && ! preg_match( '/^\d{9}$/', $merchant_code ) ) {
 			$errors[] = __( 'El código de comercio debe tener exactamente 9 dígitos.', 'convoca-gateway' );
+			// Un FUC malo no puede sustituir al bueno: con el cifrado en marcha se guardaría y se
+			// cobraría con un comercio que Redsys no conoce (#106).
+			$merchant_code = (string) ( $old_settings['merchant_code'] ?? '' );
 		}
 
 		// Validate terminal: must be numeric, max 3 digits.
 		$terminal = $locked ? (string) ( $old_settings['terminal'] ?? '001' ) : sanitize_text_field( $campo( 'terminal', '001' ) );
 		if ( ! empty( $terminal ) && ! preg_match( '/^\d{1,3}$/', $terminal ) ) {
 			$errors[] = __( 'El número de terminal debe tener entre 1 y 3 dígitos.', 'convoca-gateway' );
+			$terminal = (string) ( $old_settings['terminal'] ?? '001' );
 		}
 
 		// Validate environment.
@@ -755,6 +759,12 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		$active_tab = wp_unslash( $_GET['tab'] ?? 'general' );
 		?>
 		<div class="wrap conv-gateway-settings-wrap">
+			<?php
+			// Los errores de validación de `sanitize()` y los del cifrado de core viven en el
+			// transitorio `settings_errors`: sin esta llamada no se pinta ninguno y guardar «no
+			// hace nada» sin decir por qué (#106).
+			settings_errors();
+			?>
 			<div class="conv-gateway-admin-header" style="display: flex; align-items: center; gap: 20px; margin-bottom: 20px;">
 				<img src="<?php echo esc_url( CONVOCA_IMAGES_URL . 'logo.png' ); ?>" alt="Convoca Gateway" style="width: 80px; height: 80px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
 				<div>
