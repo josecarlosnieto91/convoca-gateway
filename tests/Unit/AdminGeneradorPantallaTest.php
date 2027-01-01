@@ -124,4 +124,65 @@ class AdminGeneradorPantallaTest extends TestCase
         $this->assertStringNotContainsString('Cantidad (€)', $html);
         $this->assertStringContainsString('convoca_gateway_confirmar_donativo', $html, 'la casilla de confirmación está en el formulario');
     }
+
+    /**
+     * El campo readonly con la URL generada tiene nombre accesible y su id es único (#122).
+     */
+    public function test_el_enlace_generado_tiene_nombre_accesible(): void
+    {
+        $previo = [
+            'posts'   => $GLOBALS['_wp_stores']['posts'] ?? [],
+            'meta'    => $GLOBALS['__gw_meta'] ?? [],
+            'options' => $GLOBALS['__gw_options'] ?? [],
+            'post'    => $_POST,
+            'get'     => $_GET,
+            'nonce'   => $GLOBALS['__gw_nonce_ok'] ?? null,
+        ];
+        $GLOBALS['_wp_stores']['posts'] = [];
+        $GLOBALS['__gw_meta']           = [];
+        $GLOBALS['__gw_options']        = [];
+        $GLOBALS['_wp_stub_next_id']    = 4000;
+        $GLOBALS['__gw_nonce_ok']       = true;
+        $_GET                           = [];
+        $_POST                          = [
+            'convoca_gateway_generate_link'       => '1',
+            'convoca_gateway_generate_link_nonce' => 'nonce',
+            'convoca_gateway_amount'              => '12.50',
+            'convoca_gateway_concepto'            => 'Taller de prueba',
+            'convoca_gateway_method'              => 'tarjeta',
+        ];
+
+        ob_start();
+        (new Admin_Generador())->render_page();
+        $html = (string) ob_get_clean();
+
+        $_POST = $previo['post'];
+        $_GET  = $previo['get'];
+        $GLOBALS['_wp_stores']['posts'] = $previo['posts'];
+        $GLOBALS['__gw_meta']           = $previo['meta'];
+        $GLOBALS['__gw_options']        = $previo['options'];
+        unset($GLOBALS['_wp_stub_next_id']);
+        if (null === $previo['nonce']) {
+            unset($GLOBALS['__gw_nonce_ok']);
+        } else {
+            $GLOBALS['__gw_nonce_ok'] = $previo['nonce'];
+        }
+
+        $this->assertStringContainsString('id="convoca_gateway_generated_link"', $html, 'se ha generado el enlace');
+        $this->assertMatchesRegularExpression(
+            '/<label[^>]*for="convoca_gateway_generated_link"[^>]*>\s*Enlace generado\s*<\/label>/',
+            $html,
+            'el input readonly tiene <label for> con su nombre accesible'
+        );
+        $this->assertMatchesRegularExpression(
+            '/<label[^>]*for="convoca_gateway_generated_link"[^>]*>.*?<\/label>\s*<input[^>]*id="convoca_gateway_generated_link"/s',
+            $html,
+            'la etiqueta está asociada al campo'
+        );
+        $this->assertSame(
+            1,
+            preg_match_all('/id="convoca_gateway_generated_link"/', $html),
+            'el id del campo es único en la pantalla'
+        );
+    }
 }

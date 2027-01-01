@@ -251,6 +251,7 @@ class Admin_Generador {
 				<h2><?php esc_html_e( 'Enlace generado', 'convoca-gateway' ); ?></h2>
 				<p><?php esc_html_e( 'Copia este enlace y envíaselo al cliente:', 'convoca-gateway' ); ?></p>
 				<div class="conv-gateway-link-output">
+					<label class="screen-reader-text" for="convoca_gateway_generated_link"><?php esc_html_e( 'Enlace generado', 'convoca-gateway' ); ?></label>
 					<input type="text" value="<?php echo esc_attr( $generated_link ); ?>" readonly class="large-text" id="convoca_gateway_generated_link">
 					<button type="button" class="button" onclick="convoca_gateway_copy_link()">
 						<?php esc_html_e( 'Copiar al portapapeles', 'convoca-gateway' ); ?>
