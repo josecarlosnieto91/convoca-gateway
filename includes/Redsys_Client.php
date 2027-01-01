@@ -930,17 +930,9 @@ class Redsys_Client {
 
 		// Igual que en charge_token(): la firma acredita que la respuesta viene de Redsys, no que sea
 		// la devolución que pedimos. Se cotejan pedido e importe antes de darla por aceptada (#94).
-		$pedido_devuelto  = (string) ( $decoded['Ds_Order'] ?? '' );
-		$importe_devuelto = (string) ( $decoded['Ds_Amount'] ?? '' );
-
-		if ( '' !== $pedido_devuelto && $pedido_devuelto !== $order ) {
-			\Convoca\Core\Logger::error( "Respuesta REST de otro pedido en devolución: se pidió $order y llegó $pedido_devuelto.", 'Gateway/Redsys' );
-			return new \WP_Error( 'order_mismatch', 'La respuesta del TPV no corresponde a este pedido' );
-		}
-
-		if ( '' !== $importe_devuelto && (int) $importe_devuelto !== $cents ) {
-			\Convoca\Core\Logger::error( "Importe REST inesperado en devolución del pedido $order: se pidió $cents y llegó $importe_devuelto.", 'Gateway/Redsys' );
-			return new \WP_Error( 'amount_mismatch', 'La respuesta del TPV no corresponde a este importe' );
+		$cotejo = self::comprobar_respuesta_devolucion( $decoded, $order, $cents );
+		if ( null !== $cotejo ) {
+			return $cotejo;
 		}
 
 		$response_code = (string) ( $decoded['Ds_Response'] ?? '9999' );
@@ -956,5 +948,30 @@ class Redsys_Client {
 			'order_id' => $order,
 			'decoded'  => $decoded,
 		);
+	}
+
+	/**
+	 * Coteja la respuesta firmada de una devolución con el pedido e importe pedidos (#94).
+	 *
+	 * @param array<string, mixed> $decoded Parámetros de la respuesta ya verificada.
+	 * @param string               $order   Pedido que se pidió devolver.
+	 * @param int                  $cents   Importe pedido, en céntimos.
+	 * @return \WP_Error|null Error si no cuadra; null si es nuestra.
+	 */
+	private static function comprobar_respuesta_devolucion( array $decoded, string $order, int $cents ): ?\WP_Error {
+		$pedido_devuelto  = (string) ( $decoded['Ds_Order'] ?? '' );
+		$importe_devuelto = (string) ( $decoded['Ds_Amount'] ?? '' );
+
+		if ( '' !== $pedido_devuelto && $pedido_devuelto !== $order ) {
+			\Convoca\Core\Logger::error( "Respuesta REST de otro pedido en devolución: se pidió $order y llegó $pedido_devuelto.", 'Gateway/Redsys' );
+			return new \WP_Error( 'order_mismatch', 'La respuesta del TPV no corresponde a este pedido' );
+		}
+
+		if ( '' !== $importe_devuelto && (int) $importe_devuelto !== $cents ) {
+			\Convoca\Core\Logger::error( "Importe REST inesperado en devolución del pedido $order: se pidió $cents y llegó $importe_devuelto.", 'Gateway/Redsys' );
+			return new \WP_Error( 'amount_mismatch', 'La respuesta del TPV no corresponde a este importe' );
+		}
+
+		return null;
 	}
 }

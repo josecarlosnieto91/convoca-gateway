@@ -327,19 +327,12 @@ class Admin_Generador {
 	 * @return array<string, mixed>
 	 */
 	private function process_generation( array $post ): array|\WP_Error {
-		$raw_amount  = trim( (string) ( $post['convoca_gateway_amount'] ?? '' ) );
-		$open_amount = ( '' === $raw_amount ); // Sin cantidad = enlace de donativo de importe libre.
-		$amount      = (float) $raw_amount;
-
-		// Un envío vacío creaba un enlace de donativo eterno sin avisar: ahora hay que confirmarlo
-		// con la casilla del formulario (#109).
-		if ( $open_amount && empty( $post['convoca_gateway_confirmar_donativo'] ) ) {
-			return new \WP_Error( 'confirmar_donativo', 'Un enlace sin importe es un enlace de donativo de importe libre y sin caducidad. Marca «Crear enlace de donativo» si es lo que quieres.' );
+		$a_importe = $this->resolver_importe( $post );
+		if ( is_wp_error( $a_importe ) ) {
+			return $a_importe;
 		}
-
-		if ( ! $open_amount && $amount < 0.50 ) {
-			return new \WP_Error( 'invalid_amount', 'El importe mínimo es 0,50 €.' );
-		}
+		$amount      = $a_importe['amount'];
+		$open_amount = $a_importe['open_amount'];
 
 		$concepto = sanitize_text_field( $post['convoca_gateway_concepto'] ?? '' );
 		if ( empty( $concepto ) ) {
@@ -390,6 +383,33 @@ class Admin_Generador {
 		return array(
 			'pago_id' => $pago_id,
 			'url'     => $url,
+		);
+	}
+
+	/**
+	 * Importe del enlace: fijo (mínimo 0,50 €) o donativo de importe libre confirmado con la casilla (#109).
+	 *
+	 * @param array<string, mixed> $post Datos del formulario.
+	 * @return array{amount: float, open_amount: bool}|\WP_Error
+	 */
+	private function resolver_importe( array $post ): array|\WP_Error {
+		$raw_amount  = trim( (string) ( $post['convoca_gateway_amount'] ?? '' ) );
+		$open_amount = ( '' === $raw_amount ); // Sin cantidad = enlace de donativo de importe libre.
+
+		// Un envío vacío creaba un enlace de donativo eterno sin avisar: ahora hay que confirmarlo
+		// con la casilla del formulario (#109).
+		if ( $open_amount && empty( $post['convoca_gateway_confirmar_donativo'] ) ) {
+			return new \WP_Error( 'confirmar_donativo', 'Un enlace sin importe es un enlace de donativo de importe libre y sin caducidad. Marca «Crear enlace de donativo» si es lo que quieres.' );
+		}
+
+		$amount = (float) $raw_amount;
+		if ( ! $open_amount && $amount < 0.50 ) {
+			return new \WP_Error( 'invalid_amount', 'El importe mínimo es 0,50 €.' );
+		}
+
+		return array(
+			'amount'      => $amount,
+			'open_amount' => $open_amount,
 		);
 	}
 

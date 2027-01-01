@@ -285,20 +285,7 @@ class Admin_Payments extends \WP_List_Table {
 
 		// Origen: «Socio/a» incluye también el slug legacy `socios` (#107).
 		if ( ! empty( $get_data['origin_filter'] ) ) {
-			$origen    = sanitize_text_field( (string) $get_data['origin_filter'] );
-			$slugs     = CPT_Pago::origin_slugs( $origen );
-			$condicion = count( $slugs ) > 1
-				? array(
-					'key'     => '_convoca_origin',
-					'value'   => $slugs,
-					'compare' => 'IN',
-				)
-				: array(
-					'key'   => '_convoca_origin',
-					'value' => $slugs[0],
-				);
-
-			$args['meta_query'][] = $condicion;
+			$args['meta_query'][] = self::condicion_origen( sanitize_text_field( (string) $get_data['origin_filter'] ) );
 		}
 
 		$rango = Payment_Date_Filter::meta( $get_data );
@@ -307,6 +294,27 @@ class Admin_Payments extends \WP_List_Table {
 		}
 
 		return $args;
+	}
+
+	/**
+	 * Condición de meta_query para un filtro de origen, con sus slugs legacy (#107).
+	 *
+	 * @param string $origen Origen canónico del filtro.
+	 * @return array<string, mixed>
+	 */
+	private static function condicion_origen( string $origen ): array {
+		$slugs = CPT_Pago::origin_slugs( $origen );
+
+		return count( $slugs ) > 1
+			? array(
+				'key'     => '_convoca_origin',
+				'value'   => $slugs,
+				'compare' => 'IN',
+			)
+			: array(
+				'key'   => '_convoca_origin',
+				'value' => $slugs[0],
+			);
 	}
 
 	/**
@@ -601,6 +609,23 @@ class Admin_Payments extends \WP_List_Table {
 	}
 
 	/**
+	 * Reenvía el correo de confirmación y dice si salió (#95).
+	 *
+	 * @param int $id Pago.
+	 * @return void
+	 */
+	private function accion_reenviar_email( int $id ): void {
+		$reenviado = (bool) apply_filters( 'convoca_gateway_resend_email', false, $id );
+		if ( $reenviado ) {
+			$correo = (string) get_post_meta( $id, '_convoca_payer_email', true );
+			/* translators: %s: email address. */
+			echo '<div class="updated"><p>' . esc_html( sprintf( __( 'Email de confirmación reenviado a %s.', 'convoca-gateway' ), $correo ) ) . '</p></div>';
+			return;
+		}
+		echo '<div class="error"><p>' . esc_html__( 'No se pudo reenviar el email de confirmación: el pago no está completado, no tiene correo del pagador o el envío ha fallado.', 'convoca-gateway' ) . '</p></div>';
+	}
+
+	/**
 	 * Las cuatro acciones de la ficha: reenvío, devolución, pago manual y donación.
 	 *
 	 * Estaban dentro de `render_detail()` y le daban complejidad 26; aquí cada una es una rama
@@ -620,14 +645,7 @@ class Admin_Payments extends \WP_List_Table {
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- cada rama verifica su nonce con check_admin_referer().
 		if ( isset( $_POST['convoca_gateway_resend_email'] ) && check_admin_referer( 'convoca_gateway_resend_' . $id ) ) {
-			$reenviado = (bool) apply_filters( 'convoca_gateway_resend_email', false, $id );
-			if ( $reenviado ) {
-				$correo = (string) get_post_meta( $id, '_convoca_payer_email', true );
-				/* translators: %s: email address. */
-				echo '<div class="updated"><p>' . esc_html( sprintf( __( 'Email de confirmación reenviado a %s.', 'convoca-gateway' ), $correo ) ) . '</p></div>';
-			} else {
-				echo '<div class="error"><p>' . esc_html__( 'No se pudo reenviar el email de confirmación: el pago no está completado, no tiene correo del pagador o el envío ha fallado.', 'convoca-gateway' ) . '</p></div>';
-			}
+			$this->accion_reenviar_email( $id );
 		}
 
 		if ( isset( $_POST['convoca_gateway_refund_payment'] ) && check_admin_referer( 'convoca_gateway_refund_' . $id ) ) {
