@@ -166,9 +166,15 @@ class Receipt_View {
 	 */
 	public static function html( array $datos ): string {
 		// El recibo es un documento del sitio: su acento sale del ajuste, no de una constante (#16).
-		$acento = class_exists( '\\Convoca\\Core\\Site_Settings' )
+		$acento = class_exists( '\Convoca\Core\Site_Settings' )
 			? \Convoca\Core\Site_Settings::color( 'acento', '#2271b1' )
 			: '#2271b1';
+
+		// La pestaña del navegador siempre lleva nombre: en la página de error estaba vacía (#112).
+		$sitio      = (string) get_bloginfo( 'name' );
+		$titulo_doc = isset( $datos['error'] )
+			? __( 'Recibo no disponible', 'convoca-gateway' ) . ' — ' . $sitio
+			: trim( (string) ( $datos['title'] ?? '' ) . ' ' . (string) ( $datos['number'] ?? '' ) ) . ' — ' . $sitio;
 
 		ob_start();
 		?>
@@ -178,7 +184,7 @@ class Receipt_View {
 	<meta charset="<?php echo esc_attr( get_bloginfo( 'charset' ) ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="robots" content="noindex, nofollow">
-	<title><?php echo esc_html( ( $datos['title'] ?? '' ) . ' ' . ( $datos['number'] ?? '' ) ); ?></title>
+	<title><?php echo esc_html( $titulo_doc ); ?></title>
 	<style>
 		@page { size: A4; margin: 18mm; }
 		* { box-sizing: border-box; }
@@ -205,6 +211,9 @@ class Receipt_View {
 		.acciones { max-width: 210mm; margin: 0 auto 32px; text-align: right; }
 		.acciones button { font: inherit; font-weight: 600; color: #fff; background: <?php echo esc_attr( $acento ); ?>; border: 0; border-radius: 8px; padding: 12px 22px; cursor: pointer; }
 		.error { max-width: 640px; margin: 48px auto; padding: 24px; background: #fff; border-radius: 10px; color: #991b1b; }
+		.error h1 { margin-top: 0; font-size: 22px; }
+		.error__entidad { margin: 0 0 4px; color: #4b5563; font-size: 14px; font-weight: 600; }
+		.error a { color: #135e96; }
 		@media print {
 			body { background: #fff; }
 			.hoja { margin: 0; padding: 0; box-shadow: none; max-width: none; }
@@ -215,8 +224,14 @@ class Receipt_View {
 </head>
 <body>
 		<?php if ( isset( $datos['error'] ) ) : ?>
-	<div class="error"><?php echo esc_html( (string) $datos['error'] ); ?></div>
+	<main class="error">
+		<p class="error__entidad"><?php echo esc_html( $sitio ); ?></p>
+		<h1><?php esc_html_e( 'Recibo no disponible', 'convoca-gateway' ); ?></h1>
+		<p><?php echo esc_html( (string) $datos['error'] ); ?></p>
+		<p><a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Volver a la web', 'convoca-gateway' ); ?></a></p>
+	</main>
 		<?php else : ?>
+	<main>
 	<div class="acciones">
 		<button type="button" onclick="window.print()"><?php esc_html_e( 'Imprimir / Guardar PDF', 'convoca-gateway' ); ?></button>
 	</div>
@@ -306,6 +321,7 @@ class Receipt_View {
 			<span><?php esc_html_e( 'Emitido el', 'convoca-gateway' ); ?> <?php echo esc_html( (string) $datos['issued_at'] ); ?></span>
 		</div>
 	</div>
+	</main>
 		<?php endif; ?>
 </body>
 </html>
