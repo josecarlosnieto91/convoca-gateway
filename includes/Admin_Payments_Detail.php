@@ -121,8 +121,8 @@ final class Admin_Payments_Detail {
 			array( __( 'ID Pedido', 'convoca-gateway' ), '<code>' . esc_html( (string) ( $meta['order_id'] ?? '' ) ) . '</code>' ),
 			array( __( 'Estado', 'convoca-gateway' ), CPT_Pago::badge( (string) ( $meta['status'] ?? '' ) ) ),
 			array( __( 'Importe', 'convoca-gateway' ), '<strong>' . CPT_Pago::format_amount( (int) ( $meta['amount_cents'] ?? 0 ) ) . '</strong>' ),
-			array( __( 'Método', 'convoca-gateway' ), esc_html( ucfirst( (string) ( $meta['method'] ?? '' ) ) ) ),
-			array( __( 'Origen', 'convoca-gateway' ), esc_html( (string) ( $meta['origin'] ?? '' ) ) . ' (#' . (int) ( $meta['origin_id'] ?? 0 ) . ')' ),
+			array( __( 'Método', 'convoca-gateway' ), esc_html( CPT_Pago::method_label( (string) ( $meta['method'] ?? '' ) ) ) ),
+			array( __( 'Origen', 'convoca-gateway' ), esc_html( CPT_Pago::origin_label( (string) ( $meta['origin'] ?? '' ) ) ) . ' (#' . (int) ( $meta['origin_id'] ?? 0 ) . ')' ),
 			array( __( 'Descripción producto', 'convoca-gateway' ), esc_html( (string) ( $meta['product_desc'] ?? '' ) ) ),
 			array( __( 'Código Autorización', 'convoca-gateway' ), esc_html( (string) ( $meta['redsys_auth_code'] ?? '' ) ?: '—' ) ),
 		);

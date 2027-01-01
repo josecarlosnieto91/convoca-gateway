@@ -184,14 +184,8 @@ class Admin_Payments extends \WP_List_Table {
 		}
 		echo '</select>';
 
-		// Origin Filter.
-		$origenes = array(
-			'enroll'   => 'Actividades',
-			'members'  => 'Socio/a',
-			'donativo' => 'Donaciones',
-			'enlace'   => 'Cobros con enlace',
-			'courses'  => 'Cursos',
-		);
+		// Origin Filter: mismo mapa que la columna (`CPT_Pago::origins()`), no una copia (#107).
+		$origenes = CPT_Pago::origins();
 		echo '<select name="origin_filter">';
 		printf( '<option value="">— %s —</option>', esc_html__( 'Todos los orígenes', 'convoca-gateway' ) );
 		foreach ( $origenes as $key => $label ) {
@@ -280,13 +274,29 @@ class Admin_Payments extends \WP_List_Table {
 		// `!=` a secas los dejaría fuera.
 		$args['meta_query']['convoca_sin_enlaces'] = self::condicion_sin_enlaces();
 
-		foreach ( array( 'status', 'method', 'origin' ) as $key ) {
+		foreach ( array( 'status', 'method' ) as $key ) {
 			if ( ! empty( $get_data[ $key . '_filter' ] ) ) {
 				$args['meta_query'][] = array(
 					'key'   => '_convoca_' . $key,
 					'value' => sanitize_text_field( (string) $get_data[ $key . '_filter' ] ),
 				);
 			}
+		}
+
+		// Origen: «Socio/a» incluye también el slug legacy `socios` (#107).
+		if ( ! empty( $get_data['origin_filter'] ) ) {
+			$origen = sanitize_text_field( (string) $get_data['origin_filter'] );
+			$slugs  = CPT_Pago::origin_slugs( $origen );
+			$args['meta_query'][] = count( $slugs ) > 1
+				? array(
+					'key'     => '_convoca_origin',
+					'value'   => $slugs,
+					'compare' => 'IN',
+				)
+				: array(
+					'key'   => '_convoca_origin',
+					'value' => $slugs[0],
+				);
 		}
 
 		$rango = Payment_Date_Filter::meta( $get_data );
