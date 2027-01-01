@@ -309,6 +309,60 @@ class DashboardWidgetTest extends TestCase
 
     // ── los enlaces ───────────────────────────────────────────────────────────────────────
 
+    // ── pagos demo de la pasarela externa (#124) ──────────────────────────────────────────
+
+    public function test_un_pago_demo_no_suma_como_ingreso_del_mes_ni_en_el_reparto(): void
+    {
+        $hoy = gmdate('Y-m-d H:i:s');
+        $GLOBALS['__gw_get_col'] = [101, 102, 103];
+        $GLOBALS['__gw_meta'] = [
+            101 => ['_convoca_amount_cents' => '2500', '_convoca_method' => 'tarjeta', '_convoca_paid_at' => $hoy],
+            // Demo antiguo: `create_payment` dejó `any` y la marca `_ceg_demo=1`.
+            102 => ['_convoca_amount_cents' => '1000', '_convoca_method' => 'any', '_ceg_demo' => '1', '_convoca_paid_at' => $hoy],
+            // Demo actual: método `demo` sin marca propia.
+            103 => ['_convoca_amount_cents' => '5000', '_convoca_method' => 'demo', '_convoca_paid_at' => $hoy],
+        ];
+
+        $html = $this->pintar();
+
+        $guardado = $GLOBALS['__gw_transients']['convoca_gateway_dashboard_stats'];
+        $this->assertSame(2500, $guardado['total_month'], 'solo el pago real suma al total del mes');
+        $this->assertSame(1, $guardado['count_month'], 'los pagos demo no cuentan como pagos del mes');
+        $this->assertSame(1, $guardado['count_today'], 'los pagos demo no cuentan como pagos de hoy');
+        $this->assertStringContainsString('100% Tarjeta', $html, 'el reparto por método es solo de pagos reales');
+        $this->assertStringNotContainsString('Demo', $html, 'el widget no pinta métodos demo como ingreso');
+        $this->assertStringNotContainsString('85,00', $html, 'el total no incluye los importes demo');
+    }
+
+    public function test_la_consulta_y_la_grafica_excluyen_los_pagos_demo(): void
+    {
+        $this->conDosPagos();
+
+        $this->pintar();
+
+        $sql = end($GLOBALS['__gw_results_sql']);
+        $this->assertStringContainsString("md.meta_key = '_ceg_demo'", $sql, 'la gráfica de 7 días excluye la marca demo');
+        $this->assertStringContainsString("mm.meta_key IN ('_convoca_method', '_convoca_payment_method')", $sql, 'y también el método demo');
+        $this->assertStringContainsString("mm.meta_value = 'demo'", $sql);
+    }
+
+    public function test_solo_pagos_demo_dejan_el_widget_a_cero(): void
+    {
+        $GLOBALS['__gw_get_col'] = [102];
+        $GLOBALS['__gw_meta'] = [
+            102 => ['_convoca_amount_cents' => '1000', '_convoca_method' => 'demo', '_ceg_demo' => '1', '_convoca_paid_at' => gmdate('Y-m-d H:i:s')],
+        ];
+
+        $html = $this->pintar();
+
+        $guardado = $GLOBALS['__gw_transients']['convoca_gateway_dashboard_stats'];
+        $this->assertSame(0, $guardado['total_month']);
+        $this->assertSame(0, $guardado['count_month']);
+        $this->assertSame(0, $guardado['count_today']);
+        $this->assertStringContainsString('0,00', $html);
+        $this->assertStringContainsString('Sin datos este mes', $html);
+    }
+
     public function test_el_widget_lleva_al_listado_y_a_los_ajustes(): void
     {
         $GLOBALS['__gw_get_col'] = [];

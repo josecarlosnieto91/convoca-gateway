@@ -145,6 +145,11 @@ class Receipt_Generator {
 			return (string) $existing;
 		}
 
+		// Un pago demo no gasta número de la serie real (#124).
+		if ( CPT_Pago::is_demo( $pago_id ) ) {
+			return 'demo';
+		}
+
 		$year     = (int) wp_date( 'Y' );
 		$donation = self::is_donation( $pago_id );
 		$prefix   = $donation ? self::DONATION_PREFIX : '';
@@ -220,6 +225,11 @@ class Receipt_Generator {
 	 */
 	public static function maybe_generate( int $pago_id ): void {
 		if ( 'pago' !== get_post_type( $pago_id ) ) {
+			return;
+		}
+
+		// Un pago demo no consume número de recibo oficial ni recibe URL de recibo (#124).
+		if ( CPT_Pago::is_demo( $pago_id ) ) {
 			return;
 		}
 
