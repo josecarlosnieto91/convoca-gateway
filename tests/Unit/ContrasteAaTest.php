@@ -21,9 +21,21 @@ final class ContrasteAaTest extends TestCase {
 	public function test_el_importe_y_el_destaque_no_heredan_el_acento_del_tema(): void {
 		$css = (string) file_get_contents( $this->raiz() . '/assets/css/gateway.css' );
 
-		$this->assertMatchesRegularExpression( '/\.conv-highlight\s*\{[^}]*color:\s*var\(--conv-highlight\)/', $css );
-		$this->assertMatchesRegularExpression( '/\.conv-amount\s*\{[^}]*color:\s*var\(--conv-highlight\)/', $css );
-		$this->assertMatchesRegularExpression( '/\.conv-payment-wrapper--compacto\s+\.conv-amount\s*\{[^}]*color:\s*var\(--conv-highlight\)/', $css );
+		$this->assertMatchesRegularExpression( '/(?m)^\.conv-highlight\s*\{[^}]*color:\s*#8a6500/i', $css, 'el destaque con el color literal del plugin' );
+		$this->assertMatchesRegularExpression( '/(?m)^\.conv-amount\s*\{[^}]*color:\s*#8a6500/i', $css, 'el importe del enlace con el color literal del plugin' );
+		$this->assertMatchesRegularExpression( '/(?m)^\.conv-payment-wrapper--compacto\s+\.conv-amount\s*\{[^}]*color:\s*#8a6500/i', $css );
+	}
+
+	public function test_el_importe_no_depende_de_un_token_que_el_tema_puede_pisar(): void {
+		$css = (string) file_get_contents( $this->raiz() . '/assets/css/gateway.css' );
+
+		// `convoca-theme/style.css` redefine --conv-highlight a #ffab00 y se carga después de
+		// gateway.css: cualquier regla del importe que use ese token acaba en 1,89:1 / 1,84:1 (#111).
+		$this->assertDoesNotMatchRegularExpression(
+			'/color:\s*var\(--conv-highlight\)/',
+			$css,
+			'ninguna regla del plugin puede depender de --conv-highlight: el tema lo sobrescribe'
+		);
 	}
 
 	public function test_textos_secundarios_del_front_sin_opacidad_ni_gris_claro(): void {

@@ -7,6 +7,8 @@
 	--conv-border: #dcdcde;
 	--conv-accent: #2271b1;
 	--conv-accent-strong: #135e96;
+	/* El tema puede redefinir este token al ámbar de su preset. Las reglas del importe y del
+	   destaque usan el literal #8a6500 para no depender de él (#111). */
 	--conv-highlight: #8a6500;
 	--conv-ok: #0a7c3f;
 	--conv-accent-alt: #3858e9;
@@ -56,9 +58,10 @@
 .conv-amount {
 	font-size: 2.5rem;
 	font-weight: 800;
-	/* Antes `--conv-accent`, que el tema redefine a naranja (2,40:1). El énfasis propio
-	   mantiene el contraste AA aunque el tema cambie el acento (#111). */
-	color: var(--conv-highlight);
+	/* Antes `--conv-accent`, que el tema redefine a naranja (2,40:1). Después el tema pasó a
+	   redefinir también `--conv-highlight` al ámbar de su preset (1,89:1 sobre blanco), así que
+	   el importe usa el literal del plugin: #8a6500 sobre #ffffff = 5,33:1 (#111). */
+	color: #8a6500;
 	margin: 0.5rem 0;
 }
 .conv-desc {
@@ -336,7 +339,9 @@ button.conv-method-card {
 .conv-detail-row:last-child { border-bottom: none; }
 .conv-detail-label { font-weight: 700; color: #666; font-size: 0.9rem; }
 .conv-detail-value { font-family: monospace; font-size: 1.1rem; color: #333; }
-.conv-highlight { color: var(--conv-highlight); font-weight: 800; }
+/* Literal, no `var(--conv-highlight)`: el tema redefine el token a su ámbar (1,84:1 sobre
+   #fcfcfc en la transferencia). #8a6500 sobre #fcfcfc = 5,19:1 (#111). */
+.conv-highlight { color: #8a6500; font-weight: 800; }
 .conv-copyable { cursor: pointer; position: relative; }
 .conv-copyable:hover { text-decoration: underline; }
 .conv-transfer-instructions {
@@ -389,7 +394,7 @@ button.conv-method-card {
 .conv-payment-wrapper--compacto .conv-amount {
 	font-size: 2rem;
 	font-weight: 700;
-	color: var(--conv-highlight);
+	color: #8a6500;
 	margin: 0;
 }
 
