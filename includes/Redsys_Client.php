@@ -815,18 +815,17 @@ class Redsys_Client {
 			return false;
 		}
 
-		// REST responde con HMAC_SHA512_V2 (esquema actual); aceptamos también
-		// V1/V2 SHA256 por compatibilidad con terminales antiguos.
+		// REST responde con HMAC_SHA512_V2 (esquema actual); aceptamos también V1.
+		// `HMAC_SHA256_V2` no existe en Redsys: se rechaza con motivo explícito en vez de
+		// verificarlo con la derivación SHA-512 de V2 (#104).
 		$expected = '';
 		if ( 'HMAC_SHA512_V2' === $signature_version ) {
-			$expected = self::sign_sha512_v2( $mp_b64, $order_id );
-		} elseif ( 'HMAC_SHA256_V2' === $signature_version ) {
 			$expected = self::sign_sha512_v2( $mp_b64, $order_id );
 		} elseif ( 'HMAC_SHA256_V1' === $signature_version ) {
 			$expected = self::sign( $mp_b64, $order_id );
 		} else {
 			\Convoca\Core\Logger::error(
-				"Versión de firma REST inesperada: '$signature_version'.",
+				"Versión de firma REST no soportada: '$signature_version'.",
 				'Gateway/Redsys'
 			);
 			return false;
@@ -929,6 +928,13 @@ class Redsys_Client {
 			return new \WP_Error( 'invalid_signature', 'Firma no válida en la respuesta REST' );
 		}
 
+		// Igual que en charge_token(): la firma acredita que la respuesta viene de Redsys, no que sea
+		// la devolución que pedimos. Se cotejan pedido e importe antes de darla por aceptada (#94).
+		$cotejo = self::comprobar_respuesta_devolucion( $decoded, $order, $cents );
+		if ( null !== $cotejo ) {
+			return $cotejo;
+		}
+
 		$response_code = (string) ( $decoded['Ds_Response'] ?? '9999' );
 
 		\Convoca\Core\Logger::info(
@@ -942,5 +948,30 @@ class Redsys_Client {
 			'order_id' => $order,
 			'decoded'  => $decoded,
 		);
+	}
+
+	/**
+	 * Coteja la respuesta firmada de una devolución con el pedido e importe pedidos (#94).
+	 *
+	 * @param array<string, mixed> $decoded Parámetros de la respuesta ya verificada.
+	 * @param string               $order   Pedido que se pidió devolver.
+	 * @param int                  $cents   Importe pedido, en céntimos.
+	 * @return \WP_Error|null Error si no cuadra; null si es nuestra.
+	 */
+	private static function comprobar_respuesta_devolucion( array $decoded, string $order, int $cents ): ?\WP_Error {
+		$pedido_devuelto  = (string) ( $decoded['Ds_Order'] ?? '' );
+		$importe_devuelto = (string) ( $decoded['Ds_Amount'] ?? '' );
+
+		if ( '' !== $pedido_devuelto && $pedido_devuelto !== $order ) {
+			\Convoca\Core\Logger::error( "Respuesta REST de otro pedido en devolución: se pidió $order y llegó $pedido_devuelto.", 'Gateway/Redsys' );
+			return new \WP_Error( 'order_mismatch', 'La respuesta del TPV no corresponde a este pedido' );
+		}
+
+		if ( '' !== $importe_devuelto && (int) $importe_devuelto !== $cents ) {
+			\Convoca\Core\Logger::error( "Importe REST inesperado en devolución del pedido $order: se pidió $cents y llegó $importe_devuelto.", 'Gateway/Redsys' );
+			return new \WP_Error( 'amount_mismatch', 'La respuesta del TPV no corresponde a este importe' );
+		}
+
+		return null;
 	}
 }

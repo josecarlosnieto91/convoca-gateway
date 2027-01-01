@@ -224,8 +224,8 @@ class Admin_Record_Actions {
 					<p>
 						<?php
 						printf(
-							/* translators: %d: número de pagos. */
-							esc_html( _n( 'Las %d aportaciones hechas con estos enlaces se conservan: son pagos independientes.', 'Las %d aportaciones hechas con estos enlaces se conservan: son pagos independientes.', $hijos, 'convoca-gateway' ) ),
+							/* translators: %d: número de cobros. */
+							esc_html( _n( 'El %d cobro hecho con estos enlaces se conserva: es un pago independiente.', 'Los %d cobros hechos con estos enlaces se conservan: son pagos independientes.', (int) $hijos, 'convoca-gateway' ) ),
 							(int) $hijos
 						);
 						?>
@@ -233,6 +233,7 @@ class Admin_Record_Actions {
 				<?php endif; ?>
 			</div>
 
+			<div class="conv-table-scroll" style="overflow-x:auto; max-width:100%;">
 			<table class="widefat striped">
 				<thead>
 					<tr>
@@ -265,6 +266,7 @@ class Admin_Record_Actions {
 					<?php endforeach; ?>
 				</tbody>
 			</table>
+			</div>
 
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:1.5rem;">
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::ACTION ); ?>">
@@ -312,9 +314,9 @@ class Admin_Record_Actions {
 					$emitidos
 				);
 			}
-			if ( post_type_exists( 'enroll' ) ) {
-				$avisos[] = __( 'Si el enlace está publicado en una web o un email, dejará de funcionar.', 'convoca-gateway' );
-			}
+			// El aviso se refiere al enlace publicado, no a un CPT: dependía de `post_type_exists('enroll')`,
+			// que ningún plugin registra, y no salía nunca (#105).
+			$avisos[] = __( 'Si el enlace está publicado en una web o un email, dejará de funcionar.', 'convoca-gateway' );
 		} else {
 			if ( 'paid' === ( $meta['status'] ?? '' ) ) {
 				$avisos[] = __( 'Está marcado como PAGADO: cuenta en los informes de ingresos.', 'convoca-gateway' );

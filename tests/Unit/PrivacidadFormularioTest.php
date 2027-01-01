@@ -143,8 +143,8 @@ namespace Convoca\Gateway\Tests {
 		// ── El aviso está en el formulario, no en un cajón ────────────
 
 		/**
-		 * El aviso sigue dentro del formulario y se ve: no se esconde ni se manda a otra página. Lo que
-		 * cambia es el orden visual: el botón va primero y la letra pequeña debajo, que es lo que se lee.
+		 * El aviso sigue dentro del formulario y se ve: no se esconde ni se manda a otra página.
+		 * Y va ANTES del botón, como en el enlace y el donativo (#113).
 		 */
 		public function test_el_aviso_sigue_en_el_formulario_y_no_se_oculta(): void {
 			$GLOBALS['__gw_options']['convoca_gateway_settings']['privacidad_texto'] = 'Responsable: Entidad de prueba.';
@@ -177,9 +177,10 @@ namespace Convoca\Gateway\Tests {
 		}
 
 		/**
-		 * Los dos métodos manuales (tarjeta y Bizum) pintan el botón por encima del aviso.
+		 * Los dos métodos manuales (tarjeta y Bizum) informan antes de enviar: el aviso va por
+		 * encima del botón, igual que en el formulario de enlace y en el de donativo (#113).
 		 */
-		public function test_el_boton_va_por_encima_del_aviso_en_tarjeta_y_bizum(): void {
+		public function test_el_aviso_va_por_encima_del_boton_en_tarjeta_y_bizum(): void {
 			$GLOBALS['__gw_options']['convoca_gateway_settings']['privacidad_texto'] = 'Responsable: Entidad de prueba.';
 
 			foreach ( array( 'tarjeta', 'bizum' ) as $metodo ) {
@@ -192,7 +193,7 @@ namespace Convoca\Gateway\Tests {
 
 				$this->assertNotFalse( $pos_boton, 'Hay botón en ' . $metodo );
 				$this->assertNotFalse( $pos_aviso, 'Hay aviso en ' . $metodo );
-				$this->assertLessThan( $pos_aviso, $pos_boton, 'En ' . $metodo . ' el botón va antes que el aviso.' );
+				$this->assertLessThan( $pos_boton, $pos_aviso, 'En ' . $metodo . ' el aviso va antes que el botón.' );
 			}
 		}
 	}

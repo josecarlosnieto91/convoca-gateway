@@ -78,6 +78,33 @@ class AdminLinksPantallaTest extends TestCase
         $this->assertSame('asc', \WP_Query::$ultimo['order']);
     }
 
+    public function test_la_columna_importe_ordena_por_importe(): void
+    {
+        $_GET['orderby'] = 'amount';
+
+        (new Admin_Links())->prepare_items();
+
+        $args = \WP_Query::$ultimo;
+
+        $this->assertSame('meta_value_num', $args['orderby'], 'ordenar por importe es numérico, no por fecha');
+        $this->assertSame('_convoca_amount_cents', $args['meta_key']);
+    }
+
+    public function test_la_clave_de_orden_publicada_por_la_columna_tambien_ordena(): void
+    {
+        // WP_List_Table envía en `orderby` el segundo elemento de get_sortable_columns().
+        $_GET['orderby'] = 'amount_cents';
+        $_GET['order']   = 'asc';
+
+        (new Admin_Links())->prepare_items();
+
+        $args = \WP_Query::$ultimo;
+
+        $this->assertSame('meta_value_num', $args['orderby']);
+        $this->assertSame('_convoca_amount_cents', $args['meta_key']);
+        $this->assertSame('asc', $args['order']);
+    }
+
     // ── la pantalla de editar ──────────────────────────────────────────────────────────
 
     public function test_un_id_que_no_es_un_pago_no_pinta_formulario(): void

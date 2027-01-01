@@ -132,6 +132,11 @@ class DashboardWidgetTest extends TestCase
     public function test_los_ultimos_siete_dias_siempre_son_siete_filas(): void
     {
         $this->conDosPagos();
+        // Las filas que devuelve la consulta de los siete días (doble de $wpdb->get_results).
+        $GLOBALS['__gw_results'] = [
+            (object) ['day' => gmdate('Y-m-d'), 'cnt' => 1, 'total' => 2500],
+            (object) ['day' => gmdate('Y-m-d', strtotime('-3 days')), 'cnt' => 1, 'total' => 7500],
+        ];
 
         $html = $this->pintar();
 
@@ -143,14 +148,63 @@ class DashboardWidgetTest extends TestCase
     {
         $GLOBALS['__gw_get_col'] = [101, 102];
         $GLOBALS['__gw_meta'] = [
-            101 => ['_convoca_amount_cents' => '1000', '_convoca_method' => 'transferencia', '_convoca_paid_at' => ''],
+            101 => ['_convoca_amount_cents' => '1000', '_convoca_method' => 'cripto', '_convoca_paid_at' => ''],
             102 => ['_convoca_amount_cents' => '1000', '_convoca_method' => 'tarjeta', '_convoca_paid_at' => ''],
         ];
 
         $html = $this->pintar();
 
-        $this->assertStringContainsString('100%', $html, 'solo cuenta la tarjeta: el método raro no suma en el total de métodos');
+        $this->assertStringContainsString('100% Tarjeta', $html, 'un método raro no suma en el total de métodos');
         $this->assertStringNotContainsString('NaN', $html);
+    }
+
+    // ── #114: estado vacío, todos los métodos y jerarquía de encabezados ──────────────────
+
+    public function test_sin_pagos_en_la_semana_la_tabla_lo_dice(): void
+    {
+        $GLOBALS['__gw_get_col'] = [];
+
+        $html = $this->pintar();
+
+        $this->assertStringContainsString('Sin pagos en los últimos 7 días', $html, 'una tabla vacía sin explicación no dice nada');
+        $this->assertStringNotContainsString('class="conv-gateway-bar-container"', $html, 'sin pagos no se pintan barras');
+    }
+
+    public function test_el_desglose_de_metodos_incluye_la_transferencia_y_cualquiera(): void
+    {
+        $GLOBALS['__gw_get_col'] = [101, 102, 103, 104];
+        $GLOBALS['__gw_meta'] = [
+            101 => ['_convoca_amount_cents' => '1000', '_convoca_method' => 'transferencia', '_convoca_paid_at' => ''],
+            102 => ['_convoca_amount_cents' => '1000', '_convoca_method' => 'transferencia', '_convoca_paid_at' => ''],
+            103 => ['_convoca_amount_cents' => '1000', '_convoca_method' => 'tarjeta', '_convoca_paid_at' => ''],
+            104 => ['_convoca_amount_cents' => '1000', '_convoca_method' => 'any', '_convoca_paid_at' => ''],
+        ];
+
+        $html = $this->pintar();
+
+        $this->assertStringContainsString('50% Transferencia', $html, 'la transferencia es la mitad de los cobros del mes');
+        $this->assertStringContainsString('25% Tarjeta', $html);
+        $this->assertStringContainsString('25% Cualquiera', $html, '«cualquier método» también es un método');
+    }
+
+    public function test_sin_pagos_este_mes_el_desglose_lo_dice(): void
+    {
+        $GLOBALS['__gw_get_col'] = [];
+
+        $html = $this->pintar();
+
+        $this->assertStringContainsString('Sin datos este mes', $html);
+    }
+
+    public function test_los_subtitulos_del_widget_son_h3(): void
+    {
+        $this->conDosPagos();
+
+        $html = $this->pintar();
+
+        $this->assertStringContainsString('<h3>Uso de Métodos (Mes)</h3>', $html);
+        $this->assertStringContainsString('<h3>Evolución (7 días)</h3>', $html);
+        $this->assertStringNotContainsString('<h4>', $html, 'dentro de un widget de h2 no se salta a h4');
     }
 
     // ── la caché ──────────────────────────────────────────────────────────────────────────

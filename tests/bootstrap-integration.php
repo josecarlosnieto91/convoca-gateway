@@ -36,12 +36,10 @@ if ( file_exists( $convoca_raiz . '/wp-load.php' ) ) {
 }
 
 /*
- * Sin entorno: se cargan los dobles de WordPress (los mismos de la suite unitaria), como se hacía
- * antes. Hay casos que no necesitan WordPress y con los dobles pasan —y esos 196 asertos no se
- * tiran—, mientras que los que sí lo necesitan se declaran SALTADOS con su motivo y el issue vivo.
- * Las guardas están corregidas para que ninguna pase en falso con un doble: la que pedía
- * `wp_next_scheduled` (que existe en los dobles) ahora pide `dbDelta`, que solo existe con
- * WordPress cargado, y por eso dejó de morir por dentro.
+ * Sin entorno: se cargan los dobles de WordPress de la suite unitaria (`tests/bootstrap.php`, que
+ * es el bootstrap real del repo; antes pedía un `bootstrap-unit.php` inexistente y la suite moría
+ * con rc=2 sin llegar a ejecutar nada — #96). Los casos que necesitan WordPress se declaran
+ * SALTADOS con su motivo.
  */
-require_once __DIR__ . '/bootstrap-unit.php';
+require_once __DIR__ . '/bootstrap.php';
 echo "[integracion] SIN WordPress en $convoca_raiz: casos dependientes de WordPress declarados saltados, con motivo\n";

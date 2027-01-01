@@ -131,7 +131,7 @@ registro( 90, array( 'order_id' => '260910LINK01', 'open_amount' => '1', 'amount
 $GLOBALS['__hijos'] = array( 101, 102 );
 $html = capturar( static fn() => $A::render_confirm( 'enlace', array( 90 ) ) );
 check( 'un enlace de donativo se identifica como importe libre', str_contains( $html, 'Importe libre' ) );
-check( 'y avisa de que las aportaciones se conservan', str_contains( $html, 'se conservan' ) );
+check( 'y avisa de que los cobros se conservan', str_contains( $html, 'cobros' ) && str_contains( $html, 'se conservan' ) && ! str_contains( $html, 'aportaciones' ) );
 
 $GLOBALS['__hijos'] = array();
 $html = capturar( static fn() => $A::render_confirm( 'pago', array() ) );
@@ -167,15 +167,20 @@ echo "-- los listados están cableados\n";
 $plano   = static fn( string $f ): string => (string) preg_replace( '/\s+/', ' ', (string) file_get_contents( $G . '/includes/' . $f ) );
 $pagos   = $plano( 'Admin_Payments.php' );
 $enlaces = $plano( 'Admin_Links.php' );
+$generador = (string) preg_replace( '/\s+/', ' ', (string) file_get_contents( $G . '/admin/class-admin-generador.php' ) );
 check( 'Pagos: acción en bloque y de fila', str_contains( $pagos, "'convoca_delete' => __( 'Eliminar'" ) && str_contains( $pagos, 'action=delete&id=' ) );
 check( 'Pagos: despacha a la confirmación y avisa', str_contains( $pagos, 'Admin_Record_Actions::render_confirm' ) && str_contains( $pagos, "maybe_notice( 'pago' )" ) );
 check( 'Enlaces: bloque, editar y eliminar', str_contains( $enlaces, "'convoca_delete' => __( 'Eliminar'" ) && str_contains( $enlaces, 'action=edit&id=' ) && str_contains( $enlaces, 'action=delete&id=' ) );
-check( 'Enlaces: edición y guardado enganchados', str_contains( $enlaces, 'function render_edit' ) && str_contains( $enlaces, 'function handle_save' ) && str_contains( $enlaces, 'admin_post_convoca_gateway_save_link' ) );
+// El alta del admin-post vive en Admin_Generador (Admin_Links se instancia al pintar; gateway#69).
+check( 'Enlaces: edición y guardado enganchados', str_contains( $enlaces, 'function render_edit' ) && str_contains( $enlaces, 'function handle_save' ) && str_contains( $generador, 'admin_post_convoca_gateway_save_link' ) );
 check( 'Enlaces: al guardar no se toca el token', str_contains( $enlaces, 'la URL publicada sigue valiendo' ) );
 check( 'Pagos: los enlaces quedan fuera del listado', str_contains( $pagos, "'convoca_sin_enlaces'" ) && str_contains( $pagos, "'value' => 'link_payment'" ) && str_contains( $pagos, "'compare' => 'NOT EXISTS'" ) );
-check( 'Pagos: orígenes en castellano y filtro de donaciones', str_contains( $pagos, "'donativo' => __( 'Donación'" ) && str_contains( $pagos, "'donativo' => 'Donaciones'" ) && str_contains( $pagos, "'manual' => __( 'Formulario web'" ) );
+// Un solo mapa de orígenes (CPT_Pago::origins) alimenta columna y filtro; el legacy `socios` se normaliza (#107).
+$cpt = $plano( 'CPT_Pago.php' );
+check( 'Pagos: orígenes en castellano y filtro compartido', str_contains( $cpt, "'donativo' => __( 'Donación'" ) && str_contains( $cpt, "'manual' => __( 'Formulario web'" ) && str_contains( $cpt, "'socios' === \$origin ? 'members'" ) && str_contains( $pagos, 'CPT_Pago::origins()' ) );
 check( 'Pagos: el importe libre no se pinta como 0,00 €', str_contains( $pagos, "__( 'Importe libre'" ) );
-check( 'el enlace puede emitir cobros y se cuentan', str_contains( $plano( 'Payment_Handler.php' ), "'origin' => 'enlace'" ) && str_contains( $plano( 'CPT_Pago.php' ), 'function cobros_emitidos' ) );
+// El cobro de un enlace se emite en Pago_Cobros; Payment_Handler delega (#107).
+check( 'el enlace puede emitir cobros y se cuentan', str_contains( $plano( 'Pago_Cobros.php' ), "'origin' => 'enlace'" ) && str_contains( $cpt, 'function cobros_emitidos' ) );
 check( 'el uso del enlace va firmado y no emite al abrir', str_contains( $plano( 'Payment_Handler.php' ), "'convoca_link_nonce'" ) && str_contains( $plano( 'Payment_Handler.php' ), 'enviar_formulario' ) );
 check( 'un cobro del formulario no se marca como enlace', str_contains( $plano( 'Payment_Handler.php' ), "'origin' => 'manual'" ) );
 check( 'la clase se carga al arrancar', str_contains( (string) file_get_contents( $G . '/convoca-gateway.php' ), 'new Admin_Record_Actions()' ) );

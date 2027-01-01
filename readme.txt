@@ -36,6 +36,53 @@ This plugin connects to the Redsys payment gateway to process transactions. Paym
 
 == Changelog ==
 
+= 2.16.55 =
+* Corregido: la página OK acepta el retorno firmado de otro pago y desbloquea un pago ajeno.
+* Corregido: guardar la pestaña Correos conserva el ajuste de confirmación de pago.
+* Corregido: el formulario manual guarda el email del pagador para recibo y confirmación.
+* Corregido: el aviso de privacidad se muestra en el formulario de enlace y en el de donativo.
+* Corregido: el PDF suma lo cobrado y usa el email del pagador.
+* Corregido: autoloader de reserva en paquetes sin vendor y diagnóstico con las constantes de wp-config.
+
+= 2.16.50 =
+* Corregido: el diagnóstico ya no da por bueno un FUC que no puede cobrar en modo Prueba.
+* Añadido: ayuda de FUC y terminal explicando cada entorno y la clave de pruebas.
+
+= 2.16.49 =
+* Corregido: las tarjetas de método de pago se leen en modo oscuro.
+
+= 2.16.48 =
+* Corregido: el widget «Pagos sin terminar» ya no pinta enlaces vacíos.
+
+= 2.16.47 =
+* Traducciones: catálogo gettext al día.
+
+= 2.16.46 =
+* Corregido: el diagnóstico reconoce una clave de test cifrada, el panel de pendientes cuenta lo que hay y la respuesta REST del cobro se coteja con lo pedido.
+
+= 2.16.10 =
+* Traducciones: catálogo inglés al día.
+
+= 2.16.5 =
+* Corregido: el formulario de pago manual con una sola columna y estilos propios.
+* Cambiado: el aviso de privacidad queda dentro del formulario, visible y con enlace a la política.
+
+= 2.16.0 =
+* Añadido: devoluciones por Redsys y datos fiscales en el recibo.
+
+= 2.15.0 =
+* Añadido: filtro `convoca_gateway_settings_locked` para fijar los datos del TPV en una instalación.
+
+= 2.14.0 =
+* Añadido: el cobro pasa a ser de pago, con prueba de 14 días desde el primer pago creado.
+* La notificación de Redsys y las páginas OK/KO quedan fuera del candado de licencia.
+
+= 2.13.9 =
+* Corregido: el diagnóstico comprueba que la clave secreta se puede usar, no solo que esté puesta.
+
+= 2.13.8 =
+* Cambiado: el gateway usa el remitente del núcleo en vez de fijar el suyo.
+
 = 2.13.3 =
 * El correo de confirmación del pago dejó de registrar un aviso de deprecación en cada cobro: el oyente escuchaba un nombre de hook retirado en la 1.1.0. No cambia lo que se envía.
 

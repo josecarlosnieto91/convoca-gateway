@@ -59,6 +59,9 @@ delete_option( 'convoca_gateway_secret_needs_reentry' );
 // limpio el 12/12/2026).
 delete_option( 'convoca_gateway_site_fingerprint' );
 delete_option( 'convoca_gateway_trial_start' );
+// Caché del diagnóstico (Diagnostic::CACHE_KEY): el escáner no la veía porque se escribe con
+// constante de clase y se quedaba en la base al desinstalar (#97).
+delete_option( 'convoca_gateway_diagnostic_cache' );
 
 // Los pagos son el libro económico y la referencia de los recibos: por defecto se conservan.
 // Solo se borran si alguien lo pide expresamente, con la constante o la opción de abajo (#29).
@@ -87,5 +90,7 @@ if ( $borrar_pagos ) {
 $wpdb->query(
 	"DELETE FROM {$wpdb->options}
 	 WHERE option_name LIKE '_transient_convoca_gateway_%'
-	    OR option_name LIKE '_transient_timeout_convoca_gateway_%'"
+	    OR option_name LIKE '_transient_timeout_convoca_gateway_%'
+	    OR option_name LIKE '_transient_convoca_notify_rt_%'
+	    OR option_name LIKE '_transient_timeout_convoca_notify_rt_%'"
 );

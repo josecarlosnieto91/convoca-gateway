@@ -108,6 +108,23 @@ final class UltimosBajosTest extends TestCase {
 		$this->assertSame( Diagnostic::SEVERITY_OK, $resultado['severity'] );
 	}
 
+	/**
+	 * La clave pública de pruebas de Redsys en Producción avisa (#99).
+	 */
+	public function test_la_clave_publica_de_pruebas_en_produccion_avisa(): void {
+		$this->configurar(
+			array(
+				'environment' => 'production',
+				'secret_key'  => Redsys_Client::encrypt_key( Redsys_Client::CLAVE_PRUEBAS ),
+			)
+		);
+
+		$resultado = Diagnostic::check_environment();
+
+		$this->assertSame( Diagnostic::SEVERITY_WARNING, $resultado['severity'], 'la clave de pruebas de Redsys en producción tiene que avisar' );
+		$this->assertStringContainsString( 'test', strtolower( (string) $resultado['message'] ) );
+	}
+
 	// ── #89: el panel cuenta lo que hay, no el tamaño de la lista ─────────────────────
 
 	/**
@@ -132,11 +149,11 @@ final class UltimosBajosTest extends TestCase {
 	 * @param int    $amount Importe.
 	 * @return void
 	 */
-	private function respuesta_rest( string $order, int $amount ): void {
+	private function respuesta_rest( string $order, int $amount, string $response = '0000' ): void {
 		$params = array(
 			'Ds_Order'        => $order,
 			'Ds_Amount'       => (string) $amount,
-			'Ds_Response'     => '0000',
+			'Ds_Response'     => $response,
 			'Ds_Currency'     => Redsys_Client::CURRENCY_EUR,
 			'Ds_MerchantCode' => Redsys_Client::merchant_code(),
 		);
@@ -208,6 +225,63 @@ final class UltimosBajosTest extends TestCase {
 				'amount_cents' => 2500,
 				'merchant_id'  => 'token-de-tarjeta',
 				'product_desc' => 'Cuota',
+			)
+		);
+
+		$this->assertIsArray( $resultado );
+		$this->assertTrue( $resultado['approved'] );
+		$this->assertSame( 'MI-PEDIDO', $resultado['order_id'] );
+	}
+
+	// ── #94: la devolución también coteja pedido e importe ──────────────────────────────
+
+	/**
+	 * La devolución con respuesta firmada de otro pedido se rechaza.
+	 */
+	public function test_una_devolucion_con_respuesta_de_otro_pedido_se_rechaza(): void {
+		$this->configurar();
+		$this->respuesta_rest( 'PEDIDO-AJENO', 2500, '0900' );
+
+		$resultado = Redsys_Client::refund(
+			array(
+				'order_id'     => 'MI-PEDIDO',
+				'amount_cents' => 2500,
+			)
+		);
+
+		$this->assertInstanceOf( \WP_Error::class, $resultado );
+		$this->assertSame( 'order_mismatch', $resultado->get_error_code(), 'la firma acredita el origen, no que sea nuestra devolución' );
+	}
+
+	/**
+	 * La devolución con otro importe también se rechaza.
+	 */
+	public function test_una_devolucion_con_otro_importe_se_rechaza(): void {
+		$this->configurar();
+		$this->respuesta_rest( 'MI-PEDIDO', 9999, '0900' );
+
+		$resultado = Redsys_Client::refund(
+			array(
+				'order_id'     => 'MI-PEDIDO',
+				'amount_cents' => 2500,
+			)
+		);
+
+		$this->assertInstanceOf( \WP_Error::class, $resultado );
+		$this->assertSame( 'amount_mismatch', $resultado->get_error_code() );
+	}
+
+	/**
+	 * La devolución que sí cuadra se procesa.
+	 */
+	public function test_la_devolucion_correcta_se_procesa(): void {
+		$this->configurar();
+		$this->respuesta_rest( 'MI-PEDIDO', 2500, '0900' );
+
+		$resultado = Redsys_Client::refund(
+			array(
+				'order_id'     => 'MI-PEDIDO',
+				'amount_cents' => 2500,
 			)
 		);
 

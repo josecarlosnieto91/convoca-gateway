@@ -56,6 +56,7 @@ class Admin_Payments extends \WP_List_Table {
 		add_action( 'admin_post_convoca_gateway_export_payments_pdf', array( $this, 'handle_pdf_export_request' ) );
 		add_action( 'admin_post_convoca_gateway_refund', array( $this, 'handle_refund_request' ) );
 		add_action( 'admin_init', array( $this, 'init_list_table' ) );
+		add_action( 'admin_init', array( $this, 'preparar_detalle' ) );
 	}
 
 	/**
@@ -112,8 +113,8 @@ class Admin_Payments extends \WP_List_Table {
 		// Submenu: Payments.
 		add_submenu_page(
 			'conv-gateway-payments',
-			__( 'Todos los Pagos', 'convoca-gateway' ),
-			__( 'Todos los Pagos', 'convoca-gateway' ),
+			__( 'Pagos Convoca', 'convoca-gateway' ),
+			__( 'Pagos Convoca', 'convoca-gateway' ),
 			'convoca_view_payments',
 			'conv-gateway-payments',
 			array( $this, 'render_page' )
@@ -164,7 +165,7 @@ class Admin_Payments extends \WP_List_Table {
 		echo '<div class="alignleft actions">';
 
 		// Status Filter.
-		echo '<select name="status_filter">';
+		echo '<select name="status_filter" aria-label="' . esc_attr__( 'Estado', 'convoca-gateway' ) . '">';
 		printf( '<option value="">— %s —</option>', esc_html__( 'Todos los estados', 'convoca-gateway' ) );
 		foreach ( CPT_Pago::status() as $key => $label ) {
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $key ), selected( $status_filter, $key, false ), esc_html( $label ) );
@@ -177,22 +178,16 @@ class Admin_Payments extends \WP_List_Table {
 			'bizum'         => 'Bizum',
 			'transferencia' => 'Transferencia',
 		);
-		echo '<select name="method_filter">';
+		echo '<select name="method_filter" aria-label="' . esc_attr__( 'Método', 'convoca-gateway' ) . '">';
 		printf( '<option value="">— %s —</option>', esc_html__( 'Todos los métodos', 'convoca-gateway' ) );
 		foreach ( $metodos as $key => $label ) {
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $key ), selected( $method_filter, $key, false ), esc_html( $label ) );
 		}
 		echo '</select>';
 
-		// Origin Filter.
-		$origenes = array(
-			'enroll'   => 'Actividades',
-			'members'  => 'Socio/a',
-			'donativo' => 'Donaciones',
-			'enlace'   => 'Cobros con enlace',
-			'courses'  => 'Cursos',
-		);
-		echo '<select name="origin_filter">';
+		// Origin Filter: mismo mapa que la columna (`CPT_Pago::origins()`), no una copia (#107).
+		$origenes = CPT_Pago::origins();
+		echo '<select name="origin_filter" aria-label="' . esc_attr__( 'Origen', 'convoca-gateway' ) . '">';
 		printf( '<option value="">— %s —</option>', esc_html__( 'Todos los orígenes', 'convoca-gateway' ) );
 		foreach ( $origenes as $key => $label ) {
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $key ), selected( $origin_filter, $key, false ), esc_html( $label ) );
@@ -280,7 +275,7 @@ class Admin_Payments extends \WP_List_Table {
 		// `!=` a secas los dejaría fuera.
 		$args['meta_query']['convoca_sin_enlaces'] = self::condicion_sin_enlaces();
 
-		foreach ( array( 'status', 'method', 'origin' ) as $key ) {
+		foreach ( array( 'status', 'method' ) as $key ) {
 			if ( ! empty( $get_data[ $key . '_filter' ] ) ) {
 				$args['meta_query'][] = array(
 					'key'   => '_convoca_' . $key,
@@ -289,12 +284,38 @@ class Admin_Payments extends \WP_List_Table {
 			}
 		}
 
+		// Origen: «Socio/a» incluye también el slug legacy `socios` (#107).
+		if ( ! empty( $get_data['origin_filter'] ) ) {
+			$args['meta_query'][] = self::condicion_origen( sanitize_text_field( (string) $get_data['origin_filter'] ) );
+		}
+
 		$rango = Payment_Date_Filter::meta( $get_data );
 		if ( $rango ) {
 			$args['meta_query'][] = $rango;
 		}
 
 		return $args;
+	}
+
+	/**
+	 * Condición de meta_query para un filtro de origen, con sus slugs legacy (#107).
+	 *
+	 * @param string $origen Origen canónico del filtro.
+	 * @return array<string, mixed>
+	 */
+	private static function condicion_origen( string $origen ): array {
+		$slugs = CPT_Pago::origin_slugs( $origen );
+
+		return count( $slugs ) > 1
+			? array(
+				'key'     => '_convoca_origin',
+				'value'   => $slugs,
+				'compare' => 'IN',
+			)
+			: array(
+				'key'   => '_convoca_origin',
+				'value' => $slugs[0],
+			);
 	}
 
 	/**
@@ -366,7 +387,7 @@ class Admin_Payments extends \WP_List_Table {
 		return sprintf(
 			'<form method="post" action="%1$s" style="display:inline" onsubmit="return confirm(%2$s);">%3$s<input type="hidden" name="action" value="convoca_gateway_refund"><input type="hidden" name="pago" value="%4$d"><button type="submit" class="button">%5$s</button></form><br><small>%6$s</small>',
 			esc_url( admin_url( 'admin-post.php' ) ),
-			esc_js( sprintf( /* translators: %s: importe */ __( '¿Devolver %s € por el TPV? No se puede deshacer.', 'convoca-gateway' ), $total ) ),
+			esc_js( sprintf( /* translators: %s: importe */ __( '¿Devolver %s por el TPV? No se puede deshacer.', 'convoca-gateway' ), $total ) ),
 			$nonce,
 			$pago_id,
 			esc_html__( 'Devolver', 'convoca-gateway' ),
@@ -415,7 +436,12 @@ class Admin_Payments extends \WP_List_Table {
 	 * @param \WP_Post $item Row item (WP_Post from WP_Query).
 	 */
 	public function column_cb( $item ): string {
-		return sprintf( '<input type="checkbox" name="pago[]" value="%s" />', $item->ID );
+		$meta   = CPT_Pago::get_meta( $item->ID );
+		$pedido = (string) ( $meta['order_id'] ?? '' );
+		$nombre = '' !== $pedido ? $pedido : '#' . (int) $item->ID;
+		/* translators: %s: número de pedido del pago. */
+		$etiqueta = sprintf( __( 'Seleccionar pago %s', 'convoca-gateway' ), $nombre );
+		return sprintf( '<input type="checkbox" name="pago[]" value="%s" aria-label="%s" />', $item->ID, esc_attr( $etiqueta ) );
 	}
 
 	/**
@@ -550,10 +576,15 @@ class Admin_Payments extends \WP_List_Table {
 	public function render_detail(): void {
 		$id = (int) ( wp_unslash( $_GET['id'] ?? 0 ) );
 		if ( ! $id || 'pago' !== get_post_type( $id ) ) {
-			wp_die( esc_html__( 'Pago no encontrado.', 'convoca-gateway' ) );
+			wp_die(
+				esc_html__( 'Pago no encontrado.', 'convoca-gateway' ),
+				esc_html__( 'Pago no encontrado', 'convoca-gateway' ),
+				array( 'response' => 404 )
+			);
 		}
 
 		$meta = CPT_Pago::get_meta( $id );
+
 		$logs = \Convoca\Core\Logger::get_logs(
 			array(
 				'object_id' => $id,
@@ -564,6 +595,77 @@ class Admin_Payments extends \WP_List_Table {
 		$this->handle_detail_actions( $id, $meta );
 
 		( new Admin_Payments_Detail() )->render( $id, $meta, $logs );
+	}
+
+	/**
+	 * Prepara el detalle antes de que WordPress imprima la cabecera (#116).
+	 *
+	 * `wp-admin/admin-header.php` ya ha impreso `<title>` cuando corre el callback de la
+	 * página: el filtro `admin_title` enganchado dentro de `render_detail()` llegaba tarde y
+	 * la pestaña salía con el título genérico. Aquí, en `admin_init`, el filtro se engancha a
+	 * tiempo y un id inválido se corta con `wp_die` y estado 404 real, con su título propio.
+	 *
+	 * @return void
+	 */
+	public function preparar_detalle(): void {
+		if ( ! $this->es_pantalla_de_detalle() ) {
+			return;
+		}
+
+		$id = (int) ( wp_unslash( $_GET['id'] ?? 0 ) );
+		if ( ! $id || 'pago' !== get_post_type( $id ) ) {
+			wp_die(
+				esc_html__( 'Pago no encontrado.', 'convoca-gateway' ),
+				esc_html__( 'Pago no encontrado', 'convoca-gateway' ),
+				array( 'response' => 404 )
+			);
+		}
+
+		$meta             = CPT_Pago::get_meta( $id );
+		$titulo_documento = sprintf( __( 'Pago %s', 'convoca-gateway' ), (string) ( $meta['order_id'] ?? '' ) );
+
+		add_filter(
+			'admin_title',
+			static function ( $admin_title, $title = '' ) use ( $titulo_documento ) {
+				$sitio = (string) get_bloginfo( 'name', 'display' );
+
+				return '' !== $sitio ? $titulo_documento . ' ‹ ' . $sitio : $titulo_documento;
+			},
+			10,
+			2
+		);
+	}
+
+	/**
+	 * ¿La petición actual es la ficha de un pago?
+	 *
+	 * @return bool
+	 */
+	private function es_pantalla_de_detalle(): bool {
+		$pagina = isset( $_GET['page'] ) ? (string) wp_unslash( $_GET['page'] ) : '';
+
+		if ( 'conv-gateway-payments-detail' === $pagina ) {
+			return true;
+		}
+
+		return 'conv-gateway-payments' === $pagina && isset( $_GET['action'] ) && 'view' === $_GET['action'];
+	}
+
+	/**
+	 * Reenvía el correo de confirmación y dice si salió (#95).
+	 *
+	 * @param int $id Pago.
+	 * @return void
+	 */
+	private function accion_reenviar_email( int $id ): void {
+		$reenviado = (bool) apply_filters( 'convoca_gateway_resend_email', false, $id );
+		if ( $reenviado ) {
+			$correo = (string) get_post_meta( $id, '_convoca_payer_email', true );
+			/* translators: %s: email address. */
+			echo '<div class="updated"><p>' . esc_html( sprintf( __( 'Email de confirmación reenviado a %s.', 'convoca-gateway' ), $correo ) ) . '</p></div>';
+			return;
+		}
+		echo '<div class="error"><p>' . esc_html__( 'No se pudo reenviar el email de confirmación: el pago no está completado, no tiene correo del pagador o el envío ha fallado.', 'convoca-gateway' ) . '</p></div>';
 	}
 
 	/**
@@ -586,8 +688,7 @@ class Admin_Payments extends \WP_List_Table {
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- cada rama verifica su nonce con check_admin_referer().
 		if ( isset( $_POST['convoca_gateway_resend_email'] ) && check_admin_referer( 'convoca_gateway_resend_' . $id ) ) {
-			do_action( 'convoca_gateway_resend_email', $id );
-			echo '<div class="updated"><p>' . esc_html__( 'Email reenviado a la cola.', 'convoca-gateway' ) . '</p></div>';
+			$this->accion_reenviar_email( $id );
 		}
 
 		if ( isset( $_POST['convoca_gateway_refund_payment'] ) && check_admin_referer( 'convoca_gateway_refund_' . $id ) ) {

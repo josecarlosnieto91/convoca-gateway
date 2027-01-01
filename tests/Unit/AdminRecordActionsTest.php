@@ -244,5 +244,19 @@ namespace Convoca\Gateway\Tests {
 			$this->assertSame( 'pago', \Convoca\Gateway\Admin_Record_Actions::field( 'pago' ) );
 			$this->assertSame( 'enlace', \Convoca\Gateway\Admin_Record_Actions::field( 'enlace' ) );
 		}
+
+		// ── Avisos al borrar un enlace ─────────────────────────────────
+
+		/**
+		 * El aviso de que un enlace publicado deja de funcionar no depende de un CPT `enroll` (#105).
+		 */
+		public function test_el_aviso_de_enlace_publicado_no_depende_de_un_cpt_inexistente(): void {
+			$id = $this->registro( 70, array( 'origin' => 'link_payment', 'expires_at' => time() + 3600 ) );
+
+			$metodo = new \ReflectionMethod( \Convoca\Gateway\Admin_Record_Actions::class, 'warnings_html' );
+			$html   = (string) $metodo->invoke( null, $id, $GLOBALS['__gw_meta'][70], 'enlace' );
+
+			$this->assertStringContainsString( 'dejará de funcionar', $html, 'el aviso es cierto aunque ningún plugin registre el CPT enroll' );
+		}
 	}
 }

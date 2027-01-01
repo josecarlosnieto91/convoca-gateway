@@ -6,6 +6,7 @@
 # Estándar de código, análisis estático y pruebas, en ese orden.
 test:
 	composer test
+	composer verify
 
 # Solo el estándar de código.
 lint:

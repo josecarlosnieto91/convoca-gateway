@@ -142,5 +142,29 @@ namespace Convoca\Gateway\Tests {
 			$this->assertStringContainsString( 'Recibo no encontrado.', $html );
 			$this->assertStringNotContainsString( 'window.print()', $html, 'Sin recibo no hay botón de imprimir.' );
 		}
+
+		/**
+		 * La página de error es un documento del sitio con título, `<main>`, `<h1>` y salida (#112).
+		 */
+		public function test_la_pagina_de_error_tiene_titulo_main_h1_y_salida(): void {
+			$html = \Convoca\Gateway\Receipt_View::html( array( 'error' => 'El recibo estará disponible una vez confirmado el pago.' ) );
+
+			$this->assertMatchesRegularExpression( '/<title>\s*Recibo no disponible — [^<]+<\/title>/', $html, 'la pestaña no puede quedarse vacía' );
+			$this->assertStringContainsString( '<main', $html );
+			$this->assertMatchesRegularExpression( '/<h1[^>]*>[^<]+<\/h1>/', $html );
+			$this->assertStringContainsString( 'href="', $html, 'la página de error ofrece una salida' );
+		}
+
+		/**
+		 * El recibo bueno envuelve el documento en `<main>` (#112).
+		 */
+		public function test_el_recibo_bueno_tiene_main(): void {
+			$this->pago();
+			$html = \Convoca\Gateway\Receipt_View::html( \Convoca\Gateway\Receipt_View::data( 3001, 'clave-recibo' ) );
+
+			$this->assertStringContainsString( '<main', $html );
+			$this->assertStringContainsString( '</main>', $html );
+			$this->assertMatchesRegularExpression( '/<title>[^<]*Recibo de pago [^<]*<\/title>/', $html );
+		}
 	}
 }

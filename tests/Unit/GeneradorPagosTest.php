@@ -148,11 +148,49 @@ final class GeneradorPagosTest extends TestCase {
 	 * Un donativo sin importe no caduca: está pensado para estar publicado.
 	 */
 	public function test_donativo_no_caduca(): void {
-		$resultado = $this->generar( array( 'convoca_gateway_amount' => '' ) );
+		$resultado = $this->generar(
+			array(
+				'convoca_gateway_amount'              => '',
+				'convoca_gateway_confirmar_donativo'  => '1',
+			)
+		);
 
 		$this->assertIsArray( $resultado );
 		$meta = $GLOBALS['__gw_meta'][ $resultado['pago_id'] ] ?? array();
 		$this->assertSame( 0, $meta['_convoca_expires_at'] ?? null, 'sin caducidad se guarda 0: un enlace de donativo siempre está vivo' );
+	}
+
+	/**
+	 * El envío vacío no crea un enlace eterno sin confirmarlo (#109).
+	 */
+	public function test_envio_vacio_sin_confirmacion_no_crea_nada(): void {
+		$antes = count( $GLOBALS['__gw_meta'] );
+
+		$resultado = $this->generar( array() );
+
+		$this->assertInstanceOf( \WP_Error::class, $resultado );
+		$this->assertSame( 'confirmar_donativo', $resultado->get_error_code() );
+		$this->assertCount( $antes, $GLOBALS['__gw_meta'], 'no se crea ningún enlace sin confirmación' );
+	}
+
+	/**
+	 * Con la casilla marcada, sí se crea el enlace de donativo.
+	 */
+	public function test_envio_vacio_con_confirmacion_crea_donativo(): void {
+		$resultado = $this->generar( array( 'convoca_gateway_confirmar_donativo' => '1' ) );
+
+		$this->assertIsArray( $resultado );
+		$this->assertSame( '1', $GLOBALS['__gw_meta'][ $resultado['pago_id'] ]['_convoca_open_amount'] ?? '' );
+	}
+
+	/**
+	 * El mensaje del mínimo lleva la notación castellana (0,50 €), como el resto del plugin (#109).
+	 */
+	public function test_el_minimo_se_dice_en_castellano(): void {
+		$resultado = $this->generar( array( 'convoca_gateway_amount' => '0.10', 'convoca_gateway_concepto' => 'Cuota' ) );
+
+		$this->assertInstanceOf( \WP_Error::class, $resultado );
+		$this->assertSame( 'El importe mínimo es 0,50 €.', $resultado->get_error_message() );
 	}
 
 	/**

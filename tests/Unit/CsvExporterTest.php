@@ -39,7 +39,7 @@ class CsvExporterTest extends TestCase
 
     public function test_un_origen_desconocido_se_deja_como_esta(): void
     {
-        $this->assertSame('link_payment', CSV_Exporter::format_origin('link_payment'), 'mejor el código que una celda vacía');
+        $this->assertSame('origen-desconocido', CSV_Exporter::format_origin('origen-desconocido'), 'mejor el código que una celda vacía');
     }
 
     public function test_una_fila_trae_devolucion_recibo_nif_y_correo_del_pagador(): void {

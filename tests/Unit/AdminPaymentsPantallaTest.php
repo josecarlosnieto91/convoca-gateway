@@ -119,7 +119,14 @@ class AdminPaymentsPantallaTest extends TestCase
         $this->assertContains('admin_init', $ganchos);
         $this->assertContains('admin_post_convoca_gateway_export_payments_pdf', $ganchos, 'el PDF se pide por admin-post');
         $this->assertContains('admin_post_convoca_gateway_refund', $ganchos, 'la devolución se pide por admin-post');
-        $this->assertSame(5, count($GLOBALS['__gw_hooks']), 'cinco ganchos, ni uno más');
+        $this->assertTrue(
+            (bool) array_filter(
+                $GLOBALS['__gw_hooks'],
+                static fn($h) => 'admin_init' === $h[0] && is_array($h[1]) && 'preparar_detalle' === $h[1][1]
+            ),
+            'el título y el 404 del detalle se preparan antes de la cabecera (#116)'
+        );
+        $this->assertSame(6, count($GLOBALS['__gw_hooks']), 'seis ganchos, ni uno más');
     }
 
     public function test_la_tabla_se_construye_con_su_slug(): void
@@ -507,9 +514,11 @@ class AdminPaymentsPantallaTest extends TestCase
         $this->assertStringNotContainsString('Ver inscripción original', $html);
     }
 
-    public function test_reenviar_el_correo_lanza_su_gancho(): void
+    public function test_reenviar_el_correo_envia_el_email_de_verdad(): void
     {
-        $this->pago(42, ['order_id' => 'PED-42', 'status' => 'paid', 'amount_cents' => 100]);
+        $GLOBALS['__gw_emails'] = [];
+        new \Convoca\Gateway\Email_Notifications();
+        $this->pago(42, ['order_id' => 'PED-42', 'status' => 'paid', 'amount_cents' => 100, 'payer_email' => 'socia@example.org']);
         $_GET = ['page' => 'conv-gateway-payments-detail', 'id' => 42];
         $_POST = ['convoca_gateway_resend_email' => '1'];
 
@@ -517,9 +526,44 @@ class AdminPaymentsPantallaTest extends TestCase
         $this->pantalla()->render_page();
         $html = (string) ob_get_clean();
 
-        $ganchos = array_column($GLOBALS['__gw_actions'], 0);
-        $this->assertContains('convoca_gateway_resend_email', $ganchos);
-        $this->assertStringContainsString('Email reenviado', $html);
+        $this->assertCount(1, $GLOBALS['__gw_emails'], 'el botón reenvía el correo de confirmación');
+        $this->assertSame(['socia@example.org'], (array) $GLOBALS['__gw_emails'][0]['to']);
+        $this->assertStringContainsString('reenviado', strtolower($html));
+        $this->assertStringContainsString('socia@example.org', $html);
+    }
+
+    public function test_reenviar_el_correo_avisa_si_el_envio_falla(): void
+    {
+        $GLOBALS['__gw_emails'] = [];
+        $GLOBALS['__gw_mail_result'] = false;
+        new \Convoca\Gateway\Email_Notifications();
+        $this->pago(44, ['order_id' => 'PED-44', 'status' => 'paid', 'amount_cents' => 100, 'payer_email' => 'socia@example.org']);
+        $_GET = ['page' => 'conv-gateway-payments-detail', 'id' => 44];
+        $_POST = ['convoca_gateway_resend_email' => '1'];
+
+        ob_start();
+        $this->pantalla()->render_page();
+        $html = (string) ob_get_clean();
+        unset($GLOBALS['__gw_mail_result']);
+
+        $this->assertStringNotContainsString('Email reenviado', $html, 'el aviso no puede mentir si el envío falla');
+        $this->assertStringContainsString('No se pudo reenviar', $html);
+    }
+
+    public function test_reenviar_sin_correo_del_pagador_lo_dice(): void
+    {
+        $GLOBALS['__gw_emails'] = [];
+        new \Convoca\Gateway\Email_Notifications();
+        $this->pago(45, ['order_id' => 'PED-45', 'status' => 'paid', 'amount_cents' => 100]);
+        $_GET = ['page' => 'conv-gateway-payments-detail', 'id' => 45];
+        $_POST = ['convoca_gateway_resend_email' => '1'];
+
+        ob_start();
+        $this->pantalla()->render_page();
+        $html = (string) ob_get_clean();
+
+        $this->assertSame([], $GLOBALS['__gw_emails']);
+        $this->assertStringContainsString('No se pudo reenviar', $html);
     }
 
     public function test_el_reembolso_devuelve_por_el_tpv(): void

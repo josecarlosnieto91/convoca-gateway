@@ -99,14 +99,18 @@ class AdminLinksColumnasTest extends TestCase
         $this->assertStringContainsString('convoca-badge--danger', $html);
     }
 
-    public function test_un_enlace_con_cobros_emitidos_los_cuenta(): void
+    public function test_un_enlace_con_cobros_emitidos_los_cuenta_en_su_columna(): void
     {
         // `cobros_emitidos` va por get_posts(): en este arnés eso es `__gw_hijos`.
         $GLOBALS['__gw_hijos'] = [new \WP_Post(61), new \WP_Post(62)];
+        $html                  = $this->admin()->column_cobros($this->enlace(6, ['expires_at' => time() + 86400]));
 
-        $html = $this->admin()->column_active($this->enlace(6, ['expires_at' => time() + 86400]));
+        $this->assertMatchesRegularExpression('/\d+ cobros?/', $html, 'el número de cobros va en su columna');
+        $this->assertStringContainsString('2 cobros', $html);
 
-        $this->assertMatchesRegularExpression('/\d+ cobros?/', $html, 'el número de cobros va en la etiqueta');
+        $estado = $this->admin()->column_active($this->enlace(6, ['expires_at' => time() + 86400]));
+        $this->assertStringContainsString('Activo', $estado);
+        $this->assertStringNotContainsString('cobro', $estado, 'la columna de estado no mezcla el contador (#115)');
     }
 
     // ── el resto de columnas ────────────────────────────────────────────────────────────
@@ -132,11 +136,11 @@ class AdminLinksColumnasTest extends TestCase
         $this->assertStringNotContainsString('@', $html, 'sin correo no puede aparecer una dirección inventada');
     }
 
-    public function test_la_fecha_de_generacion_se_ve(): void
+    public function test_la_fecha_de_generacion_se_ve()
     {
         $html = $this->admin()->column_created($this->enlace(10, ['created_at' => '2026-10-01 09:30:00']));
 
-        $this->assertStringContainsString('2026-10-01', $html);
+        $this->assertStringContainsString('01/10/2026 09:30', $html, 'mismo formato que la caducidad (#115)');
     }
 
     public function test_el_importe_del_enlace_sale_formateado(): void
@@ -173,7 +177,7 @@ class AdminLinksColumnasTest extends TestCase
     {
         $claves = implode(' ', array_keys($this->admin()->get_columns()));
 
-        foreach (['order_id', 'concepto', 'amount', 'email', 'active', 'expires', 'created'] as $necesaria) {
+        foreach (['order_id', 'concepto', 'amount', 'email', 'active', 'cobros', 'expires', 'created'] as $necesaria) {
             $this->assertStringContainsString($necesaria, $claves, "falta la columna {$necesaria}");
         }
         $this->assertStringNotContainsString('status', $claves, 'un enlace no es un cobro pendiente: no lleva estado de pago');

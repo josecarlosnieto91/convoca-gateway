@@ -75,9 +75,15 @@ Prueba Convoca sin instalar nada:
 
 ## 📸 Capturas
 
-| Socios | Actividades | Turnos | Inscripciones |
-|--------|-------------|--------|---------------|
-| ![Socios](https://getconvoca.app/wp-content/uploads/2026/06/convoca-miembros-v4.png) | ![Actividades](https://getconvoca.app/wp-content/uploads/2026/06/convoca-actividades-v4.png) | ![Turnos](https://getconvoca.app/wp-content/uploads/2026/06/convoca-turnos-v4.png) | ![Inscripciones](https://getconvoca.app/wp-content/uploads/2026/06/convoca-inscripciones-v4.png) |
+Capturas del propio gateway en Convoca:
+
+| Pagos Convoca | Generador de enlaces |
+|---------------|----------------------|
+| ![Pagos Convoca](assets-wporg/screenshots/pagos-convoca.png) | ![Generador de enlaces](assets-wporg/screenshots/generador-enlaces.png) |
+
+| Enlaces de pago | Detalle de un pago | Ajustes del TPV |
+|-----------------|--------------------|-----------------|
+| ![Enlaces de pago](assets-wporg/screenshots/enlaces-de-pago.png) | ![Detalle de un pago](assets-wporg/screenshots/detalle-pago.png) | ![Ajustes del TPV](assets-wporg/screenshots/ajustes-tpv.png) |
 
 ## 🔗 Ecosistema
 

@@ -2,9 +2,9 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Convoca Gateway — Payment Gateway 2.12.0\n"
+"Project-Id-Version: Convoca Gateway — Payment Gateway 2.16.55\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-gateway/\n"
-"POT-Creation-Date: 2026-09-11T13:35:45+00:00\n"
+"POT-Creation-Date: 2027-01-01T13:06:29+00:00\n"
 "Last-Translator: Jose Carlos Nieto Ramos\n"
 "Language-Team: English (United States)\n"
 "Language: en_US\n"
@@ -1832,3 +1832,446 @@ msgstr "In Production, the FUC and key your bank gave you. In Test, a merchant e
 #: includes/Admin_Settings.php:146
 msgid "Normalmente 001; el comercio público de pruebas usa 1."
 msgstr "Usually 001; the public test merchant uses 1."
+
+#: admin/class-admin-generador.php:150
+msgid "Importe en euros (mínimo 0,50 €). Déjalo vacío para crear un enlace de donativo de importe libre: quien aporte decidirá cuánto."
+msgstr "Amount in euros (minimum €0.50). Leave it empty to create a free-amount donation link: the donor decides how much."
+
+#. translators: %d: días de validez por defecto.
+#: admin/class-admin-generador.php:218
+msgid "Dejar vacío para usar la validez por defecto (%d días)"
+msgstr "Leave empty to use the default validity (%d days)"
+
+#: admin/class-admin-generador.php:230
+msgid "Enlace de donativo"
+msgstr "Donation link"
+
+#: admin/class-admin-generador.php:235
+msgid "Crear enlace de donativo de importe libre (sin caducidad)"
+msgstr "Create a free-amount donation link (no expiry)"
+
+#: admin/class-admin-generador.php:237
+msgid "Márcalo si dejas el importe vacío a propósito: el enlace nace sin importe y sin caducidad."
+msgstr "Tick this if you intentionally leave the amount empty: the link is created without an amount and without expiry."
+
+#. translators: %d: días de validez por defecto.
+#: admin/class-admin-generador.php:313
+msgid "El enlace caducará en la fecha seleccionada o a los %d días (ajuste vigente) si no se especifica."
+msgstr "The link expires on the selected date or after %d days (current setting) if none is specified."
+
+#. translators: %d: días que quedan
+#: convoca-gateway.php:107
+msgid "Queda %d día de prueba para crear pagos nuevos."
+msgid_plural "Quedan %d días de prueba para crear pagos nuevos."
+msgstr[0] "There is %d day left in the trial to create new payments."
+msgstr[1] "There are %d days left in the trial to create new payments."
+
+#: convoca-gateway.php:112
+msgid "Activar licencia"
+msgstr "Activate license"
+
+#: includes/Admin_Links.php:81
+msgid "Cobros"
+msgstr "Charges"
+
+#: includes/Admin_Links.php:91
+msgid "Los enlaces de pago son plantillas reutilizables: cada pago con ellos emite un cobro independiente. Todavía no has creado ninguno."
+msgstr "Payment links are reusable templates: each payment made with one creates an independent charge. You have not created any yet."
+
+#: includes/Admin_Links.php:92
+msgid "Crear enlace de pago"
+msgstr "Create payment link"
+
+#. translators: %s: número de pedido del enlace.
+#: includes/Admin_Links.php:184
+msgid "Seleccionar enlace %s"
+msgstr "Select link %s"
+
+#: includes/Admin_Links.php:648
+msgid "Solo se pueden editar enlaces de pago sin cobrar. Un pago ya enviado o cobrado no se toca desde aquí: el importe tiene que coincidir con el que Redsys tiene registrado."
+msgstr "Only unpaid payment links can be edited. A payment already sent or collected cannot be changed here: the amount must match the one Redsys has on record."
+
+#: includes/Admin_Payments.php:143
+msgid "Devolución"
+msgstr "Refund"
+
+#: includes/Admin_Payments.php:198
+#: includes/Admin_Payments.php:199
+msgid "Desde"
+msgstr "From"
+
+#: includes/Admin_Payments.php:200
+#: includes/Admin_Payments.php:201
+msgid "Hasta"
+msgstr "To"
+
+#: includes/Admin_Payments.php:343
+msgid "pagos pendientes de cobro"
+msgstr "payments pending collection"
+
+#. translators: %s: importe
+#: includes/Admin_Payments.php:381
+#: includes/Admin_Payments_Detail.php:361
+msgid "¿Devolver %s por el TPV? No se puede deshacer."
+msgstr "Refund %s through the payment gateway? This cannot be undone."
+
+#: includes/Admin_Payments.php:384
+msgid "Devolver"
+msgstr "Refund"
+
+#: includes/Admin_Payments.php:400
+msgid "No tienes permiso para devolver pagos."
+msgstr "You do not have permission to refund payments."
+
+#: includes/Admin_Payments.php:403
+msgid "Devolución desde el panel"
+msgstr "Refund from the dashboard"
+
+#. translators: %s: número de pedido del pago.
+#: includes/Admin_Payments.php:434
+msgid "Seleccionar pago %s"
+msgstr "Select payment %s"
+
+#: includes/Admin_Payments.php:572
+msgid "Pago no encontrado"
+msgstr "Payment not found"
+
+#: includes/Admin_Payments.php:579
+msgid "Pago %s"
+msgstr "Payment %s"
+
+#: includes/Admin_Payments.php:618
+msgid "No tienes permiso para modificar pagos."
+msgstr "You do not have permission to modify payments."
+
+#. translators: %s: email address.
+#: includes/Admin_Payments.php:627
+msgid "Email de confirmación reenviado a %s."
+msgstr "Confirmation email resent to %s."
+
+#: includes/Admin_Payments.php:629
+msgid "No se pudo reenviar el email de confirmación: el pago no está completado, no tiene correo del pagador o el envío ha fallado."
+msgstr "The confirmation email could not be resent: the payment is not completed, it has no payer email, or sending failed."
+
+#: includes/Admin_Payments.php:637
+#: includes/Admin_Payments_Detail.php:40
+msgid "No se pudo devolver: "
+msgstr "Refund failed: "
+
+#: includes/Admin_Payments.php:639
+#: includes/Admin_Payments_Detail.php:38
+msgid "Devolución ejecutada."
+msgstr "Refund completed."
+
+#: includes/Admin_Payments.php:749
+msgid "Devolución desde el detalle del pago"
+msgstr "Refund from the payment details"
+
+#. translators: %s: estado actual del pago
+#: includes/Admin_Payments.php:767
+msgid "No se puede marcar como pagado un pago en estado «%s». Solo desde pendiente o fallido."
+msgstr "A payment with status “%s” cannot be marked as paid. Only pending or failed payments can."
+
+#: includes/Admin_Payments.php:768
+msgid "desconocido"
+msgstr "unknown"
+
+#. translators: %s: número de pedido.
+#: includes/Admin_Payments_Detail.php:55
+msgid "Enlace #%s"
+msgstr "Link #%s"
+
+#: includes/Admin_Payments_Detail.php:275
+msgid "Esta ficha es una plantilla de enlace, no un cobro: cada pago con ella emite un cobro independiente."
+msgstr "This record is a payment link template, not a charge: each payment made with it creates an independent charge."
+
+#: includes/Admin_Payments_Detail.php:276
+msgid "URL del enlace"
+msgstr "Link URL"
+
+#: includes/Admin_Payments_Detail.php:279
+msgid "Editar enlace"
+msgstr "Edit link"
+
+#. translators: %s: importe
+#: includes/Admin_Payments_Detail.php:363
+msgid "Devolver %s por el TPV"
+msgstr "Refund %s through the gateway"
+
+#. translators: %d: número de cobros.
+#: includes/Admin_Record_Actions.php:228
+msgid "El %d cobro hecho con estos enlaces se conserva: es un pago independiente."
+msgid_plural "Los %d cobros hechos con estos enlaces se conservan: son pagos independientes."
+msgstr[0] "The %d charge made with these links is kept: it is an independent payment."
+msgstr[1] "The %d charges made with these links are kept: they are independent payments."
+
+#: includes/Admin_Settings.php:142
+msgid "En Producción, el FUC y la clave que te dio tu banco. En Prueba, un comercio habilitado en el sandbox: el público es 999008881 con terminal 1 y su clave de pruebas. Un FUC de producción en modo Prueba acaba en «Pantalla de excepción»."
+msgstr "In Production, use the merchant code (FUC) and key provided by your bank. In Test, use a merchant enabled in the sandbox: the public one is 999008881 with terminal 1 and its test key. A production FUC in Test mode ends in the “exception screen”."
+
+#: includes/Admin_Settings.php:300
+msgid "Usa variables: {importe} (12,50 €), {metodo} (Tarjeta), {fecha} (01/01/2027 10:00), {producto} (Taller de prueba), {enlace_inscripcion} (https://…/inscripcion/123), {enlace_pago} (https://…/pago), {recibo_url} (https://…/recibo/123) y {motivo} (Tu banco rechazó la operación). La previsualización las sustituye por valores de ejemplo."
+msgstr "Use variables: {importe} (€12.50), {metodo} (Card), {fecha} (01/01/2027 10:00), {producto} (Sample workshop), {enlace_inscripcion} (https://…/inscripcion/123), {enlace_pago} (https://…/pago), {recibo_url} (https://…/recibo/123) and {motivo} (Your bank declined the transaction). The preview replaces them with sample values."
+
+#: includes/Admin_Settings.php:357
+msgid "Privacidad del formulario de pago"
+msgstr "Payment form privacy"
+
+#: includes/Admin_Settings.php:358
+msgid "Texto informativo que aparece en el formulario de pago, antes del botón. No es una casilla de consentimiento: el pago se apoya en la ejecución de un contrato, así que la ley exige informar, no pedir permiso. El responsable del tratamiento es de cada entidad: revísalo."
+msgstr "Informational text shown on the payment form, before the button. It is not a consent checkbox: the payment relies on the performance of a contract, so the law requires informing, not asking permission. The data controller is different for each organisation: review it."
+
+#: includes/Admin_Settings.php:364
+msgid "Texto informativo"
+msgstr "Informational text"
+
+#: includes/Admin_Settings.php:366
+msgid "Responsable, finalidad, base jurídica, destinatarios y derechos. Si lo dejas vacío se usa un texto por defecto con el nombre del sitio, y el diagnóstico lo avisa."
+msgstr "Controller, purpose, legal basis, recipients and rights. If left empty, a default text with the site name is used and the diagnostic warns about it."
+
+#: includes/Admin_Settings.php:369
+msgid "Enlace a la política de privacidad"
+msgstr "Link to the privacy policy"
+
+#: includes/Admin_Settings.php:371
+msgid "Si lo dejas vacío se usa la página de privacidad de WordPress (Ajustes → Privacidad)."
+msgstr "If left empty, the WordPress privacy page is used (Settings → Privacy)."
+
+#: includes/Admin_Settings.php:479
+msgid "Fijado en esta instalación"
+msgstr "Locked on this installation"
+
+#: includes/Admin_Settings.php:480
+msgid "En esta instalación los datos del TPV no se pueden cambiar."
+msgstr "On this installation the payment gateway credentials cannot be changed."
+
+#: includes/Admin_Settings.php:689
+msgid "El IBAN no tiene un formato válido o el dígito de control no cuadra."
+msgstr "The IBAN format is invalid or its check digit does not match."
+
+#: includes/Admin_Settings.php:712
+msgid "La clave secreta debe tener al menos 16 caracteres. No se ha guardado."
+msgstr "The secret key must be at least 16 characters long. It has not been saved."
+
+#: includes/Admin_Settings.php:766
+msgid "Los datos del TPV (comercio, terminal, clave y entorno) están fijados en esta instalación y no se pueden cambiar desde aquí."
+msgstr "The payment gateway credentials (merchant, terminal, key and environment) are locked on this installation and cannot be changed here."
+
+#: includes/Admin_Settings.php:784
+msgid "Pasarela de pago — Redsys · Configuración y estado de transacciones"
+msgstr "Payment gateway — Redsys · Settings and transaction status"
+
+#: includes/Admin_Settings.php:788
+msgid "Secciones de los ajustes del TPV"
+msgstr "Payment gateway settings sections"
+
+#: includes/Admin_Settings.php:1079
+msgid "Taller de prueba"
+msgstr "Sample workshop"
+
+#: includes/CPT_Pago.php:83
+msgid "Reembolso parcial"
+msgstr "Partial refund"
+
+#: includes/CPT_Pago.php:200
+msgid "La licencia de Convoca no cubre la creación de cobros nuevos."
+msgstr "The Convoca license does not cover creating new charges."
+
+#: includes/CPT_Pago.php:520
+msgid "Curso"
+msgstr "Course"
+
+#: includes/CPT_Pago.php:579
+msgid "La fecha de caducidad no es válida. Usa el selector de fecha."
+msgstr "The expiry date is not valid. Use the date picker."
+
+#: includes/CPT_Pago.php:605
+msgid "El importe mínimo es 0,50 €."
+msgstr "The minimum amount is €0.50."
+
+#: includes/CSV_Exporter.php:69
+msgid "Importe devuelto (€)"
+msgstr "Refunded amount (€)"
+
+#: includes/CSV_Exporter.php:70
+msgid "Nº recibo"
+msgstr "Receipt no."
+
+#: includes/CSV_Exporter.php:71
+msgid "NIF"
+msgstr "NIF"
+
+#: includes/Dashboard_Widget.php:107
+msgid "Sin datos este mes"
+msgstr "No data this month"
+
+#: includes/Dashboard_Widget.php:143
+msgid "Sin pagos en los últimos 7 días"
+msgstr "No payments in the last 7 days"
+
+#: includes/Diagnostic.php:59
+msgid "Convoca Gateway"
+msgstr "Convoca Gateway"
+
+#: includes/Diagnostic.php:313
+#: includes/Diagnostic.php:325
+#: includes/Diagnostic.php:336
+msgid "Aviso de privacidad del formulario"
+msgstr "Form privacy notice"
+
+#: includes/Diagnostic.php:314
+msgid "Sin texto propio: el formulario muestra el texto por defecto con el nombre del sitio. Revísalo y ajústalo a tu entidad."
+msgstr "No custom text: the form shows the default text with the site name. Review it and adapt it to your organisation."
+
+#: includes/Diagnostic.php:316
+msgid "Gateway → Privacidad: escribe el texto informativo (responsable, finalidad, base jurídica, destinatarios y derechos)"
+msgstr "Gateway → Privacy: write the informational text (controller, purpose, legal basis, recipients and rights)"
+
+#: includes/Diagnostic.php:326
+msgid "El texto está puesto, pero no hay política de privacidad publicada ni enlace configurado: el formulario informa a medias."
+msgstr "The text is set, but no privacy policy is published and no link is configured: the form informs only partially."
+
+#: includes/Diagnostic.php:328
+msgid "Publica una página de política de privacidad (Ajustes → Privacidad) o pon su enlace"
+msgstr "Publish a privacy policy page (Settings → Privacy) or add its link"
+
+#: includes/Diagnostic.php:337
+msgid "Texto propio y enlace a la política de privacidad"
+msgstr "Custom text and link to the privacy policy"
+
+#: includes/License_Gate.php:132
+msgid "Este formulario de pago no está disponible en este momento."
+msgstr "This payment form is not available right now."
+
+#. translators: %s: enlace a la pantalla de licencia
+#: includes/License_Gate.php:143
+msgid "La prueba de 14 días del cobro ha terminado. Los pagos ya creados siguen funcionando; para crear nuevos, activa una licencia en %s."
+msgstr "The 14-day charging trial has ended. Existing payments keep working; to create new ones, activate a license at %s."
+
+#: includes/Link_Expiry.php:116
+msgid "Este pago ya se ha cobrado: su enlace está cerrado y no se genera otro."
+msgstr "This payment has already been collected: its link is closed and no new one is generated."
+
+#: includes/Payment_Handler.php:453
+msgid "las credenciales de la pasarela (código de comercio y clave secreta)"
+msgstr "the gateway credentials (merchant code and secret key)"
+
+#: includes/Payment_Handler.php:457
+msgid "una cuenta bancaria para las transferencias"
+msgstr "a bank account for transfers"
+
+#: includes/Payment_Handler.php:462
+msgid "Tu alta no se ha perdido: queda registrada y pendiente de pago. La entidad la verá en su panel."
+msgstr "Your registration has not been lost: it is recorded and pending payment. The organisation will see it in its dashboard."
+
+#: includes/Payment_Handler.php:465
+msgid "Para quien administra el sitio: falta configurar"
+msgstr "For the site administrator: missing"
+
+#: includes/Payment_Handler.php:465
+msgid "y"
+msgstr "and"
+
+#: includes/Payment_Handler.php:466
+msgid "Abrir los ajustes de pago"
+msgstr "Open payment settings"
+
+#: includes/Payment_Handler.php:470
+msgid "Volver al inicio"
+msgstr "Back to home"
+
+#: includes/Payment_Handler.php:664
+#: includes/Payment_Handler.php:998
+msgid "Demasiadas solicitudes de pago. Inténtalo de nuevo más tarde."
+msgstr "Too many payment requests. Please try again later."
+
+#: includes/Payment_Handler.php:916
+msgid "Pagar"
+msgstr "Pay"
+
+#: includes/Payment_Handler.php:917
+msgid "Introduce los datos para completar el pago."
+msgstr "Enter your details to complete the payment."
+
+#: includes/Payment_Handler.php:1025
+msgid "Todos los campos son obligatorios."
+msgstr "All fields are required."
+
+#: includes/Payment_Handler.php:1072
+msgid "Enlace de pago no válido. Abre el enlace que recibiste para adjuntar el justificante."
+msgstr "Invalid payment link. Open the link you received to attach the proof of payment."
+
+#: includes/Payment_Handler.php:1076
+msgid "El justificante solo se admite en un pago por transferencia."
+msgstr "Proof of payment is only accepted for bank transfer payments."
+
+#: includes/Payment_Handler.php:1080
+msgid "Este pago ya no admite justificante."
+msgstr "This payment no longer accepts proof of payment."
+
+#: includes/Payment_Handler.php:1754
+msgid "No podemos mostrar los datos de este pago desde este enlace. Abre el enlace de pago que recibiste o contacta con la entidad."
+msgstr "We cannot show this payment’s details from this link. Open the payment link you received or contact the organisation."
+
+#: includes/Payment_Handler.php:1900
+msgid "✅ Este enlace ya se ha cobrado"
+msgstr "✅ This link has already been paid"
+
+#: includes/Payment_Handler.php:1902
+msgid "El enlace queda cerrado y no admite más pagos."
+msgstr "The link is closed and no longer accepts payments."
+
+#: includes/Payment_Handler.php:1951
+msgid "Enlace no válido. Abre el enlace de pago que recibiste para solicitar uno nuevo."
+msgstr "Invalid link. Open the payment link you received to request a new one."
+
+#: includes/Payment_Handler.php:1957
+msgid "Ya hemos enviado un enlace nuevo hace un momento. Espera un par de minutos antes de pedir otro."
+msgstr "We have just sent a new link. Please wait a couple of minutes before requesting another one."
+
+#. translators: %s: site name (the data controller).
+#: includes/Payment_Views.php:40
+msgid "Responsable: %s. Finalidad: gestionar tu pago y enviarte el justificante. Base jurídica: ejecución del contrato. Destinatarios: la pasarela de pago y la entidad bancaria. Puedes ejercer tus derechos de acceso, rectificación, supresión, limitación, portabilidad y oposición ante el responsable."
+msgstr "Controller: %s. Purpose: manage your payment and send you the receipt. Legal basis: performance of the contract. Recipients: the payment gateway and the bank. You may exercise your rights of access, rectification, erasure, restriction, portability and objection before the controller."
+
+#: includes/Payment_Views.php:51
+msgid "Información sobre tus datos"
+msgstr "Information about your data"
+
+#: includes/Payment_Views.php:56
+msgid "Política de privacidad"
+msgstr "Privacy policy"
+
+#. translators: 1: generation date, 2: rows in the table, 3: paid payments, 4: amount collected.
+#: includes/PDF_Exporter.php:168
+msgid "Generado el %1$s · %2$d registros · %3$d cobrados · Cobrado: %4$s €"
+msgstr "Generated on %1$s · %2$d records · %3$d collected · Collected: %4$s €"
+
+#. translators: %s: number of unfinished payments, possibly suffixed with "+".
+#: includes/Pending_Payments.php:219
+msgid "Hay %s pago empezado que no ha terminado."
+msgid_plural "Hay %s pagos empezados que no han terminado."
+msgstr[0] "There is %s started payment that has not been completed."
+msgstr[1] "There are %s started payments that have not been completed."
+
+#: includes/Receipt_View.php:176
+#: includes/Receipt_View.php:229
+msgid "Recibo no disponible"
+msgstr "Receipt not available"
+
+#: includes/Receipt_View.php:231
+msgid "Volver a la web"
+msgstr "Back to the website"
+
+#: includes/Refunds.php:111
+msgid "No se puede devolver más de lo cobrado."
+msgstr "You cannot refund more than was collected."
+
+#. translators: %s: código de respuesta del TPV
+#: includes/Refunds.php:153
+msgid "El TPV rechazó la devolución (código %s)."
+msgstr "The payment gateway rejected the refund (code %s)."
+
+#: includes/Refunds.php:203
+msgid "Este pago no admite devolución."
+msgstr "This payment does not support refunds."

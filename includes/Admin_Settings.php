@@ -47,6 +47,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			'admin_init'                             => 'register_settings',
 			'wp_ajax_convoca_diagnostic_run'         => 'ajax_diagnostic_run',
 			'wp_ajax_convoca_gateway_diagnostic_fix' => 'ajax_diagnostic_fix',
+			'wp_ajax_convoca_gateway_preview_email'  => 'ajax_preview_email',
 			'admin_notices'                          => 'secret_key_warning',
 		);
 	}
@@ -73,7 +74,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		$this->registrar_subpagina(
 			'conv-gateway-payments',
 			__( 'Ajustes del TPV', 'convoca-gateway' ),
-			__( 'Configuración', 'convoca-gateway' ),
+			__( 'Ajustes del TPV', 'convoca-gateway' ),
 			'manage_options',
 			'conv-gateway-settings',
 			array( $this, 'render_page' )
@@ -138,7 +139,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			'merchant_code'  => array(
 				'label' => 'FUC (Código comercio)',
 				'type'  => 'text',
-				'desc'  => __( 'En Producción, el FUC y la clave que te dio tu banco. En Prueba, un comercio habilitado en el sandbox: el público es 999008881 con terminal 1 y su clave de pruebas. Un FUC de producción en modo Prueba acaba en «Pantalla de excepción» (gateway#93).', 'convoca-gateway' ),
+				'desc'  => __( 'En Producción, el FUC y la clave que te dio tu banco. En Prueba, un comercio habilitado en el sandbox: el público es 999008881 con terminal 1 y su clave de pruebas. Un FUC de producción en modo Prueba acaba en «Pantalla de excepción».', 'convoca-gateway' ),
 			),
 			'terminal'       => array(
 				'label' => 'Terminal',
@@ -295,7 +296,9 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		add_settings_section(
 			'convoca_gateway_email_templates',
 			__( 'Personalización de Plantillas', 'convoca-gateway' ),
-			fn() => print '<p>' . esc_html__( 'Usa variables: {importe}, {metodo}, {fecha}, {producto}, {enlace_inscripcion}', 'convoca-gateway' ) . '</p>',
+			static function () {
+				print '<p>' . esc_html__( 'Usa variables: {importe} (12,50 €), {metodo} (Tarjeta), {fecha} (01/01/2027 10:00), {producto} (Taller de prueba), {enlace_inscripcion} (https://…/inscripcion/123), {enlace_pago} (https://…/pago), {recibo_url} (https://…/recibo/123) y {motivo} (Tu banco rechazó la operación). La previsualización las sustituye por valores de ejemplo.', 'convoca-gateway' ) . '</p>';
+			},
 			'conv-gateway-settings-emails'
 		);
 
@@ -415,20 +418,6 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			);
 		}
 
-		// Recurring payments section (PRO).
-		add_settings_section(
-			'convoca_gateway_recurring',
-			__( '💳 Pagos Recurrentes', 'convoca-gateway' ),
-			function () {
-				if ( \Convoca\Core\License_Manager::has_pro( 'gateway' ) ) {
-					print '<p>' . esc_html__( 'Configura suscripciones y pagos periódicos con tarjeta o domiciliación.', 'convoca-gateway' ) . '</p>';
-				} else {
-					print '<div class="convoca-alert convoca-alert--info" style="display:block;margin-bottom:20px;padding:12px 16px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;"><p style="margin:0;">🔒 <strong>' . esc_html__( 'Pagos Recurrentes', 'convoca-gateway' ) . '</strong> ' . esc_html__( 'es una funcionalidad PRO.', 'convoca-gateway' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=convoca-license' ) ) . '" style="font-weight:600;">' . esc_html__( 'Activa tu licencia', 'convoca-gateway' ) . '</a> ' . esc_html__( 'para desbloquear suscripciones y pagos periódicos.', 'convoca-gateway' ) . '</p></div>';
-				}
-			},
-			'conv-gateway-settings'
-		);
-
 		$page_fields = array(
 			'payment_page_id' => __( 'Página de pago ([convoca_pago])', 'convoca-gateway' ),
 			'ok_page_id'      => __( 'Página de éxito ([convoca_pago_ok])', 'convoca-gateway' ),
@@ -439,7 +428,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			add_settings_field(
 				'convoca_gateway_' . $key,
 				$label,
-				fn() => $this->render_page_dropdown( $key ),
+				fn() => $this->render_page_dropdown( $key, $label ),
 				'conv-gateway-settings',
 				'convoca_gateway_pages'
 			);
@@ -483,8 +472,10 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 
 		if ( self::settings_locked() && in_array( $key, self::locked_fields(), true ) ) {
 			printf(
-				'<input type="text" value="%s" class="regular-text" disabled>
-                 <p class="description"><em>%s</em></p>',
+				'<input type="text" id="%1$s" aria-label="%2$s" value="%3$s" class="regular-text" disabled>
+                 <p class="description"><em>%4$s</em></p>',
+				esc_attr( 'convoca_gateway_' . $key ),
+				esc_attr( (string) ( $field['label'] ?? $key ) ),
 				esc_attr__( 'Fijado en esta instalación', 'convoca-gateway' ),
 				esc_html__( 'En esta instalación los datos del TPV no se pueden cambiar.', 'convoca-gateway' )
 			);
@@ -493,8 +484,10 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 
 		if ( $is_constant ) {
 			printf(
-				'<input type="text" value="********" class="regular-text" disabled>
-                 <p class="description"><em>%s</em></p>',
+				'<input type="text" id="%1$s" aria-label="%2$s" value="********" class="regular-text" disabled>
+                 <p class="description"><em>%3$s</em></p>',
+				esc_attr( 'convoca_gateway_' . $key ),
+				esc_attr( (string) ( $field['label'] ?? $key ) ),
 				esc_html__( 'Definido en wp-config.php', 'convoca-gateway' )
 			);
 			return;
@@ -522,15 +515,31 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			$value = \Convoca\Gateway\Redsys_Client::default_method();
 		}
 
+		// Los plazos muestran su valor efectivo si la opción no trae la clave o está vacía:
+		// un campo vacío guardaba 1 día / 1 hora en vez de 7 / 24 (#123).
+		if ( 'link_expiry_days' === $key && absint( $value ) < 1 ) {
+			$value = (string) \Convoca\Gateway\Link_Expiry::default_expiry_days();
+		}
+		if ( 'link_expiry_notice_hours' === $key && absint( $value ) < 1 ) {
+			$value = (string) \Convoca\Gateway\Link_Expiry::notice_hours();
+		}
+
+		// Nombre accesible en cada control: el texto de la fila vive en el `<th>` del form-table,
+		// que no asocia con el campo (#108).
+		$id_accesible     = 'convoca_gateway_' . $key;
+		$nombre_accesible = (string) ( $field['label'] ?? $key );
+
 		if ( $type === 'select' ) {
-			printf( '<select name="%s[%s]">', esc_attr( self::OPTION ), esc_attr( $key ) );
+			printf( '<select id="%s" aria-label="%s" name="%s[%s]">', esc_attr( $id_accesible ), esc_attr( $nombre_accesible ), esc_attr( self::OPTION ), esc_attr( $key ) );
 			foreach ( $field['options'] as $v => $l ) {
 				printf( '<option value="%s" %s>%s</option>', esc_attr( $v ), selected( $value, $v, false ), esc_html( $l ) );
 			}
 			echo '</select>';
 		} elseif ( $type === 'checkbox' ) {
 			printf(
-				'<input type="checkbox" name="%s[%s]" value="1" %s>',
+				'<input type="checkbox" id="%s" aria-label="%s" name="%s[%s]" value="1" %s>',
+				esc_attr( $id_accesible ),
+				esc_attr( $nombre_accesible ),
 				esc_attr( self::OPTION ),
 				esc_attr( $key ),
 				checked( $value, '1', false )
@@ -541,7 +550,9 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			$classes      = $is_html_body ? 'large-text code' : 'regular-text';
 			$rows         = $is_html_body ? 10 : 4;
 			printf(
-				'<textarea name="%s[%s]" class="%s" rows="%d">%s</textarea>',
+				'<textarea id="%s" aria-label="%s" name="%s[%s]" class="%s" rows="%d">%s</textarea>',
+				esc_attr( $id_accesible ),
+				esc_attr( $nombre_accesible ),
 				esc_attr( self::OPTION ),
 				esc_attr( $key ),
 				esc_attr( $classes ),
@@ -550,8 +561,10 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			);
 		} else {
 			printf(
-				'<input type="%s" name="%s[%s]" value="%s" class="regular-text" %s>',
+				'<input type="%s" id="%s" aria-label="%s" name="%s[%s]" value="%s" class="regular-text" %s>',
 				esc_attr( $type ),
+				esc_attr( $id_accesible ),
+				esc_attr( $nombre_accesible ),
 				esc_attr( self::OPTION ),
 				esc_attr( $key ),
 				esc_attr( $value ),
@@ -566,13 +579,22 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 
 	/**
 	 * Render a page dropdown.
+	 *
+	 * @param string $key   Clave del ajuste.
+	 * @param string $label Etiqueta visible del campo (nombre accesible del desplegable).
 	 */
-	private function render_page_dropdown( string $key ): void {
+	private function render_page_dropdown( string $key, string $label = '' ): void {
 		$settings = get_option( self::OPTION, array() );
 		$selected = (int) ( $settings[ $key ] ?? 0 );
+		$id       = 'convoca_gateway_' . $key;
+
+		if ( '' !== $label ) {
+			printf( '<label class="screen-reader-text" for="%s">%s</label>', esc_attr( $id ), esc_html( $label ) );
+		}
 
 		wp_dropdown_pages(
 			array(
+				'id'                => $id,
 				'name'              => esc_attr( self::OPTION . '[' . $key . ']' ),
 				'selected'          => (int) $selected,
 				'show_option_none'  => __( '— Seleccionar página —', 'convoca-gateway' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_dropdown_pages() escapes show_option_none internally.
@@ -650,12 +672,16 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		$merchant_code = $locked ? (string) ( $old_settings['merchant_code'] ?? '' ) : sanitize_text_field( $campo( 'merchant_code' ) );
 		if ( ! empty( $merchant_code ) && ! preg_match( '/^\d{9}$/', $merchant_code ) ) {
 			$errors[] = __( 'El código de comercio debe tener exactamente 9 dígitos.', 'convoca-gateway' );
+			// Un FUC malo no puede sustituir al bueno: con el cifrado en marcha se guardaría y se
+			// cobraría con un comercio que Redsys no conoce (#106).
+			$merchant_code = (string) ( $old_settings['merchant_code'] ?? '' );
 		}
 
 		// Validate terminal: must be numeric, max 3 digits.
 		$terminal = $locked ? (string) ( $old_settings['terminal'] ?? '001' ) : sanitize_text_field( $campo( 'terminal', '001' ) );
 		if ( ! empty( $terminal ) && ! preg_match( '/^\d{1,3}$/', $terminal ) ) {
 			$errors[] = __( 'El número de terminal debe tener entre 1 y 3 dígitos.', 'convoca-gateway' );
+			$terminal = (string) ( $old_settings['terminal'] ?? '001' );
 		}
 
 		// Validate environment.
@@ -698,6 +724,24 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			$secret_to_save = Redsys_Client::encrypt_key( $new_secret );
 		}
 
+		// Plazos de los enlaces: un campo vacío o 0 guardaba 1 día / 1 hora (`absint('')=0` y
+		// `max(1, 0)=1`) en vez de 7 / 24 (#123). Si el campo no viene (otra pestaña) se
+		// conserva el plazo guardado válido; si viene vacío o no hay guardado válido, cae al
+		// default de Link_Expiry.
+		$link_expiry_days = array_key_exists( 'link_expiry_days', $input )
+			? absint( $input['link_expiry_days'] )
+			: absint( $old_settings['link_expiry_days'] ?? 0 );
+		if ( $link_expiry_days < 1 ) {
+			$link_expiry_days = \Convoca\Gateway\Link_Expiry::DEFAULT_DAYS;
+		}
+
+		$link_expiry_notice_hours = array_key_exists( 'link_expiry_notice_hours', $input )
+			? absint( $input['link_expiry_notice_hours'] )
+			: absint( $old_settings['link_expiry_notice_hours'] ?? 0 );
+		if ( $link_expiry_notice_hours < 1 ) {
+			$link_expiry_notice_hours = \Convoca\Gateway\Link_Expiry::DEFAULT_NOTICE_HOURS;
+		}
+
 		return array(
 			'merchant_code'            => $merchant_code,
 			'terminal'                 => $terminal,
@@ -725,8 +769,8 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			// (y el diagnóstico avisando de algo que el panel no dejaba resolver). gateway#77.
 			'privacidad_texto'         => sanitize_textarea_field( $campo( 'privacidad_texto' ) ),
 			'privacidad_url'           => esc_url_raw( $campo( 'privacidad_url' ) ),
-			'link_expiry_days'         => max( 1, absint( $campo( 'link_expiry_days', '7' ) ) ),
-			'link_expiry_notice_hours' => max( 1, absint( $campo( 'link_expiry_notice_hours', '24' ) ) ),
+			'link_expiry_days'         => $link_expiry_days,
+			'link_expiry_notice_hours' => $link_expiry_notice_hours,
 			'org_name'                 => sanitize_text_field( $campo( 'org_name' ) ),
 			'org_cif'                  => sanitize_text_field( $campo( 'org_cif' ) ),
 			'org_address'              => sanitize_text_field( $campo( 'org_address' ) ),
@@ -755,22 +799,27 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		$active_tab = wp_unslash( $_GET['tab'] ?? 'general' );
 		?>
 		<div class="wrap conv-gateway-settings-wrap">
-			<div class="conv-gateway-admin-header" style="display: flex; align-items: center; gap: 20px; margin-bottom: 20px;">
-				<img src="<?php echo esc_url( CONVOCA_IMAGES_URL . 'logo.png' ); ?>" alt="Convoca Gateway" style="width: 80px; height: 80px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+			<?php
+			// Los errores de validación de `sanitize()` y los del cifrado de core viven en el
+			// transitorio `settings_errors`: sin esta llamada no se pinta ninguno y guardar «no
+			// hace nada» sin decir por qué (#106).
+			settings_errors();
+			?>
+			<div class="conv-gateway-admin-header" style="margin-bottom: 20px;">
 				<div>
-					<h1 style="margin: 0; padding: 0;"><?php esc_html_e( 'Pasarela de pago — Redsys', 'convoca-gateway' ); ?></h1>
-					<p style="margin: 5px 0 0; color: #666; font-size: 1.1em;"><?php esc_html_e( 'Configuración y estado de transacciones', 'convoca-gateway' ); ?></p>
+					<h1 style="margin: 0; padding: 0;"><?php esc_html_e( 'Ajustes del TPV', 'convoca-gateway' ); ?></h1>
+					<p style="margin: 5px 0 0; color: #50575e; font-size: 1.1em;"><?php esc_html_e( 'Pasarela de pago — Redsys · Configuración y estado de transacciones', 'convoca-gateway' ); ?></p>
 				</div>
 			</div>
 
-			<nav class="nav-tab-wrapper">
-				<a href="?page=conv-gateway-settings&tab=general" class="nav-tab <?php echo $active_tab === 'general' ? 'nav-tab-active' : ''; ?>">
+			<nav class="nav-tab-wrapper" aria-label="<?php esc_attr_e( 'Secciones de los ajustes del TPV', 'convoca-gateway' ); ?>">
+				<a href="?page=conv-gateway-settings&tab=general" class="nav-tab <?php echo $active_tab === 'general' ? 'nav-tab-active' : ''; ?>"<?php echo $active_tab === 'general' ? ' aria-current="page"' : ''; ?>>
 					<?php esc_html_e( 'General', 'convoca-gateway' ); ?>
 				</a>
-				<a href="?page=conv-gateway-settings&tab=emails" class="nav-tab <?php echo $active_tab === 'emails' ? 'nav-tab-active' : ''; ?>">
+				<a href="?page=conv-gateway-settings&tab=emails" class="nav-tab <?php echo $active_tab === 'emails' ? 'nav-tab-active' : ''; ?>"<?php echo $active_tab === 'emails' ? ' aria-current="page"' : ''; ?>>
 					<?php esc_html_e( 'Correos', 'convoca-gateway' ); ?>
 				</a>
-				<a href="?page=conv-gateway-settings&tab=status" class="nav-tab <?php echo $active_tab === 'status' ? 'nav-tab-active' : ''; ?>">
+				<a href="?page=conv-gateway-settings&tab=status" class="nav-tab <?php echo $active_tab === 'status' ? 'nav-tab-active' : ''; ?>"<?php echo $active_tab === 'status' ? ' aria-current="page"' : ''; ?>>
 					<?php esc_html_e( 'Estado', 'convoca-gateway' ); ?>
 					<?php
 					$badge = Diagnostic::get_menu_badge();
@@ -839,11 +888,24 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 					const subjectInput = type === 'success' ? document.querySelector('input[name="convoca_gateway_settings[email_success_subject]"]') : document.querySelector('input[name="convoca_gateway_settings[email_failed_subject]"]');
 					const bodyInput = type === 'success' ? document.querySelector('textarea[name="convoca_gateway_settings[email_success_body]"]') : document.querySelector('textarea[name="convoca_gateway_settings[email_failed_body]"]');
 
-					const previewWindow = window.open('', '_blank', 'width=600,height=400');
-					if (previewWindow) {
-						previewWindow.document.write('<h3>' + (subjectInput ? subjectInput.value : '') + '</h3><hr>' + (bodyInput ? bodyInput.value.replace(/\\n/g, '<br>') : ''));
-						previewWindow.document.close();
-					}
+					const previewWindow = window.open('', '_blank', 'width=680,height=640');
+					const fdPreview = new FormData();
+					fdPreview.append('action', 'convoca_gateway_preview_email');
+					fdPreview.append('nonce', '<?php echo esc_js( wp_create_nonce( 'convoca_gateway_preview_nonce' ) ); ?>');
+					fdPreview.append('subject', subjectInput ? subjectInput.value : '');
+					fdPreview.append('body', bodyInput ? bodyInput.value : '');
+					fetch(ajaxurl, { method: 'POST', body: fdPreview })
+						.then(r => r.json())
+						.then(response => {
+							if ( ! previewWindow ) { return; }
+							const doc = (response && response.success && response.data.html) ? response.data.html : '<p>No se pudo generar la previsualización.</p>';
+							previewWindow.document.open();
+							previewWindow.document.write(doc);
+							previewWindow.document.close();
+						})
+						.catch(() => {
+							if (previewWindow) { previewWindow.close(); }
+						});
 				});
 			});
 
@@ -917,21 +979,21 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		</script>
 		<style>
 		.conv-gateway-diagnostic-badge { margin-left: 5px; }
-		.conv-gateway-badge--ok { color: #46b450; }
-		.conv-gateway-badge--warning { color: #f56e28; }
-		.conv-gateway-badge--error { color: #dc3232; }
+		.conv-gateway-badge--ok { color: #0a7c3f; }
+		.conv-gateway-badge--warning { color: #a65d00; }
+		.conv-gateway-badge--error { color: #b32d2e; }
 		.conv-gateway-diagnostic-row { padding: 12px; border-bottom: 1px solid #e0e0e0; }
 		.conv-gateway-diagnostic-row:last-child { border-bottom: none; }
 		.conv-gateway-diagnostic-row .conv-gateway-severity-icon { font-size: 1.2em; margin-right: 8px; }
-		.conv-gateway-diagnostic-row .conv-gateway-severity-ok { color: #46b450; }
-		.conv-gateway-diagnostic-row .conv-gateway-severity-warning { color: #f56e28; }
-		.conv-gateway-diagnostic-row .conv-gateway-severity-error { color: #dc3232; }
+		.conv-gateway-diagnostic-row .conv-gateway-severity-ok { color: #0a7c3f; }
+		.conv-gateway-diagnostic-row .conv-gateway-severity-warning { color: #a65d00; }
+		.conv-gateway-diagnostic-row .conv-gateway-severity-error { color: #b32d2e; }
 		.conv-gateway-diagnostic-row .conv-gateway-message { display: block; margin-top: 4px; color: #666; font-size: 0.9em; }
-		.conv-gateway-diagnostic-row .conv-gateway-fix-info { display: block; margin-top: 4px; color: #dc3232; font-size: 0.9em; }
+		.conv-gateway-diagnostic-row .conv-gateway-fix-info { display: block; margin-top: 4px; color: #50575e; font-size: 0.9em; }
 		.conv-gateway-diagnostic-children { margin-left: 20px; border-left: 2px solid #e0e0e0; padding-left: 10px; margin-top: 8px; }
 		.conv-gateway-summary { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; }
 		.conv-gateway-summary-icon { font-size: 2em; }
-		.conv-gateway-summary-text h3 { margin: 0; }
+		.conv-gateway-summary-text h2 { margin: 0; font-size: 1.3em; }
 		.conv-gateway-summary-text p { margin: 5px 0 0 0; color: #666; }
 		</style>
 		<?php
@@ -965,7 +1027,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 					<?php echo esc_html( $summary_icon ); ?>
 				</div>
 				<div class="conv-gateway-summary-text">
-					<h3><?php echo esc_html( $summary_title ); ?></h3>
+					<h2><?php echo esc_html( $summary_title ); ?></h2>
 					<p><?php echo esc_html( $summary_text ); ?></p>
 				</div>
 				<button type="button" id="conv-gateway-run-diagnostic" class="button button-primary" style="margin-left: auto;">
@@ -1026,6 +1088,69 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Valores de ejemplo para previsualizar las plantillas de correo (#118).
+	 *
+	 * Es la misma lista que sustituye el motor en `Email_Notifications::get_template_vars()`,
+	 * con un valor legible para cada marcador.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function preview_samples(): array {
+		return array(
+			'{importe}'            => '12,50 €',
+			'{metodo}'             => __( 'Tarjeta', 'convoca-gateway' ),
+			'{fecha}'              => '01/01/2027 10:00',
+			'{producto}'           => __( 'Taller de prueba', 'convoca-gateway' ),
+			'{enlace_inscripcion}' => 'https://ejemplo.org/inscripcion/123',
+			'{enlace_pago}'        => 'https://ejemplo.org/pago/?convoca_gateway_pago=123',
+			'{motivo}'             => __( 'Tu banco rechazó la operación.', 'convoca-gateway' ),
+			'{recibo_url}'         => 'https://ejemplo.org/recibo/123',
+		);
+	}
+
+	/**
+	 * HTML completo del correo tal cual se envía, con las variables ya sustituidas (#118).
+	 *
+	 * @param string $subject Asunto del formulario.
+	 * @param string $body    Cuerpo HTML del formulario.
+	 * @return string Documento HTML.
+	 */
+	public static function preview_email_html( string $subject, string $body ): string {
+		$muestras = self::preview_samples();
+		$asunto   = str_replace( array_keys( $muestras ), array_values( $muestras ), $subject );
+		$cuerpo   = str_replace( array_keys( $muestras ), array_values( $muestras ), $body );
+
+		if ( class_exists( '\Convoca\Core\Email_Layout' ) ) {
+			return (string) \Convoca\Core\Email_Layout::render( $cuerpo, $asunto );
+		}
+
+		// Sin el núcleo cargado (pruebas sueltas): el mismo documento con los estilos del correo.
+		$asunto_escapado = esc_html( $asunto );
+		return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>' . $asunto_escapado . '</title>'
+			. '<style>body{margin:0;padding:0;background:#f4f0ed;font-family:Helvetica,Arial,sans-serif}'
+			. '.email-wrapper{max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(50,0,40,0.08)}'
+			. '.email-body{padding:36px 32px;color:#1e293b;font-size:16px;line-height:1.7}'
+			. '.email-body h2{font-size:20px;margin:24px 0 12px}.email-body a{color:#135e96;font-weight:600;text-decoration:underline}</style>'
+			. '</head><body><div class="email-wrapper"><div class="email-body"><h2>' . $asunto_escapado . '</h2>' . $cuerpo . '</div></div></body></html>';
+	}
+
+	/**
+	 * Previsualización por AJAX de la plantilla de correo (Éxito o Fallo) (#118).
+	 */
+	public function ajax_preview_email(): void {
+		check_ajax_referer( 'convoca_gateway_preview_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Sin permisos', 'convoca-gateway' ) ) );
+		}
+
+		$subject = sanitize_text_field( wp_unslash( $_POST['subject'] ?? '' ) );
+		$body    = wp_kses_post( wp_unslash( $_POST['body'] ?? '' ) );
+
+		wp_send_json_success( array( 'html' => self::preview_email_html( $subject, $body ) ) );
 	}
 
 	public function ajax_diagnostic_run(): void {

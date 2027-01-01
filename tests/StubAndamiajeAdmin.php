@@ -16,7 +16,11 @@ namespace Convoca\Core\Admin {
         protected function editor_propio(): ?array { return null; }
         protected function nodo_barra(): ?array { return null; }
         public function __construct() {}
-        protected function registrar_subpagina( ?string $padre, string $titulo, string $menu, string $capacidad, string $slug, callable $callback ): string { return ''; }
+        /** Se comporta como el real: registra la subpágina en el menú (así las pruebas ven lo mismo en CI). */
+        protected function registrar_subpagina( ?string $padre, string $titulo, string $menu, string $capacidad, string $slug, callable $callback ): string {
+            $hook = add_submenu_page( (string) $padre, $titulo, $menu, $capacidad, $slug, $callback );
+            return is_string( $hook ) ? $hook : '';
+        }
         protected function encolar_estilo_comun(): void {}
         protected function exigir_guardado( string $nonce, string $capacidad, string $mensaje ): void {}
         public function redirigir_editor_propio(): void {}

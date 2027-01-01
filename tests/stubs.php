@@ -472,7 +472,9 @@ namespace {
 		}
 		return $r;
 	}
-	function wp_die( $msg ) {
+	function wp_die( $msg, $title = '', $args = array() ) {
+		$GLOBALS['__gw_die_title'] = $title;
+		$GLOBALS['__gw_die_args']  = $args;
 		throw new RuntimeException( 'wp_die: ' . ( is_scalar( $msg ) ? $msg : '?' ) );
 	}
 
@@ -558,7 +560,7 @@ namespace {
 	}
 	if ( ! function_exists( 'add_submenu_page' ) ) {
 		function add_submenu_page( $parent, $page_title, $menu_title, $capability, $menu_slug, $callback = '', $position = null ) {
-			$GLOBALS['__gw_submenus'][ $menu_slug ] = compact( 'parent', 'page_title', 'capability', 'callback' );
+			$GLOBALS['__gw_submenus'][ $menu_slug ] = compact( 'parent', 'page_title', 'menu_title', 'capability', 'callback' );
 			return 'hook-' . $menu_slug;
 		}
 	}
@@ -665,6 +667,66 @@ if ( ! function_exists( 'update_meta_cache' ) ) {
 	if ( ! function_exists( 'add_settings_error' ) ) {
 		function add_settings_error( $setting, $code, $message, $type = 'error' ) {
 			$GLOBALS['__gw_settings_errors'][] = compact( 'setting', 'code', 'message', 'type' );
+		}
+	}
+	if ( ! function_exists( 'settings_errors' ) ) {
+		/**
+		 * Doble de settings_errors(): pinta los errores de ajustes guardados en el global y en el
+		 * transitorio `settings_errors` (como WordPress tras pasar por options.php).
+		 *
+		 * @param string $setting        Slug del ajuste o '' para todos.
+		 * @param bool   $sanitize       Sin uso.
+		 * @param bool   $hide_on_update Sin uso.
+		 * @return void
+		 */
+		function settings_errors( $setting = '', $sanitize = false, $hide_on_update = false ) {
+			$errores = array_merge(
+				(array) ( $GLOBALS['__gw_settings_errors'] ?? array() ),
+				(array) ( $GLOBALS['__gw_transients']['settings_errors'] ?? array() )
+			);
+			$html = '';
+			foreach ( $errores as $error ) {
+				if ( '' !== $setting && ( $error['setting'] ?? '' ) !== $setting ) {
+					continue;
+				}
+				$clase = 'error' === ( $error['type'] ?? '' ) ? 'notice-error' : 'notice-success';
+				$html .= '<div class="notice ' . $clase . '"><p>' . (string) ( $error['message'] ?? '' ) . '</p></div>';
+			}
+			$GLOBALS['__gw_settings_errors_pintados'] = $html;
+			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- doble de pruebas.
+		}
+	}
+	if ( ! function_exists( 'settings_fields' ) ) {
+		function settings_fields( $option_group ) {
+			echo '<input type="hidden" name="option_page" value="' . htmlspecialchars( (string) $option_group, ENT_QUOTES ) . '">';
+		}
+	}
+	if ( ! function_exists( 'do_settings_sections' ) ) {
+		function do_settings_sections( $page ) {
+			return true;
+		}
+	}
+	if ( ! function_exists( 'wp_dropdown_pages' ) ) {
+		/**
+		 * Doble de wp_dropdown_pages(): un select con la opción «ninguna» y las páginas del almacén.
+		 *
+		 * @param array $args Argumentos de wp_dropdown_pages().
+		 * @return string
+		 */
+		function wp_dropdown_pages( $args = array() ) {
+			$id    = $args['id'] ?? ( $args['name'] ?? '' );
+			$name  = $args['name'] ?? '';
+			$nada  = $args['show_option_none'] ?? '';
+			$valor = (int) ( $args['selected'] ?? 0 );
+			$html  = '<select name="' . htmlspecialchars( (string) $name, ENT_QUOTES ) . '" id="' . htmlspecialchars( (string) $id, ENT_QUOTES ) . '">';
+			if ( '' !== $nada ) {
+				$html .= '<option value="0">' . htmlspecialchars( (string) $nada, ENT_QUOTES ) . '</option>';
+			}
+			$html .= '</select>';
+			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- doble de pruebas.
+			$GLOBALS['__gw_dropdowns'][] = array( 'args' => $args, 'html' => $html );
+
+			return $html;
 		}
 	}
 	if ( ! function_exists( 'sanitize_textarea_field' ) ) {

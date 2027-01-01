@@ -135,4 +135,31 @@ final class PagoManualTest extends TestCase {
 		$this->assertStringNotContainsString( 'convoca_gateway_mark_paid', $reembolsado );
 		$this->assertStringContainsString( 'convoca_gateway_mark_paid', $pendiente );
 	}
+
+	/**
+	 * Un pago reembolsado no ofrece «Devolver 0,00 € por el TPV» (#105).
+	 */
+	public function test_un_pago_reembolsado_no_ofrece_devolver(): void {
+		$id = $this->pago( 908, 'refunded', array( '_convoca_refunded_cents' => 2500 ) );
+
+		$metodo = new ReflectionMethod( Admin_Payments_Detail::class, 'accion_estado' );
+		$html   = (string) $metodo->invoke( new Admin_Payments_Detail(), $id, false, false );
+
+		$this->assertStringNotContainsString( 'convoca_gateway_refund_payment', $html, 'un pago ya devuelto no tiene saldo que devolver' );
+		$this->assertStringNotContainsString( '0,00', $html );
+	}
+
+	/**
+	 * Un pago pagado sí ofrece la devolución, con el importe una sola vez en euros (#105).
+	 */
+	public function test_un_pago_pagado_ofrece_devolver_su_importe(): void {
+		$id = $this->pago( 909, 'paid' );
+
+		$metodo = new ReflectionMethod( Admin_Payments_Detail::class, 'accion_estado' );
+		$html   = (string) $metodo->invoke( new Admin_Payments_Detail(), $id, true, false );
+
+		$this->assertStringContainsString( 'convoca_gateway_refund_payment', $html );
+		$this->assertStringContainsString( 'Devolver 25,00 € por el TPV', $html, 'el importe llega con un solo €' );
+		$this->assertStringNotContainsString( '€ €', $html );
+	}
 }

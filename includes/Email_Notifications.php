@@ -43,6 +43,43 @@ class Email_Notifications {
 	public function __construct() {
 		add_action( 'convoca_gateway_payment_completed', array( $this, 'send_success_email' ), 10, 4 );
 		add_action( 'convoca_gateway_payment_failed', array( $this, 'send_failed_email' ), 10, 2 );
+		// El botón «Reenviar email de confirmación» de la ficha disparaba esta acción y no la
+		// escuchaba nadie: el aviso decía «reenviado» sin enviar nada (#95). Va por filtro para
+		// devolver el resultado real y que el aviso no mienta.
+		add_filter( 'convoca_gateway_resend_email', array( $this, 'handle_resend_email' ), 10, 2 );
+	}
+
+	/**
+	 * Atiende el reenvío manual del correo de confirmación.
+	 *
+	 * @param bool $enviado    Resultado acumulado.
+	 * @param int  $payment_id Pago.
+	 * @return bool True si el correo salió.
+	 */
+	public function handle_resend_email( $enviado, $payment_id ): bool {
+		return $this->resend_confirmation_email( (int) $payment_id ) || (bool) $enviado;
+	}
+
+	/**
+	 * Reenvía el correo de confirmación de un pago completado.
+	 *
+	 * No depende del ajuste general de avisos: quien pulsa el botón lo pide a propósito. Exige que
+	 * el pago esté cobrado y que haya correo del pagador.
+	 *
+	 * @param int $payment_id Pago.
+	 * @return bool True si el correo salió.
+	 */
+	public function resend_confirmation_email( int $payment_id ): bool {
+		if ( 'paid' !== (string) get_post_meta( $payment_id, '_convoca_status', true ) ) {
+			return false;
+		}
+
+		$email = (string) get_post_meta( $payment_id, '_convoca_payer_email', true );
+		if ( '' === $email || ! is_email( $email ) ) {
+			return false;
+		}
+
+		return $this->maybe_send( $payment_id, 'success', array(), true );
 	}
 
 	/**
@@ -526,10 +563,12 @@ class Email_Notifications {
 	 * Envía el correo del pago si toca.
 	 *
 	 * @param array<string, mixed> $extra
+	 * @param bool                 $forzar Salta el ajuste de aviso y el filtro de destinatario (reenvío manual).
+	 * @return bool True si el correo salió.
 	 */
-	private function maybe_send( int $payment_id, string $type, array $extra = array() ): void {
-		if ( ! self::will_send_confirmation( $payment_id ) ) {
-			return;
+	private function maybe_send( int $payment_id, string $type, array $extra = array(), bool $forzar = false ): bool {
+		if ( ! $forzar && ! self::will_send_confirmation( $payment_id ) ) {
+			return false;
 		}
 
 		$settings = get_option( 'convoca_gateway_settings', array() );
@@ -554,7 +593,7 @@ class Email_Notifications {
 		$subject = str_replace( array_keys( $vars ), array_values( $vars ), $subject );
 		$body    = str_replace( array_keys( $vars ), array_values( $vars ), $body );
 
-		$this->deliver( $email, $subject, $body );
+		return $this->deliver( $email, $subject, $body );
 	}
 
 	/**

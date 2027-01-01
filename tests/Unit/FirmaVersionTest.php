@@ -122,4 +122,42 @@ final class FirmaVersionTest extends TestCase {
 
 		$this->assertIsArray( Redsys_Client::verify_notification( $notificacion ) );
 	}
+
+	/**
+	 * Una respuesta REST que diga `HMAC_SHA256_V2` se rechaza de forma explícita (#104).
+	 *
+	 * Esa versión no existe en Redsys y antes se verificaba con la derivación SHA-512 de V2: una
+	 * firma SHA-256 legítima habría fallado siempre con `invalid_signature`. Se rechaza con un
+	 * motivo claro en el registro en vez de aparentar soporte.
+	 */
+	public function test_rest_rechaza_la_version_sha256_v2_sin_soporte(): void {
+		$this->configurar( 'HMAC_SHA512_V2' );
+		\Convoca\Core\Logger::$escritos = array();
+
+		$payload = array(
+			'Ds_Order'    => '0004',
+			'Ds_Amount'   => '2500',
+			'Ds_Response' => '0000',
+		);
+		$mp      = Redsys_Client::base64url_encode( (string) json_encode( $payload ) );
+
+		// Firma conceptualmente SHA-256 V2: derivación AES-128-CBC + HMAC-SHA256.
+		$derived   = openssl_encrypt( '0004', 'aes-128-cbc', substr( (string) Redsys_Client::secret_key(), 0, 16 ), OPENSSL_RAW_DATA, str_repeat( "\0", 16 ) );
+		$firma_v2  = Redsys_Client::base64url_encode( hash_hmac( 'sha256', $mp, base64_encode( (string) $derived ), true ) );
+
+		$resultado = Redsys_Client::verify_rest_response(
+			array(
+				'Ds_SignatureVersion'   => 'HMAC_SHA256_V2',
+				'Ds_MerchantParameters' => $mp,
+				'Ds_Signature'          => $firma_v2,
+			)
+		);
+
+		$this->assertFalse( $resultado, 'HMAC_SHA256_V2 no es una versión de Redsys y no se acepta' );
+		$mensajes = array_column( \Convoca\Core\Logger::$escritos, 1 );
+		$this->assertNotEmpty(
+			array_filter( $mensajes, static fn( $m ) => false !== strpos( (string) $m, 'no soportada' ) ),
+			'el rechazo deja motivo en el registro'
+		);
+	}
 }

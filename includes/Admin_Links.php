@@ -74,13 +74,43 @@ class Admin_Links extends \WP_List_Table {
 			'amount'   => __( 'Importe', 'convoca-gateway' ),
 			'method'   => __( 'Método', 'convoca-gateway' ),
 			'origin'   => __( 'Origen', 'convoca-gateway' ),
-			'email'    => __( 'Email Destinatario', 'convoca-gateway' ),
-			// Sin «Estado Pago»: un enlace es una plantilla, no un cobro pendiente. Su
-			// estado («Activo», «Caducado» o cuántos cobros ha emitido) es lo de al lado.
-			'active'   => __( 'Activo', 'convoca-gateway' ),
+			'email'    => __( 'Email del destinatario', 'convoca-gateway' ),
+			// Sin «Estado Pago»: un enlace es una plantilla, no un cobro pendiente. El estado
+			// (Activo o Caducado) va en «Estado» y el contador de cobros en su propia columna (#115).
+			'active'   => __( 'Estado', 'convoca-gateway' ),
+			'cobros'   => __( 'Cobros', 'convoca-gateway' ),
 			'expires'  => __( 'Caducidad', 'convoca-gateway' ),
 			'created'  => __( 'Generado', 'convoca-gateway' ),
 		);
+	}
+
+	/**
+	 * Estado vacío del listado: explica qué es un enlace de pago y ofrece crear uno (#115).
+	 */
+	public function no_items(): void {
+		echo esc_html__( 'Los enlaces de pago son plantillas reutilizables: cada pago con ellos emite un cobro independiente. Todavía no has creado ninguno.', 'convoca-gateway' );
+		echo ' <a href="' . esc_url( admin_url( 'admin.php?page=conv-gateway-generador' ) ) . '" class="button button-primary">' . esc_html__( 'Crear enlace de pago', 'convoca-gateway' ) . '</a>';
+	}
+
+	/**
+	 * Fecha local del sitio en el formato único de la tabla (dd/mm/aaaa hh:mm) (#115).
+	 *
+	 * La fecha de creación está guardada en hora local del sitio (`Y-m-d H:i:s`); se reformatea sin
+	 * pasar por zonas horarias para no moverla una hora.
+	 *
+	 * @param string $fecha Fecha tal cual está guardada.
+	 * @return string
+	 */
+	public static function format_date( string $fecha ): string {
+		if ( preg_match( '/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/', $fecha, $m ) ) {
+			$dia = sprintf( '%3$s/%2$s/%1$s', $m[1], $m[2], $m[3] );
+			if ( isset( $m[4], $m[5] ) ) {
+				return $dia . ' ' . $m[4] . ':' . $m[5];
+			}
+			return $dia;
+		}
+
+		return $fecha;
 	}
 
 	public function get_sortable_columns(): array {
@@ -93,16 +123,26 @@ class Admin_Links extends \WP_List_Table {
 	public function prepare_items(): void {
 		$per_page     = 20;
 		$current_page = $this->get_pagenum();
-		$orderby      = wp_unslash( $_GET['orderby'] ?? 'date' );
+		$orderby_raw  = (string) wp_unslash( $_GET['orderby'] ?? 'date' );
 		$order        = wp_unslash( $_GET['order'] ?? 'desc' );
+
+		// La columna «Importe» se anuncia ordenable: `orderby=amount_cents` (lo que envía
+		// WP_List_Table) tiene que ordenar por el importe, no seguir ordenando por fecha (#103).
+		if ( 'amount' === $orderby_raw || 'amount_cents' === $orderby_raw ) {
+			$orderby  = 'meta_value_num';
+			$meta_key = '_convoca_amount_cents';
+		} else {
+			$orderby  = 'meta_value';
+			$meta_key = '_convoca_created_at';
+		}
 
 		$args = array(
 			'post_type'      => 'pago',
 			'post_status'    => 'publish',
 			'posts_per_page' => $per_page,
 			'paged'          => $current_page,
-			'orderby'        => 'meta_value',
-			'meta_key'       => '_convoca_created_at',
+			'orderby'        => $orderby,
+			'meta_key'       => $meta_key,
 			'order'          => $order,
 			'meta_query'     => array(
 				array(
@@ -137,7 +177,12 @@ class Admin_Links extends \WP_List_Table {
 	 * @param \WP_Post $item Row item (WP_Post from WP_Query).
 	 */
 	public function column_cb( $item ): string {
-		return sprintf( '<input type="checkbox" name="enlace[]" value="%s" />', $item->ID );
+		$meta   = CPT_Pago::get_meta( $item->ID );
+		$pedido = (string) ( $meta['order_id'] ?? '' );
+		$nombre = '' !== $pedido ? $pedido : '#' . (int) $item->ID;
+		/* translators: %s: número de pedido del enlace. */
+		$etiqueta = sprintf( __( 'Seleccionar enlace %s', 'convoca-gateway' ), $nombre );
+		return sprintf( '<input type="checkbox" name="enlace[]" value="%s" aria-label="%s" />', $item->ID, esc_attr( $etiqueta ) );
 	}
 
 	/**
@@ -247,7 +292,7 @@ class Admin_Links extends \WP_List_Table {
 	public function column_expires( $item ): string {
 		$meta = CPT_Pago::get_meta( $item->ID );
 		if ( ! $meta['expires_at'] ) {
-			return '<span style="color:#00a32a; font-weight:600;">∞ ' . __( 'Nunca', 'convoca-gateway' ) . '</span>';
+			return '<span style="color:#0a7c3f; font-weight:600;">∞ ' . __( 'Nunca', 'convoca-gateway' ) . '</span>';
 		}
 
 		$expired = $meta['expires_at'] < time();
@@ -257,7 +302,7 @@ class Admin_Links extends \WP_List_Table {
 	}
 
 	/**
-	 * Estado del enlace (activo, caducado o agotado).
+	 * Estado del enlace (activo o caducado). El contador de cobros va en `column_cobros()` (#115).
 	 *
 	 * @param \WP_Post $item Fila de la tabla.
 	 * @return string
@@ -267,27 +312,36 @@ class Admin_Links extends \WP_List_Table {
 
 		$expired = $meta['expires_at'] > 0 && $meta['expires_at'] < time();
 
-		// Un enlace no se gasta: emite un cobro por cada uso. Se cuentan sus cobros
-		// (los pagos con `origin_id` apuntando al enlace), no su propio estado.
-		// Del lote si está calculado; si no (llamada suelta), se pregunta solo por este.
-		$emitidos = $this->cobros_por_enlace[ (int) $item->ID ] ?? CPT_Pago::cobros_emitidos( (int) $item->ID );
-
-		if ( $emitidos > 0 && ! $expired ) {
-			return sprintf(
-				'<span class="convoca-badge convoca-badge--info">%s</span>',
-				sprintf(
-					/* translators: %d: número de cobros emitidos por el enlace. */
-					_n( '%d cobro', '%d cobros', $emitidos, 'convoca-gateway' ),
-					$emitidos
-				)
-			);
-		}
-
 		if ( $expired ) {
 			return '<span class="convoca-badge convoca-badge--danger">' . __( 'Caducado', 'convoca-gateway' ) . '</span>';
 		}
 
 		return '<span class="convoca-badge convoca-badge--success">' . __( 'Activo', 'convoca-gateway' ) . '</span>';
+	}
+
+	/**
+	 * Cuántos cobros ha emitido el enlace.
+	 *
+	 * Un enlace no se gasta: emite un cobro por cada uso. Se cuentan los pagos con
+	 * `origin_id` apuntando al enlace, del lote si está calculado o preguntando por este.
+	 *
+	 * @param \WP_Post $item Fila de la tabla.
+	 * @return string
+	 */
+	public function column_cobros( \WP_Post $item ): string {
+		$emitidos = $this->cobros_por_enlace[ (int) $item->ID ] ?? CPT_Pago::cobros_emitidos( (int) $item->ID );
+
+		if ( $emitidos <= 0 ) {
+			return '—';
+		}
+
+		return '<span class="convoca-badge convoca-badge--info">' . esc_html(
+			sprintf(
+				/* translators: %d: número de cobros emitidos por el enlace. */
+				_n( '%d cobro', '%d cobros', $emitidos, 'convoca-gateway' ),
+				$emitidos
+			)
+		) . '</span>';
 	}
 
 	/**
@@ -297,7 +351,7 @@ class Admin_Links extends \WP_List_Table {
 	 */
 	public function column_created( $item ): string {
 		$meta = CPT_Pago::get_meta( $item->ID );
-		return esc_html( $meta['created_at'] );
+		return esc_html( self::format_date( (string) $meta['created_at'] ) );
 	}
 
 	public function render_page(): void {
@@ -363,7 +417,7 @@ class Admin_Links extends \WP_List_Table {
 		function showSuccess(el) {
 			const originalText = el.textContent;
 			el.textContent = '¡Copiado!';
-			el.style.color = '#00a32a';
+			el.style.color = '#0a7c3f';
 			setTimeout(() => {
 				el.textContent = originalText;
 				el.style.color = '';
@@ -442,13 +496,14 @@ class Admin_Links extends \WP_List_Table {
 						<th scope="row"><?php esc_html_e( 'Pedido', 'convoca-gateway' ); ?></th>
 						<td>
 							<code><?php echo esc_html( (string) $meta['order_id'] ); ?></code>
-							<span class="description">#<?php echo (int) $id; ?> · <?php echo esc_html( (string) $meta['created_at'] ); ?></span>
+							<span class="description">#<?php echo (int) $id; ?> · <?php echo esc_html( self::format_date( (string) $meta['created_at'] ) ); ?></span>
 						</td>
 					</tr>
 					<tr>
 						<th scope="row"><?php esc_html_e( 'Enlace', 'convoca-gateway' ); ?></th>
 						<td>
-							<input type="text" class="large-text code" readonly value="<?php echo esc_url( $enlace ); ?>">
+							<label class="screen-reader-text" for="convoca_enlace_url"><?php esc_html_e( 'Enlace', 'convoca-gateway' ); ?></label>
+							<input type="text" id="convoca_enlace_url" class="large-text code" readonly value="<?php echo esc_url( $enlace ); ?>">
 							<p class="description"><?php esc_html_e( 'La dirección no cambia al editar: si el enlace ya está publicado, sigue funcionando igual.', 'convoca-gateway' ); ?></p>
 						</td>
 					</tr>
@@ -459,7 +514,7 @@ class Admin_Links extends \WP_List_Table {
 					<tr>
 						<th scope="row"><label for="convoca_importe"><?php esc_html_e( 'Importe (€)', 'convoca-gateway' ); ?></label></th>
 						<td>
-							<input type="text" name="importe" id="convoca_importe" class="small-text" value="<?php echo $abierto ? '' : esc_attr( number_format( (int) $meta['amount_cents'] / 100, 2, ',', '.' ) ); ?>">
+							<input type="number" name="importe" id="convoca_importe" class="small-text" step="0.01" min="0.50" placeholder="Ej: 12.50" value="<?php echo $abierto ? '' : esc_attr( number_format( (int) $meta['amount_cents'] / 100, 2, '.', '' ) ); ?>">
 							<p class="description"><?php esc_html_e( 'Déjalo vacío para que sea un enlace de donativo de importe libre (lo elige quien aporta, mínimo 0,50 €).', 'convoca-gateway' ); ?></p>
 						</td>
 					</tr>
@@ -493,7 +548,7 @@ class Admin_Links extends \WP_List_Table {
 						</td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="convoca_email"><?php esc_html_e( 'Email de notificación', 'convoca-gateway' ); ?></label></th>
+						<th scope="row"><label for="convoca_email"><?php esc_html_e( 'Email del destinatario', 'convoca-gateway' ); ?></label></th>
 						<td>
 							<input type="email" name="email" id="convoca_email" class="regular-text" value="<?php echo esc_attr( (string) $meta['recipient_email'] ); ?>">
 							<p class="description"><?php esc_html_e( 'Opcional. Es también el correo del recibo si lo deja quien paga.', 'convoca-gateway' ); ?></p>

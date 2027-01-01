@@ -502,16 +502,48 @@ class CPT_Pago {
 		};
 	}
 
-	public static function origin_label( string $origin ): string {
-		return match ( $origin ) {
+	/**
+	 * Orígenes de pago y su nombre legible: fuente única para el filtro, la columna y la ficha (#107).
+	 *
+	 * `socios` es el slug legacy de `members`; se normaliza en `origin_label()` y en el filtro
+	 * (`origin_slugs()`), no en un mapa aparte.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function origins(): array {
+		return array(
 			'enroll'   => __( 'Inscripción', 'convoca-gateway' ),
 			'members'  => __( 'Socio/a', 'convoca-gateway' ),
 			'manual'   => __( 'Formulario web', 'convoca-gateway' ),
 			'enlace'   => __( 'Cobro con enlace', 'convoca-gateway' ),
 			'donativo' => __( 'Donación', 'convoca-gateway' ),
 			'courses'  => __( 'Curso', 'convoca-gateway' ),
-			default    => $origin,
-		};
+		);
+	}
+
+	/**
+	 * Slugs guardados en `_convoca_origin` que corresponden al origen pedido en el filtro.
+	 *
+	 * @param string $origin Origen canónico del filtro.
+	 * @return array<int, string>
+	 */
+	public static function origin_slugs( string $origin ): array {
+		if ( 'members' === $origin ) {
+			return array( 'members', 'socios' );
+		}
+
+		return array( $origin );
+	}
+
+	public static function origin_label( string $origin ): string {
+		if ( 'link_payment' === $origin ) {
+			return __( 'Enlace de pago', 'convoca-gateway' );
+		}
+
+		$canonico  = 'socios' === $origin ? 'members' : $origin;
+		$etiquetas = self::origins();
+
+		return $etiquetas[ $canonico ] ?? $origin;
 	}
 
 	public static function format_amount( int $cents ): string {
@@ -570,7 +602,7 @@ class CPT_Pago {
 		// Enlace de donativo: nace sin importe, porque lo decide quien aporta en la
 		// página pública. Es el único caso en que no se exige el mínimo.
 		if ( ! $open_amount && $amount_cents < 50 ) {
-			return new \WP_Error( 'invalid_amount', __( 'El importe mínimo es 0.50€', 'convoca-gateway' ) );
+			return new \WP_Error( 'invalid_amount', __( 'El importe mínimo es 0,50 €.', 'convoca-gateway' ) );
 		}
 
 		$licencia = self::comprobar_licencia();

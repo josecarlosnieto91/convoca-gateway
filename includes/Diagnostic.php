@@ -159,6 +159,7 @@ class Diagnostic {
 		$largo_clave    = max( strlen( $clave_efectiva ), strlen( $clave_guardada ) );
 
 		$test_keys = array(
+			Redsys_Client::CLAVE_PRUEBAS,
 			'sq7H8UFiN7w5oZ8xP2vT9mL4kJ6gH3n',
 			'b0c9d2E4fA6gH8iJ0kL2mN4oP6qR8sT',
 			'test',
@@ -250,7 +251,7 @@ class Diagnostic {
 				'Código de comercio (FUC)',
 				"FUC de pruebas $merchant_code — la clave no es la de pruebas",
 				self::SEVERITY_WARNING,
-				'Con el comercio de pruebas, la clave ha de ser la de pruebas (' . Redsys_Client::CLAVE_PRUEBAS . '). Si es la de producción, la firma no valida.'
+				'Con el comercio de pruebas, la clave ha de ser la clave pública de pruebas del sandbox. Si es la de producción, la firma no valida.'
 			);
 		}
 

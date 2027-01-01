@@ -1,4 +1,4 @@
-# Copyright (C) 2026 Jose Carlos Nieto Ramos
+# Copyright (C) 2027 Jose Carlos Nieto Ramos
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-10T19:13:45+00:00\n"
+"POT-Creation-Date: 2027-01-01T13:07:11+00:00\n"
 "Project-Id-Version: Convoca Gateway — Payment Gateway 2.16.55\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/convoca-gateway\n"
 "X-Domain: convoca-gateway\n"
@@ -37,138 +37,168 @@ msgid "Jose Carlos Nieto Ramos"
 msgstr ""
 
 #: admin/class-admin-generador.php:58
-#: admin/class-admin-generador.php:110
-msgid "Generador de Enlaces de Pago"
-msgstr ""
-
 #: admin/class-admin-generador.php:59
-msgid "Generar Enlace"
+#: admin/class-admin-generador.php:132
+msgid "Generador de Enlaces de Pago"
 msgstr ""
 
 #: admin/class-admin-generador.php:67
 #: admin/class-admin-generador.php:68
-msgid "Enlaces de Pago"
+#: includes/Admin_Links.php:375
+msgid "Enlaces de Pago Generados"
 msgstr ""
 
-#: admin/class-admin-generador.php:121
-msgid "Cantidad (€)"
-msgstr ""
-
-#: admin/class-admin-generador.php:127
-msgid "Importe en euros (mínimo 0.50€). Déjalo vacío para crear un enlace de donativo de importe libre: quien aporte decidirá cuánto."
-msgstr ""
-
-#: admin/class-admin-generador.php:133
-#: includes/Admin_Links.php:73
-#: includes/Admin_Links.php:456
-#: includes/Admin_Record_Actions.php:241
-#: includes/Email_Notifications.php:144
-#: includes/Receipt_View.php:247
-msgid "Concepto"
-msgstr ""
-
-#: admin/class-admin-generador.php:139
-msgid "Descripción del pago (máx. 125 caracteres). Obligatorio salvo en enlaces de donativo, donde se usa «Donativo»."
-msgstr ""
-
-#: admin/class-admin-generador.php:145
-#: includes/Admin_Links.php:467
-#: includes/Receipt_View.php:277
-msgid "Método de pago"
+#: admin/class-admin-generador.php:143
+#: includes/Admin_Links.php:515
+#: includes/CSV_Exporter.php:62
+#: includes/Payment_Handler.php:938
+#: includes/Payment_Views.php:170
+msgid "Importe (€)"
 msgstr ""
 
 #: admin/class-admin-generador.php:150
-msgid "Cualquiera (usuario elige)"
+msgid "Importe en euros (mínimo 0,50 €). Déjalo vacío para crear un enlace de donativo de importe libre: quien aporte decidirá cuánto."
 msgstr ""
 
-#: admin/class-admin-generador.php:151
-#: includes/Admin_Links.php:197
-#: includes/Admin_Links.php:473
-#: includes/Admin_Settings.php:153
-#: includes/CPT_Pago.php:496
-#: includes/Dashboard_Widget.php:84
-#: includes/Payment_Handler.php:390
-msgid "Tarjeta"
+#: admin/class-admin-generador.php:156
+#: includes/Admin_Links.php:73
+#: includes/Admin_Links.php:511
+#: includes/Admin_Payments_Detail.php:130
+#: includes/Admin_Record_Actions.php:242
+#: includes/Email_Notifications.php:181
+#: includes/Payment_Handler.php:943
+#: includes/Receipt_View.php:262
+msgid "Concepto"
 msgstr ""
 
-#: admin/class-admin-generador.php:152
-#: includes/Admin_Links.php:198
-#: includes/Admin_Links.php:474
-#: includes/Admin_Settings.php:154
-#: includes/CPT_Pago.php:497
-#: includes/Dashboard_Widget.php:85
-#: includes/Payment_Handler.php:396
-msgid "Bizum"
+#: admin/class-admin-generador.php:163
+msgid "Descripción del pago (máx. 125 caracteres). Obligatorio salvo en enlaces de donativo, donde se usa «Donativo»."
 msgstr ""
 
-#: admin/class-admin-generador.php:154
-#: includes/Admin_Links.php:199
-#: includes/Admin_Links.php:475
-#: includes/Admin_Settings.php:155
-#: includes/CPT_Pago.php:498
-#: includes/Payment_Handler.php:405
-msgid "Transferencia"
+#: admin/class-admin-generador.php:169
+#: includes/Admin_Links.php:522
+#: includes/Receipt_View.php:292
+msgid "Método de pago"
 msgstr ""
 
-#: admin/class-admin-generador.php:162
-msgid "Email del destinatario"
+#: admin/class-admin-generador.php:173
+#: includes/Admin_Links.php:527
+msgid "Cualquier método (lo elige quien paga)"
 msgstr ""
 
 #: admin/class-admin-generador.php:174
-msgid "Parámetros personalizados"
+#: includes/Admin_Links.php:242
+#: includes/Admin_Links.php:528
+#: includes/Admin_Settings.php:154
+#: includes/Admin_Settings.php:1077
+#: includes/CPT_Pago.php:497
+#: includes/Payment_Handler.php:392
+msgid "Tarjeta"
+msgstr ""
+
+#: admin/class-admin-generador.php:175
+#: includes/Admin_Links.php:243
+#: includes/Admin_Links.php:529
+#: includes/Admin_Settings.php:155
+#: includes/CPT_Pago.php:498
+#: includes/Payment_Handler.php:398
+msgid "Bizum"
+msgstr ""
+
+#: admin/class-admin-generador.php:177
+#: includes/Admin_Links.php:244
+#: includes/Admin_Links.php:530
+#: includes/Admin_Settings.php:156
+#: includes/CPT_Pago.php:499
+#: includes/Payment_Handler.php:407
+msgid "Transferencia"
 msgstr ""
 
 #: admin/class-admin-generador.php:185
-msgid "Fecha de caducidad"
+#: includes/Admin_Links.php:77
+#: includes/Admin_Links.php:551
+msgid "Email del destinatario"
 msgstr ""
 
-#: admin/class-admin-generador.php:193
-msgid "El enlace no caduca nunca"
-msgstr ""
-
-#: admin/class-admin-generador.php:201
-msgid "Generar enlace"
-msgstr ""
-
-#: admin/class-admin-generador.php:208
-msgid "Enlace generado"
+#: admin/class-admin-generador.php:198
+msgid "Parámetros personalizados"
 msgstr ""
 
 #: admin/class-admin-generador.php:209
+msgid "Fecha de caducidad"
+msgstr ""
+
+#. translators: %d: días de validez por defecto.
+#: admin/class-admin-generador.php:218
+#, php-format
+msgid "Dejar vacío para usar la validez por defecto (%d días)"
+msgstr ""
+
+#: admin/class-admin-generador.php:223
+msgid "El enlace no caduca nunca"
+msgstr ""
+
+#: admin/class-admin-generador.php:230
+msgid "Enlace de donativo"
+msgstr ""
+
+#: admin/class-admin-generador.php:235
+msgid "Crear enlace de donativo de importe libre (sin caducidad)"
+msgstr ""
+
+#: admin/class-admin-generador.php:237
+msgid "Márcalo si dejas el importe vacío a propósito: el enlace nace sin importe y sin caducidad."
+msgstr ""
+
+#: admin/class-admin-generador.php:244
+msgid "Generar enlace"
+msgstr ""
+
+#: admin/class-admin-generador.php:251
+msgid "Enlace generado"
+msgstr ""
+
+#: admin/class-admin-generador.php:252
 msgid "Copia este enlace y envíaselo al cliente:"
 msgstr ""
 
-#: admin/class-admin-generador.php:213
+#: admin/class-admin-generador.php:256
 msgid "Copiar al portapapeles"
 msgstr ""
 
-#: admin/class-admin-generador.php:262
+#: admin/class-admin-generador.php:305
 msgid "Información"
 msgstr ""
 
-#: admin/class-admin-generador.php:296
-#: includes/CPT_Pago.php:587
-#: includes/Payment_Handler.php:622
-#: includes/Payment_Handler.php:707
+#. translators: %d: días de validez por defecto.
+#: admin/class-admin-generador.php:313
+#, php-format
+msgid "El enlace caducará en la fecha seleccionada o a los %d días (ajuste vigente) si no se especifica."
+msgstr ""
+
+#: admin/class-admin-generador.php:350
+#: includes/CPT_Pago.php:620
+#: includes/Payment_Handler.php:624
+#: includes/Payment_Handler.php:709
 msgid "Donativo"
 msgstr ""
 
 #. translators: %d: días que quedan
-#: convoca-gateway.php:77
+#: convoca-gateway.php:107
 #, php-format
 msgid "Queda %d día de prueba para crear pagos nuevos."
 msgid_plural "Quedan %d días de prueba para crear pagos nuevos."
 msgstr[0] ""
 msgstr[1] ""
 
-#: convoca-gateway.php:82
+#: convoca-gateway.php:112
 msgid "Activar licencia"
 msgstr ""
 
 #: includes/Admin_Links.php:66
-#: includes/Admin_Links.php:182
+#: includes/Admin_Links.php:227
 #: includes/Admin_Payments.php:131
-#: includes/Admin_Payments.php:404
+#: includes/Admin_Payments.php:465
 msgid "Eliminar"
 msgstr ""
 
@@ -178,27 +208,29 @@ msgid "<input type=\"checkbox\" />"
 msgstr ""
 
 #: includes/Admin_Links.php:72
-#: includes/Admin_Links.php:442
+#: includes/Admin_Links.php:496
 #: includes/Admin_Payments.php:137
-#: includes/Admin_Record_Actions.php:239
+#: includes/Admin_Payments_Detail.php:125
+#: includes/Admin_Record_Actions.php:240
 msgid "Pedido"
 msgstr ""
 
 #. translators: %s: payment concept.
 #: includes/Admin_Links.php:74
 #: includes/Admin_Payments.php:138
-#: includes/Admin_Payments_Detail.php:123
-#: includes/Admin_Record_Actions.php:242
-#: includes/Admin_Record_Actions.php:244
-#: includes/Email_Notifications.php:89
-#: includes/Email_Notifications.php:143
+#: includes/Admin_Payments_Detail.php:127
+#: includes/Admin_Record_Actions.php:243
+#: includes/Admin_Record_Actions.php:245
+#: includes/Email_Notifications.php:126
+#: includes/Email_Notifications.php:180
 #: includes/PDF_Exporter.php:173
 msgid "Importe"
 msgstr ""
 
 #: includes/Admin_Links.php:75
 #: includes/Admin_Payments.php:139
-#: includes/Admin_Payments_Detail.php:124
+#: includes/Admin_Payments.php:180
+#: includes/Admin_Payments_Detail.php:128
 #: includes/CSV_Exporter.php:63
 #: includes/PDF_Exporter.php:174
 msgid "Método"
@@ -206,174 +238,182 @@ msgstr ""
 
 #: includes/Admin_Links.php:76
 #: includes/Admin_Payments.php:141
-#: includes/Admin_Payments_Detail.php:125
+#: includes/Admin_Payments.php:189
+#: includes/Admin_Payments_Detail.php:129
 #: includes/CSV_Exporter.php:65
 #: includes/PDF_Exporter.php:176
 msgid "Origen"
 msgstr ""
 
-#: includes/Admin_Links.php:77
-msgid "Email Destinatario"
-msgstr ""
-
 #: includes/Admin_Links.php:80
-#: includes/Admin_Links.php:290
-msgid "Activo"
+#: includes/Admin_Payments.php:140
+#: includes/Admin_Payments.php:167
+#: includes/Admin_Payments_Detail.php:126
+#: includes/Admin_Record_Actions.php:246
+#: includes/Admin_Settings.php:796
+#: includes/CSV_Exporter.php:64
+#: includes/PDF_Exporter.php:175
+msgid "Estado"
 msgstr ""
 
 #: includes/Admin_Links.php:81
-#: includes/Admin_Links.php:485
-msgid "Caducidad"
+msgid "Cobros"
 msgstr ""
 
 #: includes/Admin_Links.php:82
+#: includes/Admin_Links.php:540
+msgid "Caducidad"
+msgstr ""
+
+#: includes/Admin_Links.php:83
 msgid "Generado"
 msgstr ""
 
-#: includes/Admin_Links.php:168
+#: includes/Admin_Links.php:91
+msgid "Los enlaces de pago son plantillas reutilizables: cada pago con ellos emite un cobro independiente. Todavía no has creado ninguno."
+msgstr ""
+
+#: includes/Admin_Links.php:92
+msgid "Crear enlace de pago"
+msgstr ""
+
+#. translators: %s: número de pedido del enlace.
+#: includes/Admin_Links.php:184
+#, php-format
+msgid "Seleccionar enlace %s"
+msgstr ""
+
+#: includes/Admin_Links.php:213
 msgid "Ver detalles"
 msgstr ""
 
-#: includes/Admin_Links.php:169
+#: includes/Admin_Links.php:214
 msgid "Copiar enlace"
 msgstr ""
 
-#: includes/Admin_Links.php:176
+#: includes/Admin_Links.php:221
 msgid "Editar"
 msgstr ""
 
-#: includes/Admin_Links.php:181
+#: includes/Admin_Links.php:226
 msgid "Eliminar este enlace de pago"
 msgstr ""
 
-#: includes/Admin_Links.php:200
+#: includes/Admin_Links.php:245
 msgid "Cualquier método"
 msgstr ""
 
-#: includes/Admin_Links.php:211
+#: includes/Admin_Links.php:256
+#: includes/Admin_Payments_Detail.php:273
+#: includes/CPT_Pago.php:540
 msgid "Enlace de pago"
 msgstr ""
 
-#: includes/Admin_Links.php:224
-#: includes/Admin_Payments.php:421
-#: includes/Admin_Record_Actions.php:257
-#: includes/Admin_Record_Actions.php:259
+#: includes/Admin_Links.php:269
+#: includes/Admin_Payments.php:482
+#: includes/Admin_Record_Actions.php:258
+#: includes/Admin_Record_Actions.php:260
 msgid "Importe libre"
 msgstr ""
 
-#: includes/Admin_Links.php:250
-#: includes/CPT_Pago.php:675
+#: includes/Admin_Links.php:295
+#: includes/CPT_Pago.php:709
 msgid "Nunca"
 msgstr ""
 
+#: includes/Admin_Links.php:316
+msgid "Caducado"
+msgstr ""
+
+#: includes/Admin_Links.php:319
+msgid "Activo"
+msgstr ""
+
 #. translators: %d: número de cobros emitidos por el enlace.
-#: includes/Admin_Links.php:280
+#: includes/Admin_Links.php:341
 #, php-format
 msgid "%d cobro"
 msgid_plural "%d cobros"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin_Links.php:287
-msgid "Caducado"
-msgstr ""
-
-#: includes/Admin_Links.php:321
-msgid "Enlaces de Pago Generados"
-msgstr ""
-
-#: includes/Admin_Links.php:322
+#: includes/Admin_Links.php:376
 msgid "Generar nuevo"
 msgstr ""
 
-#: includes/Admin_Links.php:388
+#: includes/Admin_Links.php:442
 msgid "El concepto es obligatorio."
 msgstr ""
 
-#: includes/Admin_Links.php:389
+#: includes/Admin_Links.php:443
 msgid "El importe mínimo es 0,50 €. Déjalo vacío si quieres un enlace de importe libre."
 msgstr ""
 
-#: includes/Admin_Links.php:393
+#: includes/Admin_Links.php:447
 msgid "No se pudo guardar el enlace."
 msgstr ""
 
-#: includes/Admin_Links.php:398
+#: includes/Admin_Links.php:452
 msgid "Enlace actualizado."
 msgstr ""
 
-#: includes/Admin_Links.php:412
-#: includes/Admin_Links.php:577
+#: includes/Admin_Links.php:466
+#: includes/Admin_Links.php:632
 msgid "No tienes permiso para editar enlaces de pago."
 msgstr ""
 
-#: includes/Admin_Links.php:416
-#: includes/Admin_Links.php:587
+#: includes/Admin_Links.php:470
+#: includes/Admin_Links.php:642
 msgid "Enlace no encontrado."
 msgstr ""
 
-#: includes/Admin_Links.php:429
+#: includes/Admin_Links.php:483
 msgid "Editar enlace de pago"
 msgstr ""
 
-#: includes/Admin_Links.php:430
+#: includes/Admin_Links.php:484
 msgid "Volver a los enlaces"
 msgstr ""
 
-#: includes/Admin_Links.php:449
+#: includes/Admin_Links.php:503
+#: includes/Admin_Links.php:505
 msgid "Enlace"
 msgstr ""
 
-#: includes/Admin_Links.php:452
+#: includes/Admin_Links.php:507
 msgid "La dirección no cambia al editar: si el enlace ya está publicado, sigue funcionando igual."
 msgstr ""
 
-#: includes/Admin_Links.php:460
-#: includes/CSV_Exporter.php:62
-#: includes/Payment_Handler.php:930
-#: includes/Payment_Views.php:130
-msgid "Importe (€)"
-msgstr ""
-
-#: includes/Admin_Links.php:463
+#: includes/Admin_Links.php:518
 msgid "Déjalo vacío para que sea un enlace de donativo de importe libre (lo elige quien aporta, mínimo 0,50 €)."
 msgstr ""
 
-#: includes/Admin_Links.php:472
-msgid "Cualquier método (lo elige quien paga)"
-msgstr ""
-
-#: includes/Admin_Links.php:490
+#: includes/Admin_Links.php:545
 msgid "Sin caducidad"
 msgstr ""
 
-#: includes/Admin_Links.php:492
+#: includes/Admin_Links.php:547
 msgid "Con la casilla marcada el enlace no caduca nunca. Sin fecha y sin casilla se aplica la caducidad por defecto del plugin."
 msgstr ""
 
-#: includes/Admin_Links.php:496
-#: includes/Payment_Handler.php:343
-msgid "Email de notificación"
-msgstr ""
-
-#: includes/Admin_Links.php:499
+#: includes/Admin_Links.php:554
 msgid "Opcional. Es también el correo del recibo si lo deja quien paga."
 msgstr ""
 
-#: includes/Admin_Links.php:505
+#: includes/Admin_Links.php:560
 msgid "Guardar cambios"
 msgstr ""
 
-#: includes/Admin_Links.php:506
-#: includes/Admin_Record_Actions.php:284
+#: includes/Admin_Links.php:561
+#: includes/Admin_Record_Actions.php:286
 msgid "Cancelar"
 msgstr ""
 
-#: includes/Admin_Links.php:507
+#: includes/Admin_Links.php:562
 msgid "Eliminar este enlace"
 msgstr ""
 
-#: includes/Admin_Links.php:593
+#: includes/Admin_Links.php:648
 msgid "Solo se pueden editar enlaces de pago sin cobrar. Un pago ya enviado o cobrado no se toca desde aquí: el importe tiene que coincidir con el que Redsys tiene registrado."
 msgstr ""
 
@@ -382,28 +422,20 @@ msgid "Convoca Pagos"
 msgstr ""
 
 #: includes/Admin_Payments.php:104
-#: includes/CPT_Pago.php:119
+#: includes/CPT_Pago.php:120
 msgid "Pagos"
 msgstr ""
 
 #: includes/Admin_Payments.php:115
 #: includes/Admin_Payments.php:116
-msgid "Todos los Pagos"
-msgstr ""
-
-#: includes/Admin_Payments.php:140
-#: includes/Admin_Payments_Detail.php:122
-#: includes/Admin_Record_Actions.php:245
-#: includes/Admin_Settings.php:771
-#: includes/CSV_Exporter.php:64
-#: includes/PDF_Exporter.php:175
-msgid "Estado"
+#: includes/Admin_Payments.php:547
+msgid "Pagos Convoca"
 msgstr ""
 
 #: includes/Admin_Payments.php:142
-#: includes/Admin_Payments_Detail.php:186
-#: includes/Admin_Record_Actions.php:246
-#: includes/Email_Notifications.php:145
+#: includes/Admin_Payments_Detail.php:190
+#: includes/Admin_Record_Actions.php:247
+#: includes/Email_Notifications.php:182
 msgid "Fecha"
 msgstr ""
 
@@ -419,133 +451,160 @@ msgstr ""
 msgid "Todos los métodos"
 msgstr ""
 
-#: includes/Admin_Payments.php:196
+#: includes/Admin_Payments.php:190
 msgid "Todos los orígenes"
 msgstr ""
 
-#: includes/Admin_Payments.php:204
-#: includes/Admin_Payments.php:205
+#: includes/Admin_Payments.php:198
+#: includes/Admin_Payments.php:199
 msgid "Desde"
 msgstr ""
 
-#: includes/Admin_Payments.php:206
-#: includes/Admin_Payments.php:207
+#: includes/Admin_Payments.php:200
+#: includes/Admin_Payments.php:201
 msgid "Hasta"
 msgstr ""
 
-#: includes/Admin_Payments.php:209
+#: includes/Admin_Payments.php:203
 msgid "Filtrar"
 msgstr ""
 
-#: includes/Admin_Payments.php:212
+#: includes/Admin_Payments.php:206
 msgid "Exportar CSV"
 msgstr ""
 
-#. translators: %s: importe
-#: includes/Admin_Payments.php:325
-#: includes/Admin_Payments_Detail.php:321
-#, php-format
-msgid "¿Devolver %s € por el TPV? No se puede deshacer."
+#: includes/Admin_Payments.php:343
+msgid "pagos pendientes de cobro"
 msgstr ""
 
-#: includes/Admin_Payments.php:328
+#. translators: %s: importe
+#: includes/Admin_Payments.php:381
+#: includes/Admin_Payments_Detail.php:361
+#, php-format
+msgid "¿Devolver %s por el TPV? No se puede deshacer."
+msgstr ""
+
+#: includes/Admin_Payments.php:384
 msgid "Devolver"
 msgstr ""
 
-#: includes/Admin_Payments.php:344
+#: includes/Admin_Payments.php:400
 msgid "No tienes permiso para devolver pagos."
 msgstr ""
 
-#: includes/Admin_Payments.php:347
+#: includes/Admin_Payments.php:403
 msgid "Devolución desde el panel"
 msgstr ""
 
-#: includes/Admin_Payments.php:387
+#. translators: %s: número de pedido del pago.
+#: includes/Admin_Payments.php:434
+#, php-format
+msgid "Seleccionar pago %s"
+msgstr ""
+
+#: includes/Admin_Payments.php:448
 msgid "Ver detalle"
 msgstr ""
 
-#: includes/Admin_Payments.php:392
+#: includes/Admin_Payments.php:453
 msgid "Ver inscripción"
 msgstr ""
 
-#: includes/Admin_Payments.php:396
+#: includes/Admin_Payments.php:457
 msgid "Ver miembro"
 msgstr ""
 
-#: includes/Admin_Payments.php:403
+#: includes/Admin_Payments.php:464
 msgid "Eliminar este pago"
 msgstr ""
 
-#: includes/Admin_Payments.php:486
-msgid "Pagos Convoca"
-msgstr ""
-
-#: includes/Admin_Payments.php:487
+#: includes/Admin_Payments.php:548
 msgid "Exportar a CSV"
 msgstr ""
 
-#: includes/Admin_Payments.php:488
+#: includes/Admin_Payments.php:549
 msgid "Exportar PDF"
 msgstr ""
 
-#: includes/Admin_Payments.php:496
+#: includes/Admin_Payments.php:557
 msgid "Buscar pedido"
 msgstr ""
 
-#: includes/Admin_Payments.php:509
+#: includes/Admin_Payments.php:571
 #: includes/Link_Expiry.php:112
 #: includes/Payment_Handler.php:136
-#: includes/Payment_Handler.php:1724
+#: includes/Payment_Handler.php:1714
 msgid "Pago no encontrado."
 msgstr ""
 
-#: includes/Admin_Payments.php:540
+#: includes/Admin_Payments.php:572
+msgid "Pago no encontrado"
+msgstr ""
+
+#: includes/Admin_Payments.php:579
+#, php-format
+msgid "Pago %s"
+msgstr ""
+
+#: includes/Admin_Payments.php:618
 msgid "No tienes permiso para modificar pagos."
 msgstr ""
 
-#: includes/Admin_Payments.php:546
-msgid "Email reenviado a la cola."
+#. translators: %s: email address.
+#: includes/Admin_Payments.php:627
+#, php-format
+msgid "Email de confirmación reenviado a %s."
 msgstr ""
 
-#: includes/Admin_Payments.php:553
+#: includes/Admin_Payments.php:629
+msgid "No se pudo reenviar el email de confirmación: el pago no está completado, no tiene correo del pagador o el envío ha fallado."
+msgstr ""
+
+#: includes/Admin_Payments.php:637
 #: includes/Admin_Payments_Detail.php:40
 msgid "No se pudo devolver: "
 msgstr ""
 
-#: includes/Admin_Payments.php:555
+#: includes/Admin_Payments.php:639
 #: includes/Admin_Payments_Detail.php:38
 msgid "Devolución ejecutada."
 msgstr ""
 
-#: includes/Admin_Payments.php:567
-#: includes/Admin_Payments.php:670
+#: includes/Admin_Payments.php:651
+#: includes/Admin_Payments.php:778
 msgid "Pago marcado como PAGADO manualmente."
 msgstr ""
 
-#: includes/Admin_Payments.php:575
+#: includes/Admin_Payments.php:659
 msgid "Marcador de donación actualizado."
 msgstr ""
 
-#: includes/Admin_Payments.php:641
+#: includes/Admin_Payments.php:749
 msgid "Devolución desde el detalle del pago"
 msgstr ""
 
 #. translators: %s: estado actual del pago
-#: includes/Admin_Payments.php:659
+#: includes/Admin_Payments.php:767
 #, php-format
 msgid "No se puede marcar como pagado un pago en estado «%s». Solo desde pendiente o fallido."
 msgstr ""
 
-#: includes/Admin_Payments.php:660
+#: includes/Admin_Payments.php:768
 msgid "desconocido"
 msgstr ""
 
-#: includes/Admin_Payments.php:690
+#: includes/Admin_Payments.php:798
 msgid "Pago marcado como donación."
 msgstr ""
 
-#: includes/Admin_Payments.php:690
+#: includes/Admin_Payments.php:798
 msgid "Pago desmarcado como donación."
+msgstr ""
+
+#. translators: %s: número de pedido.
+#: includes/Admin_Payments_Detail.php:55
+#, php-format
+msgid "Enlace #%s"
 msgstr ""
 
 #: includes/Admin_Payments_Detail.php:55
@@ -553,112 +612,114 @@ msgstr ""
 msgid "Pago #%s"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:56
+#: includes/Admin_Payments_Detail.php:59
 msgid "Volver al listado"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:94
+#: includes/Admin_Payments_Detail.php:97
 msgid "Información del Pago"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:121
-#: includes/CSV_Exporter.php:61
-#: includes/PDF_Exporter.php:172
-msgid "ID Pedido"
-msgstr ""
-
-#: includes/Admin_Payments_Detail.php:126
-msgid "Descripción producto"
-msgstr ""
-
-#: includes/Admin_Payments_Detail.php:127
+#: includes/Admin_Payments_Detail.php:131
 msgid "Código Autorización"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:136
+#: includes/Admin_Payments_Detail.php:140
 msgid "Respuesta Redsys"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:155
+#: includes/Admin_Payments_Detail.php:159
 msgid "Número de recibo"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:158
+#: includes/Admin_Payments_Detail.php:162
 msgid "Ver recibo"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:165
+#: includes/Admin_Payments_Detail.php:169
 msgid "Justificante de pago"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:165
+#: includes/Admin_Payments_Detail.php:169
 msgid "Ver justificante"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:181
+#: includes/Admin_Payments_Detail.php:185
 msgid "Registro de eventos (Logs)"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:187
+#: includes/Admin_Payments_Detail.php:191
 msgid "Nivel"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:188
+#: includes/Admin_Payments_Detail.php:192
 msgid "Mensaje"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:193
+#: includes/Admin_Payments_Detail.php:197
 msgid "No hay eventos registrados."
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:229
+#: includes/Admin_Payments_Detail.php:239
 msgid "Acciones"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:263
+#: includes/Admin_Payments_Detail.php:275
+msgid "Esta ficha es una plantilla de enlace, no un cobro: cada pago con ella emite un cobro independiente."
+msgstr ""
+
+#: includes/Admin_Payments_Detail.php:276
+msgid "URL del enlace"
+msgstr ""
+
+#: includes/Admin_Payments_Detail.php:279
+msgid "Editar enlace"
+msgstr ""
+
+#: includes/Admin_Payments_Detail.php:301
 msgid "Reenviar email de confirmación"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:265
+#: includes/Admin_Payments_Detail.php:303
 msgid "Solo disponible para pagos completados."
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:287
+#: includes/Admin_Payments_Detail.php:325
 msgid "Este pago es una donación"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:289
+#: includes/Admin_Payments_Detail.php:327
 msgid "Guardar"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:290
+#: includes/Admin_Payments_Detail.php:328
 msgid "Si se marca, el recibo se sustituye por un justificante de donación (Ley 49/2002) con numeración D-AÑO-NNN."
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:311
+#: includes/Admin_Payments_Detail.php:349
 msgid "¿Confirmas que has recibido el dinero de este pago?"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:313
+#: includes/Admin_Payments_Detail.php:351
 msgid "Confirmar Pago Manual"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:314
+#: includes/Admin_Payments_Detail.php:352
 msgid "Úsalo para confirmar transferencias recibidas."
 msgstr ""
 
 #. translators: %s: importe
-#: includes/Admin_Payments_Detail.php:323
+#: includes/Admin_Payments_Detail.php:363
 #, php-format
-msgid "Devolver %s € por el TPV"
+msgid "Devolver %s por el TPV"
 msgstr ""
 
-#: includes/Admin_Payments_Detail.php:343
+#: includes/Admin_Payments_Detail.php:383
 msgid "Ver inscripción original"
 msgstr ""
 
 #: includes/Admin_Record_Actions.php:164
-#: includes/Admin_Record_Actions.php:360
+#: includes/Admin_Record_Actions.php:362
 msgid "No tienes permiso para eliminar registros de pago."
 msgstr ""
 
@@ -690,430 +751,419 @@ msgid_plural "Se van a eliminar %d registros de forma definitiva."
 msgstr[0] ""
 msgstr[1] ""
 
-#. translators: %d: número de pagos.
+#. translators: %d: número de cobros.
 #: includes/Admin_Record_Actions.php:228
 #, php-format
-msgid "Las %d aportaciones hechas con estos enlaces se conservan: son pagos independientes."
-msgid_plural "Las %d aportaciones hechas con estos enlaces se conservan: son pagos independientes."
+msgid "El %d cobro hecho con estos enlaces se conserva: es un pago independiente."
+msgid_plural "Los %d cobros hechos con estos enlaces se conservan: son pagos independientes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin_Record_Actions.php:248
+#: includes/Admin_Record_Actions.php:249
 msgid "A tener en cuenta"
 msgstr ""
 
-#: includes/Admin_Record_Actions.php:280
+#: includes/Admin_Record_Actions.php:282
 msgid "Sí, eliminar los enlaces"
 msgstr ""
 
-#: includes/Admin_Record_Actions.php:281
+#: includes/Admin_Record_Actions.php:283
 msgid "Sí, eliminar los pagos"
 msgstr ""
 
-#: includes/Admin_Record_Actions.php:302
+#: includes/Admin_Record_Actions.php:304
 msgid "Enlace de donativo: cada aportación se registra por separado."
 msgstr ""
 
-#: includes/Admin_Record_Actions.php:305
+#: includes/Admin_Record_Actions.php:307
 msgid "Ya estaba caducado."
 msgstr ""
 
 #. translators: %d: número de cobros emitidos por el enlace.
-#: includes/Admin_Record_Actions.php:311
+#: includes/Admin_Record_Actions.php:313
 #, php-format
 msgid "Ha emitido %d cobro, que no se borra con el enlace."
 msgid_plural "Ha emitido %d cobros, que no se borran con el enlace."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin_Record_Actions.php:316
+#: includes/Admin_Record_Actions.php:319
 msgid "Si el enlace está publicado en una web o un email, dejará de funcionar."
 msgstr ""
 
-#: includes/Admin_Record_Actions.php:320
+#: includes/Admin_Record_Actions.php:322
 msgid "Está marcado como PAGADO: cuenta en los informes de ingresos."
 msgstr ""
 
 #. translators: %s: número de recibo.
-#: includes/Admin_Record_Actions.php:326
+#: includes/Admin_Record_Actions.php:328
 #, php-format
 msgid "Tiene recibo emitido (%s)."
 msgstr ""
 
 #. translators: %s: fecha de pago.
-#: includes/Admin_Record_Actions.php:333
+#: includes/Admin_Record_Actions.php:335
 #, php-format
 msgid "Cobrado el %s."
 msgstr ""
 
-#: includes/Admin_Record_Actions.php:427
+#: includes/Admin_Record_Actions.php:429
 #, php-format
 msgid "Se ha eliminado %d enlace."
 msgid_plural "Se han eliminado %d enlaces."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin_Record_Actions.php:429
+#: includes/Admin_Record_Actions.php:431
 #, php-format
 msgid "Se ha eliminado %d pago."
 msgid_plural "Se han eliminado %d pagos."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin_Record_Actions.php:440
+#: includes/Admin_Record_Actions.php:442
 msgid "No se pudo completar la operación: faltan permisos o la sesión ha caducado."
 msgstr ""
 
-#: includes/Admin_Settings.php:75
+#: includes/Admin_Settings.php:76
+#: includes/Admin_Settings.php:77
+#: includes/Admin_Settings.php:783
 msgid "Ajustes del TPV"
 msgstr ""
 
-#: includes/Admin_Settings.php:76
-#: includes/Dashboard_Widget.php:131
-msgid "Configuración"
-msgstr ""
-
-#: includes/Admin_Settings.php:85
+#: includes/Admin_Settings.php:86
 msgid "Detalle de Pago"
 msgstr ""
 
-#: includes/Admin_Settings.php:86
+#: includes/Admin_Settings.php:87
 msgid "Detalle"
 msgstr ""
 
-#: includes/Admin_Settings.php:132
+#: includes/Admin_Settings.php:133
 msgid "Configuración Redsys"
 msgstr ""
 
-#: includes/Admin_Settings.php:133
+#: includes/Admin_Settings.php:134
 msgid "Introduce los datos proporcionados por tu banco para el TPV Virtual."
 msgstr ""
 
-#: includes/Admin_Settings.php:141
-msgid "En Producción, el FUC y la clave que te dio tu banco. En Prueba, un comercio habilitado en el sandbox: el público es 999008881 con terminal 1 y su clave de pruebas. Un FUC de producción en modo Prueba acaba en «Pantalla de excepción» (gateway#93)."
+#: includes/Admin_Settings.php:142
+msgid "En Producción, el FUC y la clave que te dio tu banco. En Prueba, un comercio habilitado en el sandbox: el público es 999008881 con terminal 1 y su clave de pruebas. Un FUC de producción en modo Prueba acaba en «Pantalla de excepción»."
 msgstr ""
 
-#: includes/Admin_Settings.php:146
+#: includes/Admin_Settings.php:147
 msgid "Normalmente 001; el comercio público de pruebas usa 1."
 msgstr ""
 
-#: includes/Admin_Settings.php:149
+#: includes/Admin_Settings.php:150
 msgid "Método de pago por defecto"
 msgstr ""
 
-#: includes/Admin_Settings.php:152
+#: includes/Admin_Settings.php:153
 msgid "Cualquiera (el usuario elige)"
 msgstr ""
 
-#: includes/Admin_Settings.php:157
+#: includes/Admin_Settings.php:158
 msgid "Método preseleccionado cuando el pago no especifica uno (inscripciones, altas, enlaces «Cualquiera»). El pagador siempre puede cambiarlo en la página de pago."
 msgstr ""
 
-#: includes/Admin_Settings.php:188
+#: includes/Admin_Settings.php:189
 msgid "Configuración Transferencia Bancaria"
 msgstr ""
 
-#: includes/Admin_Settings.php:189
+#: includes/Admin_Settings.php:190
 msgid "Datos para mostrar a los usuarios que elijan pagar por transferencia."
 msgstr ""
 
-#: includes/Admin_Settings.php:224
+#: includes/Admin_Settings.php:225
 msgid "Notificaciones por Email"
 msgstr ""
 
-#: includes/Admin_Settings.php:225
+#: includes/Admin_Settings.php:226
 msgid "Configura los correos automáticos tras un pago con éxito."
 msgstr ""
 
-#: includes/Admin_Settings.php:231
+#: includes/Admin_Settings.php:232
 msgid "Habilitar confirmación de pago"
 msgstr ""
 
-#: includes/Admin_Settings.php:233
+#: includes/Admin_Settings.php:234
 msgid "Envía un email al usuario cuando el pago se completa."
 msgstr ""
 
-#: includes/Admin_Settings.php:236
+#: includes/Admin_Settings.php:237
 msgid "Nombre del remitente"
 msgstr ""
 
-#: includes/Admin_Settings.php:245
-#: includes/Admin_Settings.php:252
-#: includes/Admin_Settings.php:254
+#: includes/Admin_Settings.php:246
+#: includes/Admin_Settings.php:253
+#: includes/Admin_Settings.php:255
 msgid "Recibo automático de cuotas e inscripciones"
 msgstr ""
 
-#: includes/Admin_Settings.php:247
+#: includes/Admin_Settings.php:248
 msgid "Al cobrarse una cuota o una inscripción se envía el recibo a quien paga, al correo que dejó al apuntarse. Activado por defecto."
 msgstr ""
 
-#: includes/Admin_Settings.php:254
-#: includes/Admin_Settings.php:426
+#: includes/Admin_Settings.php:255
 msgid "es una funcionalidad PRO."
 msgstr ""
 
-#: includes/Admin_Settings.php:254
-#: includes/Admin_Settings.php:426
+#: includes/Admin_Settings.php:255
 msgid "Activa tu licencia"
 msgstr ""
 
-#: includes/Admin_Settings.php:254
+#: includes/Admin_Settings.php:255
 msgid "para enviar el recibo de cada cuota y cada inscripción."
 msgstr ""
 
-#: includes/Admin_Settings.php:274
+#: includes/Admin_Settings.php:275
 msgid "Asunto (Éxito)"
 msgstr ""
 
-#: includes/Admin_Settings.php:276
+#: includes/Admin_Settings.php:277
 msgid "Asunto del correo tras un pago exitoso."
 msgstr ""
 
-#: includes/Admin_Settings.php:279
+#: includes/Admin_Settings.php:280
 msgid "Cuerpo (Éxito)"
 msgstr ""
 
-#: includes/Admin_Settings.php:281
+#: includes/Admin_Settings.php:282
 msgid "Contenido del correo tras un pago exitoso. Se envía como HTML: puedes usar <p>, <a>, <strong>, etc. Si lo dejas vacío se usará la plantilla por defecto."
 msgstr ""
 
-#: includes/Admin_Settings.php:284
+#: includes/Admin_Settings.php:285
 msgid "Asunto (Fallo)"
 msgstr ""
 
-#: includes/Admin_Settings.php:286
+#: includes/Admin_Settings.php:287
 msgid "Asunto del correo tras un pago fallido."
 msgstr ""
 
-#: includes/Admin_Settings.php:289
+#: includes/Admin_Settings.php:290
 msgid "Cuerpo (Fallo)"
 msgstr ""
 
-#: includes/Admin_Settings.php:291
+#: includes/Admin_Settings.php:292
 msgid "Contenido del correo tras un pago fallido. Se envía como HTML: puedes usar <p>, <a>, <strong>, etc. Si lo dejas vacío se usará la plantilla por defecto."
 msgstr ""
 
-#: includes/Admin_Settings.php:297
+#: includes/Admin_Settings.php:298
 msgid "Personalización de Plantillas"
 msgstr ""
 
-#: includes/Admin_Settings.php:298
-msgid "Usa variables: {importe}, {metodo}, {fecha}, {producto}, {enlace_inscripcion}"
+#: includes/Admin_Settings.php:300
+msgid "Usa variables: {importe} (12,50 €), {metodo} (Tarjeta), {fecha} (01/01/2027 10:00), {producto} (Taller de prueba), {enlace_inscripcion} (https://…/inscripcion/123), {enlace_pago} (https://…/pago), {recibo_url} (https://…/recibo/123) y {motivo} (Tu banco rechazó la operación). La previsualización las sustituye por valores de ejemplo."
 msgstr ""
 
-#: includes/Admin_Settings.php:315
+#: includes/Admin_Settings.php:318
 msgid "Páginas de pago"
 msgstr ""
 
-#: includes/Admin_Settings.php:316
+#: includes/Admin_Settings.php:319
 msgid "Crea páginas con los shortcodes indicados y selecciónalas aquí."
 msgstr ""
 
-#: includes/Admin_Settings.php:323
+#: includes/Admin_Settings.php:326
 msgid "Enlaces de pago"
 msgstr ""
 
-#: includes/Admin_Settings.php:324
+#: includes/Admin_Settings.php:327
 msgid "Caducidad por defecto de los enlaces de pago y aviso previo."
 msgstr ""
 
-#: includes/Admin_Settings.php:330
+#: includes/Admin_Settings.php:333
 msgid "Caducidad por defecto (días)"
 msgstr ""
 
-#: includes/Admin_Settings.php:332
+#: includes/Admin_Settings.php:335
 msgid "Días de validez de un enlace de pago si no se indica otra fecha. Por defecto 7."
 msgstr ""
 
-#: includes/Admin_Settings.php:335
+#: includes/Admin_Settings.php:338
 msgid "Aviso previo (horas)"
 msgstr ""
 
-#: includes/Admin_Settings.php:337
+#: includes/Admin_Settings.php:340
 msgid "Horas antes de caducar en las que se envía el email de aviso. Por defecto 24."
 msgstr ""
 
-#: includes/Admin_Settings.php:354
+#: includes/Admin_Settings.php:357
 msgid "Privacidad del formulario de pago"
 msgstr ""
 
-#: includes/Admin_Settings.php:355
+#: includes/Admin_Settings.php:358
 msgid "Texto informativo que aparece en el formulario de pago, antes del botón. No es una casilla de consentimiento: el pago se apoya en la ejecución de un contrato, así que la ley exige informar, no pedir permiso. El responsable del tratamiento es de cada entidad: revísalo."
 msgstr ""
 
-#: includes/Admin_Settings.php:361
+#: includes/Admin_Settings.php:364
 msgid "Texto informativo"
 msgstr ""
 
-#: includes/Admin_Settings.php:363
+#: includes/Admin_Settings.php:366
 msgid "Responsable, finalidad, base jurídica, destinatarios y derechos. Si lo dejas vacío se usa un texto por defecto con el nombre del sitio, y el diagnóstico lo avisa."
 msgstr ""
 
-#: includes/Admin_Settings.php:366
+#: includes/Admin_Settings.php:369
 msgid "Enlace a la política de privacidad"
 msgstr ""
 
-#: includes/Admin_Settings.php:368
+#: includes/Admin_Settings.php:371
 msgid "Si lo dejas vacío se usa la página de privacidad de WordPress (Ajustes → Privacidad)."
 msgstr ""
 
-#: includes/Admin_Settings.php:385
+#: includes/Admin_Settings.php:388
 msgid "Recibos y justificantes"
 msgstr ""
 
-#: includes/Admin_Settings.php:386
+#: includes/Admin_Settings.php:389
 msgid "Datos de la asociación mostrados en los recibos y justificantes de donación."
 msgstr ""
 
-#: includes/Admin_Settings.php:392
+#: includes/Admin_Settings.php:395
 msgid "Nombre de la entidad"
 msgstr ""
 
-#: includes/Admin_Settings.php:394
+#: includes/Admin_Settings.php:397
 msgid "Por defecto se usa el nombre del sitio."
 msgstr ""
 
-#: includes/Admin_Settings.php:397
+#: includes/Admin_Settings.php:400
 msgid "CIF / NIF"
 msgstr ""
 
-#: includes/Admin_Settings.php:399
+#: includes/Admin_Settings.php:402
 msgid "Ej: G-12345678"
 msgstr ""
 
-#: includes/Admin_Settings.php:402
+#: includes/Admin_Settings.php:405
 msgid "Domicilio fiscal"
 msgstr ""
 
-#: includes/Admin_Settings.php:404
+#: includes/Admin_Settings.php:407
 msgid "Dirección social de la asociación."
 msgstr ""
 
-#: includes/Admin_Settings.php:421
-msgid "💳 Pagos Recurrentes"
-msgstr ""
-
-#: includes/Admin_Settings.php:424
-msgid "Configura suscripciones y pagos periódicos con tarjeta o domiciliación."
-msgstr ""
-
-#: includes/Admin_Settings.php:426
-msgid "Pagos Recurrentes"
-msgstr ""
-
-#: includes/Admin_Settings.php:426
-msgid "para desbloquear suscripciones y pagos periódicos."
-msgstr ""
-
-#: includes/Admin_Settings.php:433
+#: includes/Admin_Settings.php:422
 msgid "Página de pago ([convoca_pago])"
 msgstr ""
 
-#: includes/Admin_Settings.php:434
+#: includes/Admin_Settings.php:423
 msgid "Página de éxito ([convoca_pago_ok])"
 msgstr ""
 
-#: includes/Admin_Settings.php:435
+#: includes/Admin_Settings.php:424
 msgid "Página de error ([convoca_pago_ko])"
 msgstr ""
 
-#: includes/Admin_Settings.php:488
+#: includes/Admin_Settings.php:479
 msgid "Fijado en esta instalación"
 msgstr ""
 
-#: includes/Admin_Settings.php:489
+#: includes/Admin_Settings.php:480
 msgid "En esta instalación los datos del TPV no se pueden cambiar."
 msgstr ""
 
-#: includes/Admin_Settings.php:498
+#: includes/Admin_Settings.php:491
 msgid "Definido en wp-config.php"
 msgstr ""
 
-#: includes/Admin_Settings.php:558
+#: includes/Admin_Settings.php:562
 msgid "Introduce clave para actualizar..."
 msgstr ""
 
-#: includes/Admin_Settings.php:578
+#: includes/Admin_Settings.php:591
 msgid "— Seleccionar página —"
 msgstr ""
 
-#: includes/Admin_Settings.php:652
+#: includes/Admin_Settings.php:665
 msgid "El código de comercio debe tener exactamente 9 dígitos."
 msgstr ""
 
-#: includes/Admin_Settings.php:658
+#: includes/Admin_Settings.php:674
 msgid "El número de terminal debe tener entre 1 y 3 dígitos."
 msgstr ""
 
-#: includes/Admin_Settings.php:672
+#: includes/Admin_Settings.php:689
 msgid "El IBAN no tiene un formato válido o el dígito de control no cuadra."
 msgstr ""
 
-#: includes/Admin_Settings.php:695
+#: includes/Admin_Settings.php:712
 msgid "La clave secreta debe tener al menos 16 caracteres. No se ha guardado."
 msgstr ""
 
-#: includes/Admin_Settings.php:741
+#: includes/Admin_Settings.php:761
 msgid "Convoca Core no está activo. Algunas funciones de la pasarela podrían no estar disponibles."
 msgstr ""
 
-#: includes/Admin_Settings.php:746
+#: includes/Admin_Settings.php:766
 msgid "Los datos del TPV (comercio, terminal, clave y entorno) están fijados en esta instalación y no se pueden cambiar desde aquí."
 msgstr ""
 
-#: includes/Admin_Settings.php:758
-msgid "Pasarela de pago — Redsys"
+#: includes/Admin_Settings.php:784
+msgid "Pasarela de pago — Redsys · Configuración y estado de transacciones"
 msgstr ""
 
-#: includes/Admin_Settings.php:759
-msgid "Configuración y estado de transacciones"
+#: includes/Admin_Settings.php:788
+msgid "Secciones de los ajustes del TPV"
 msgstr ""
 
-#: includes/Admin_Settings.php:765
+#: includes/Admin_Settings.php:790
 msgid "General"
 msgstr ""
 
-#: includes/Admin_Settings.php:768
+#: includes/Admin_Settings.php:793
 msgid "Correos"
 msgstr ""
 
-#: includes/Admin_Settings.php:794
+#: includes/Admin_Settings.php:819
 msgid "Modo PRODUCCIÓN activo."
 msgstr ""
 
 #. translators: %s: name of the user's bank entity (filterable).
-#: includes/Admin_Settings.php:797
+#: includes/Admin_Settings.php:822
 #, php-format
 msgid "Los pagos son reales y van a %s."
 msgstr ""
 
-#: includes/Admin_Settings.php:797
-#: includes/Payment_Handler.php:1189
+#: includes/Admin_Settings.php:822
+#: includes/Payment_Handler.php:1179
 msgid "tu entidad bancaria"
 msgstr ""
 
-#: includes/Admin_Settings.php:817
+#: includes/Admin_Settings.php:842
 msgid "Previsualizar Éxito"
 msgstr ""
 
-#: includes/Admin_Settings.php:818
+#: includes/Admin_Settings.php:843
 msgid "Previsualizar Fallo"
 msgstr ""
 
-#: includes/Admin_Settings.php:824
+#: includes/Admin_Settings.php:849
 msgid "Guardar configuración"
 msgstr ""
 
-#: includes/Admin_Settings.php:1032
-#: includes/Admin_Settings.php:1043
+#: includes/Admin_Settings.php:1079
+msgid "Taller de prueba"
+msgstr ""
+
+#: includes/Admin_Settings.php:1082
+#: includes/Email_Notifications.php:641
+msgid "Tu banco rechazó la operación."
+msgstr ""
+
+#: includes/Admin_Settings.php:1120
+#: includes/Admin_Settings.php:1133
+#: includes/Admin_Settings.php:1144
 msgid "Sin permisos"
 msgstr ""
 
-#: includes/Admin_Settings.php:1036
+#: includes/Admin_Settings.php:1137
 msgid "Diagnóstico completado"
 msgstr ""
 
-#: includes/Admin_Settings.php:1050
+#: includes/Admin_Settings.php:1151
 msgid "Acción no encontrada"
 msgstr ""
 
@@ -1141,79 +1191,79 @@ msgstr ""
 msgid "Página de error cuando un pago no se ha podido procesar."
 msgstr ""
 
-#: includes/CPT_Pago.php:78
+#: includes/CPT_Pago.php:79
 msgid "Pendiente"
 msgstr ""
 
-#: includes/CPT_Pago.php:79
+#: includes/CPT_Pago.php:80
 #: includes/PDF_Exporter.php:179
 #: includes/Receipt_View.php:132
 msgid "Pagado"
 msgstr ""
 
-#: includes/CPT_Pago.php:80
+#: includes/CPT_Pago.php:81
 msgid "Fallido"
 msgstr ""
 
-#: includes/CPT_Pago.php:81
+#: includes/CPT_Pago.php:82
 msgid "Reembolsado"
 msgstr ""
 
-#: includes/CPT_Pago.php:82
+#: includes/CPT_Pago.php:83
 msgid "Reembolso parcial"
 msgstr ""
 
-#: includes/CPT_Pago.php:120
+#: includes/CPT_Pago.php:121
 msgid "Pago"
 msgstr ""
 
-#: includes/CPT_Pago.php:199
+#: includes/CPT_Pago.php:200
 msgid "La licencia de Convoca no cubre la creación de cobros nuevos."
 msgstr ""
 
-#: includes/CPT_Pago.php:227
+#: includes/CPT_Pago.php:228
 msgid "El importe debe ser mayor que 0."
 msgstr ""
 
-#: includes/CPT_Pago.php:253
-#: includes/CPT_Pago.php:605
+#: includes/CPT_Pago.php:254
+#: includes/CPT_Pago.php:638
 msgid "No se pudo crear el registro de pago."
 msgstr ""
 
-#: includes/CPT_Pago.php:499
+#: includes/CPT_Pago.php:500
 msgid "Cualquiera"
 msgstr ""
 
-#: includes/CPT_Pago.php:506
+#: includes/CPT_Pago.php:515
 msgid "Inscripción"
 msgstr ""
 
-#: includes/CPT_Pago.php:507
+#: includes/CPT_Pago.php:516
 msgid "Socio/a"
 msgstr ""
 
-#: includes/CPT_Pago.php:508
+#: includes/CPT_Pago.php:517
 msgid "Formulario web"
 msgstr ""
 
-#: includes/CPT_Pago.php:509
+#: includes/CPT_Pago.php:518
 msgid "Cobro con enlace"
 msgstr ""
 
-#: includes/CPT_Pago.php:510
+#: includes/CPT_Pago.php:519
 msgid "Donación"
 msgstr ""
 
-#: includes/CPT_Pago.php:511
+#: includes/CPT_Pago.php:520
 msgid "Curso"
 msgstr ""
 
-#: includes/CPT_Pago.php:546
+#: includes/CPT_Pago.php:579
 msgid "La fecha de caducidad no es válida. Usa el selector de fecha."
 msgstr ""
 
-#: includes/CPT_Pago.php:572
-msgid "El importe mínimo es 0.50€"
+#: includes/CPT_Pago.php:605
+msgid "El importe mínimo es 0,50 €."
 msgstr ""
 
 #: includes/CSV_Exporter.php:41
@@ -1229,6 +1279,11 @@ msgstr ""
 #: includes/CSV_Exporter.php:60
 #: includes/PDF_Exporter.php:171
 msgid "ID"
+msgstr ""
+
+#: includes/CSV_Exporter.php:61
+#: includes/PDF_Exporter.php:172
+msgid "ID Pedido"
 msgstr ""
 
 #: includes/CSV_Exporter.php:66
@@ -1259,255 +1314,263 @@ msgstr ""
 msgid "Resumen de Pagos Convoca"
 msgstr ""
 
-#: includes/Dashboard_Widget.php:63
+#: includes/Dashboard_Widget.php:91
 msgid "Total este mes"
 msgstr ""
 
-#: includes/Dashboard_Widget.php:67
+#: includes/Dashboard_Widget.php:95
 msgid "Pagos hoy"
 msgstr ""
 
-#: includes/Dashboard_Widget.php:71
+#: includes/Dashboard_Widget.php:99
 msgid "Pagos este mes"
 msgstr ""
 
-#: includes/Dashboard_Widget.php:77
+#: includes/Dashboard_Widget.php:105
 msgid "Uso de Métodos (Mes)"
 msgstr ""
 
-#: includes/Dashboard_Widget.php:91
+#: includes/Dashboard_Widget.php:107
+msgid "Sin datos este mes"
+msgstr ""
+
+#: includes/Dashboard_Widget.php:125
 msgid "Evolución (7 días)"
 msgstr ""
 
-#: includes/Dashboard_Widget.php:102
+#: includes/Dashboard_Widget.php:136
 msgid "Día"
 msgstr ""
 
-#: includes/Dashboard_Widget.php:103
+#: includes/Dashboard_Widget.php:137
 msgid "Resumen"
 msgstr ""
 
-#: includes/Dashboard_Widget.php:104
+#: includes/Dashboard_Widget.php:138
 msgid "Total"
 msgstr ""
 
+#: includes/Dashboard_Widget.php:143
+msgid "Sin pagos en los últimos 7 días"
+msgstr ""
+
 #. translators: 1: number of payments, 2: formatted total amount
-#: includes/Dashboard_Widget.php:116
+#: includes/Dashboard_Widget.php:153
 #, php-format
 msgid "%1$d pagos, %2$s"
 msgstr ""
 
-#: includes/Dashboard_Widget.php:130
+#: includes/Dashboard_Widget.php:168
 #: includes/Pending_Payments.php:268
 msgid "Ver todos los pagos"
+msgstr ""
+
+#: includes/Dashboard_Widget.php:169
+msgid "Configuración"
 msgstr ""
 
 #: includes/Diagnostic.php:59
 msgid "Convoca Gateway"
 msgstr ""
 
-#: includes/Diagnostic.php:310
-#: includes/Diagnostic.php:322
-#: includes/Diagnostic.php:333
+#: includes/Diagnostic.php:313
+#: includes/Diagnostic.php:325
+#: includes/Diagnostic.php:336
 msgid "Aviso de privacidad del formulario"
 msgstr ""
 
-#: includes/Diagnostic.php:311
+#: includes/Diagnostic.php:314
 msgid "Sin texto propio: el formulario muestra el texto por defecto con el nombre del sitio. Revísalo y ajústalo a tu entidad."
 msgstr ""
 
-#: includes/Diagnostic.php:313
+#: includes/Diagnostic.php:316
 msgid "Gateway → Privacidad: escribe el texto informativo (responsable, finalidad, base jurídica, destinatarios y derechos)"
 msgstr ""
 
-#: includes/Diagnostic.php:323
+#: includes/Diagnostic.php:326
 msgid "El texto está puesto, pero no hay política de privacidad publicada ni enlace configurado: el formulario informa a medias."
 msgstr ""
 
-#: includes/Diagnostic.php:325
+#: includes/Diagnostic.php:328
 msgid "Publica una página de política de privacidad (Ajustes → Privacidad) o pon su enlace"
 msgstr ""
 
-#: includes/Diagnostic.php:334
+#: includes/Diagnostic.php:337
 msgid "Texto propio y enlace a la política de privacidad"
 msgstr ""
 
-#: includes/Diagnostic.php:400
+#: includes/Diagnostic.php:403
 msgid "Verifica que la página de pago y las de éxito/error existen y tienen los shortcodes"
 msgstr ""
 
-#: includes/Diagnostic.php:402
+#: includes/Diagnostic.php:405
 msgid "Hay páginas faltantes"
 msgstr ""
 
-#: includes/Diagnostic.php:402
+#: includes/Diagnostic.php:405
 msgid "Páginas OK y error configuradas"
 msgstr ""
 
-#: includes/Diagnostic.php:495
+#: includes/Diagnostic.php:498
 msgid "Hay errores de configuración"
 msgstr ""
 
-#: includes/Diagnostic.php:502
+#: includes/Diagnostic.php:505
 msgid "Hay advertencias"
 msgstr ""
 
-#: includes/Diagnostic.php:508
+#: includes/Diagnostic.php:511
 msgid "Todo correcto"
 msgstr ""
 
-#: includes/Diagnostic.php:524
+#: includes/Diagnostic.php:527
 msgid "Terminal configurado a 001"
 msgstr ""
 
-#: includes/Diagnostic.php:575
+#: includes/Diagnostic.php:578
 msgid "<!-- wp:shortcode -->[convoca_pago_ok]<!-- /wp:shortcode -->"
 msgstr ""
 
-#: includes/Diagnostic.php:599
+#: includes/Diagnostic.php:602
 msgid "<!-- wp:shortcode -->[convoca_pago_ko]<!-- /wp:shortcode -->"
 msgstr ""
 
-#: includes/Diagnostic.php:618
+#: includes/Diagnostic.php:621
 msgid "Las páginas ya estaban configuradas"
 msgstr ""
 
-#: includes/Diagnostic.php:624
+#: includes/Diagnostic.php:627
 msgid "Creadas: "
 msgstr ""
 
-#: includes/Email_Notifications.php:82
-#: includes/Email_Notifications.php:111
+#: includes/Email_Notifications.php:119
+#: includes/Email_Notifications.php:148
 msgid "pago pendiente"
 msgstr ""
 
 #. translators: %s: payment concept.
-#: includes/Email_Notifications.php:85
+#: includes/Email_Notifications.php:122
 #, php-format
 msgid "Tu enlace de pago: %s"
 msgstr ""
 
-#: includes/Email_Notifications.php:87
+#: includes/Email_Notifications.php:124
 msgid "Tienes un pago pendiente"
 msgstr ""
 
 #. translators: %s: payment concept.
-#: includes/Email_Notifications.php:88
+#: includes/Email_Notifications.php:125
 #, php-format
 msgid "Concepto: %s"
 msgstr ""
 
 #. translators: %s: expiration date.
-#: includes/Email_Notifications.php:91
+#: includes/Email_Notifications.php:128
 #, php-format
 msgid "El enlace caduca el %s."
 msgstr ""
 
-#: includes/Email_Notifications.php:93
-#: includes/Email_Notifications.php:127
+#: includes/Email_Notifications.php:130
+#: includes/Email_Notifications.php:164
 msgid "Realizar el pago"
 msgstr ""
 
 #. translators: %s: payment concept.
-#: includes/Email_Notifications.php:119
+#: includes/Email_Notifications.php:156
 #, php-format
 msgid "Tu enlace de pago caduca pronto: %s"
 msgstr ""
 
-#: includes/Email_Notifications.php:121
+#: includes/Email_Notifications.php:158
 msgid "Tu enlace de pago está a punto de caducar"
 msgstr ""
 
 #. translators: %d: number of hours.
-#: includes/Email_Notifications.php:123
+#: includes/Email_Notifications.php:160
 #, php-format
 msgid "Tu enlace de pago caducará en menos de %d horas. Si aún no lo has realizado, puedes completarlo ahora."
 msgstr ""
 
 #. translators: %s: expiration date.
-#: includes/Email_Notifications.php:125
+#: includes/Email_Notifications.php:162
 #, php-format
 msgid "Fecha límite: %s."
 msgstr ""
 
-#: includes/Email_Notifications.php:139
+#: includes/Email_Notifications.php:176
 msgid "Confirmación de pago: {producto}"
 msgstr ""
 
-#: includes/Email_Notifications.php:140
+#: includes/Email_Notifications.php:177
 msgid "Resumen de tu pago"
 msgstr ""
 
-#: includes/Email_Notifications.php:141
+#: includes/Email_Notifications.php:178
 msgid "Hemos recibido correctamente tu pago. Detalles:"
 msgstr ""
 
-#: includes/Email_Notifications.php:147
+#: includes/Email_Notifications.php:184
 msgid "Puedes descargar tu recibo aquí:"
 msgstr ""
 
-#: includes/Email_Notifications.php:148
+#: includes/Email_Notifications.php:185
 msgid "Tu pago de {importe} quedó sin completar"
 msgstr ""
 
-#: includes/Email_Notifications.php:149
+#: includes/Email_Notifications.php:186
 msgid "Un pago se quedó a medias"
 msgstr ""
 
-#: includes/Email_Notifications.php:150
+#: includes/Email_Notifications.php:187
 msgid "Empezaste un pago de {importe} para {producto}, pero no llegó a completarse."
 msgstr ""
 
-#: includes/Email_Notifications.php:151
+#: includes/Email_Notifications.php:188
 msgid "No se te ha cobrado nada."
 msgstr ""
 
-#: includes/Email_Notifications.php:152
+#: includes/Email_Notifications.php:189
 msgid "Si lo dejaste a medias sin querer, puedes retomarlo donde lo dejaste:"
 msgstr ""
 
-#: includes/Email_Notifications.php:154
+#: includes/Email_Notifications.php:191
 msgid "Completar el pago"
 msgstr ""
 
-#: includes/Email_Notifications.php:156
+#: includes/Email_Notifications.php:193
 msgid "Y si ya lo hiciste por otra vía, o simplemente cambiaste de idea, ignora este mensaje: no vamos a insistirte."
 msgstr ""
 
-#: includes/Email_Notifications.php:157
+#: includes/Email_Notifications.php:194
 msgid "Si el botón no te funciona, copia esta dirección en tu navegador:"
 msgstr ""
 
-#: includes/Email_Notifications.php:158
+#: includes/Email_Notifications.php:195
 msgid "Problema con tu pago: {producto}"
 msgstr ""
 
-#: includes/Email_Notifications.php:159
+#: includes/Email_Notifications.php:196
 msgid "Error en el pago"
 msgstr ""
 
-#: includes/Email_Notifications.php:160
+#: includes/Email_Notifications.php:197
 msgid "No hemos podido procesar tu pago para {producto}."
 msgstr ""
 
-#: includes/Email_Notifications.php:161
+#: includes/Email_Notifications.php:198
 msgid "Motivo"
 msgstr ""
 
-#: includes/Email_Notifications.php:162
+#: includes/Email_Notifications.php:199
 msgid "Puedes volver a intentarlo aquí:"
 msgstr ""
 
-#: includes/Email_Notifications.php:210
+#: includes/Email_Notifications.php:247
 msgid "Cada 15 minutos (Convoca)"
 msgstr ""
 
-#: includes/Email_Notifications.php:600
-msgid "Tu banco rechazó la operación."
-msgstr ""
-
 #. translators: 1: human-readable reason, 2: numeric code.
-#: includes/Email_Notifications.php:604
+#: includes/Email_Notifications.php:645
 #, php-format
 msgid "%1$s (código %2$s)"
 msgstr ""
@@ -1535,260 +1598,265 @@ msgid "La sesión ha caducado. Vuelve a cargar el enlace."
 msgstr ""
 
 #: includes/Payment_Handler.php:262
-#: includes/Payment_Handler.php:700
-#: includes/Payment_Handler.php:1028
+#: includes/Payment_Handler.php:702
+#: includes/Payment_Handler.php:1017
 msgid "Elige un método de pago."
+msgstr ""
+
+#: includes/Payment_Handler.php:343
+msgid "Email de notificación"
 msgstr ""
 
 #: includes/Payment_Handler.php:345
 msgid "Si lo indicas, te enviamos el recibo del pago a este correo."
 msgstr ""
 
-#: includes/Payment_Handler.php:352
-#: includes/Payment_Handler.php:644
-#: includes/Payment_Handler.php:919
-#: includes/Payment_Handler.php:1179
+#: includes/Payment_Handler.php:354
+#: includes/Payment_Handler.php:646
+#: includes/Payment_Handler.php:927
+#: includes/Payment_Handler.php:1169
 msgid "Selecciona un método de pago"
 msgstr ""
 
-#: includes/Payment_Handler.php:391
+#: includes/Payment_Handler.php:393
 msgid "Visa, Mastercard, etc."
 msgstr ""
 
-#: includes/Payment_Handler.php:397
+#: includes/Payment_Handler.php:399
 msgid "Pago instantáneo con tu móvil"
 msgstr ""
 
-#: includes/Payment_Handler.php:406
+#: includes/Payment_Handler.php:408
 msgid "Ingresa desde tu banco"
 msgstr ""
 
-#: includes/Payment_Handler.php:451
+#: includes/Payment_Handler.php:453
 msgid "las credenciales de la pasarela (código de comercio y clave secreta)"
 msgstr ""
 
-#: includes/Payment_Handler.php:455
+#: includes/Payment_Handler.php:457
 msgid "una cuenta bancaria para las transferencias"
 msgstr ""
 
-#: includes/Payment_Handler.php:459
+#: includes/Payment_Handler.php:461
 msgid "No hay ningún método de pago disponible. Contacta con la entidad."
 msgstr ""
 
-#: includes/Payment_Handler.php:460
+#: includes/Payment_Handler.php:462
 msgid "Tu alta no se ha perdido: queda registrada y pendiente de pago. La entidad la verá en su panel."
 msgstr ""
 
-#: includes/Payment_Handler.php:463
+#: includes/Payment_Handler.php:465
 msgid "Para quien administra el sitio: falta configurar"
 msgstr ""
 
-#: includes/Payment_Handler.php:463
+#: includes/Payment_Handler.php:465
 msgid "y"
 msgstr ""
 
-#: includes/Payment_Handler.php:464
+#: includes/Payment_Handler.php:466
 msgid "Abrir los ajustes de pago"
 msgstr ""
 
-#: includes/Payment_Handler.php:468
+#: includes/Payment_Handler.php:470
 msgid "Volver al inicio"
 msgstr ""
 
-#: includes/Payment_Handler.php:511
-#: includes/Payment_Handler.php:522
+#: includes/Payment_Handler.php:513
+#: includes/Payment_Handler.php:524
 msgid "Recomendado"
 msgstr ""
 
-#: includes/Payment_Handler.php:567
+#: includes/Payment_Handler.php:569
 msgid "Cambiar método"
 msgstr ""
 
-#: includes/Payment_Handler.php:662
-#: includes/Payment_Handler.php:1015
+#: includes/Payment_Handler.php:664
+#: includes/Payment_Handler.php:998
 msgid "Demasiadas solicitudes de pago. Inténtalo de nuevo más tarde."
 msgstr ""
 
-#: includes/Payment_Handler.php:667
+#: includes/Payment_Handler.php:669
 msgid "La sesión ha caducado. Vuelve a intentarlo."
 msgstr ""
 
-#: includes/Payment_Handler.php:680
+#: includes/Payment_Handler.php:682
+#: includes/Payment_Handler.php:1021
 msgid "El importe mínimo es de 0,50 €."
 msgstr ""
 
-#: includes/Payment_Handler.php:690
+#: includes/Payment_Handler.php:692
 msgid "El email no es válido."
 msgstr ""
 
-#: includes/Payment_Handler.php:749
+#: includes/Payment_Handler.php:751
 msgid "Redirigiendo al pago seguro... Si no eres redirigido,"
 msgstr ""
 
-#: includes/Payment_Handler.php:750
+#: includes/Payment_Handler.php:752
 msgid "haz clic aquí"
 msgstr ""
 
 #. translators: %s: Maximum file size in megabytes
-#: includes/Payment_Handler.php:820
+#: includes/Payment_Handler.php:822
 #, php-format
 msgid "El archivo es demasiado grande. El límite es de %sMB."
 msgstr ""
 
-#: includes/Payment_Handler.php:908
-msgid "Emitir Pago Nuevo"
+#: includes/Payment_Handler.php:916
+msgid "Pagar"
 msgstr ""
 
-#: includes/Payment_Handler.php:909
-msgid "Introduce los datos para realizar un pago seguro."
+#: includes/Payment_Handler.php:917
+msgid "Introduce los datos para completar el pago."
 msgstr ""
 
-#: includes/Payment_Handler.php:935
-msgid "Concepto o Actividad"
-msgstr ""
-
-#: includes/Payment_Handler.php:936
+#: includes/Payment_Handler.php:944
 msgid "Ej: Inscripción Taller Aves"
 msgstr ""
 
-#: includes/Payment_Handler.php:940
+#: includes/Payment_Handler.php:948
 msgid "Email para el recibo"
 msgstr ""
 
 #. translators: %s: payment method label (Tarjeta, Bizum o Transferencia).
-#: includes/Payment_Handler.php:949
-#: includes/Payment_Views.php:102
+#: includes/Payment_Handler.php:959
+#: includes/Payment_Views.php:142
 #, php-format
 msgid "Continuar con %s"
 msgstr ""
 
-#: includes/Payment_Handler.php:963
-#: includes/Payment_Views.php:158
+#: includes/Payment_Handler.php:971
+#: includes/Payment_Views.php:198
 msgid "Al continuar te mostraremos los datos para hacer el ingreso."
 msgstr ""
 
-#: includes/Payment_Handler.php:965
-#: includes/Payment_Views.php:159
+#: includes/Payment_Handler.php:973
+#: includes/Payment_Views.php:199
 msgid "Pago seguro gestionado por Redsys. No almacenamos tus datos bancarios."
 msgstr ""
 
-#. translators: %s: site name (the data controller).
-#: includes/Payment_Handler.php:988
-#, php-format
-msgid "Responsable: %s. Finalidad: gestionar tu pago y enviarte el justificante. Base jurídica: ejecución del contrato. Destinatarios: la pasarela de pago y la entidad bancaria. Puedes ejercer tus derechos de acceso, rectificación, supresión, limitación, portabilidad y oposición ante el responsable."
+#: includes/Payment_Handler.php:1025
+msgid "Todos los campos son obligatorios."
 msgstr ""
 
-#: includes/Payment_Handler.php:999
-msgid "Información sobre tus datos"
-msgstr ""
-
-#: includes/Payment_Handler.php:1004
-msgid "Política de privacidad"
-msgstr ""
-
-#: includes/Payment_Handler.php:1082
+#: includes/Payment_Handler.php:1072
 msgid "Enlace de pago no válido. Abre el enlace que recibiste para adjuntar el justificante."
 msgstr ""
 
-#: includes/Payment_Handler.php:1086
+#: includes/Payment_Handler.php:1076
 msgid "El justificante solo se admite en un pago por transferencia."
 msgstr ""
 
-#: includes/Payment_Handler.php:1090
+#: includes/Payment_Handler.php:1080
 msgid "Este pago ya no admite justificante."
 msgstr ""
 
-#: includes/Payment_Handler.php:1122
+#: includes/Payment_Handler.php:1112
 msgid "Enlace de pago inválido o corrupto."
 msgstr ""
 
-#: includes/Payment_Handler.php:1126
+#: includes/Payment_Handler.php:1116
 msgid "El enlace de pago ha caducado. Por favor, solicita uno nuevo."
 msgstr ""
 
-#: includes/Payment_Handler.php:1131
+#: includes/Payment_Handler.php:1121
 msgid "✅ Este pago ya ha sido completado."
 msgstr ""
 
 #. translators: %s: name of the user's bank entity (filterable).
-#: includes/Payment_Handler.php:1194
+#: includes/Payment_Handler.php:1184
 #, php-format
 msgid "Pago seguro gestionado por Redsys (%s)."
 msgstr ""
 
-#: includes/Payment_Handler.php:1196
+#: includes/Payment_Handler.php:1186
 msgid "Tus datos bancarios nunca pasan por nuestro servidor."
 msgstr ""
 
-#: includes/Payment_Handler.php:1212
+#: includes/Payment_Handler.php:1202
 msgid "✅ Este pago ya ha sido completado correctamente. No es necesario realizarlo de nuevo."
 msgstr ""
 
-#: includes/Payment_Handler.php:1219
+#: includes/Payment_Handler.php:1209
 msgid "Error: El importe del pago no es válido (0.00€)."
 msgstr ""
 
-#: includes/Payment_Handler.php:1719
+#: includes/Payment_Handler.php:1709
 msgid "ID de pago no especificado."
 msgstr ""
 
-#: includes/Payment_Handler.php:1752
+#: includes/Payment_Handler.php:1754
 msgid "No podemos mostrar los datos de este pago desde este enlace. Abre el enlace de pago que recibiste o contacta con la entidad."
 msgstr ""
 
-#: includes/Payment_Handler.php:1891
+#: includes/Payment_Handler.php:1900
 msgid "✅ Este enlace ya se ha cobrado"
 msgstr ""
 
-#: includes/Payment_Handler.php:1893
+#: includes/Payment_Handler.php:1902
 msgid "El enlace queda cerrado y no admite más pagos."
 msgstr ""
 
-#: includes/Payment_Handler.php:1901
+#: includes/Payment_Handler.php:1910
 msgid "Solicitar nuevo enlace"
 msgstr ""
 
-#: includes/Payment_Handler.php:1904
+#: includes/Payment_Handler.php:1913
 msgid "El enlace de pago ha caducado. Solicita un enlace nuevo para completar el pago."
 msgstr ""
 
-#: includes/Payment_Handler.php:1933
+#: includes/Payment_Handler.php:1942
 msgid "Pago no especificado."
 msgstr ""
 
-#: includes/Payment_Handler.php:1942
+#: includes/Payment_Handler.php:1951
 msgid "Enlace no válido. Abre el enlace de pago que recibiste para solicitar uno nuevo."
 msgstr ""
 
-#: includes/Payment_Handler.php:1948
+#: includes/Payment_Handler.php:1957
 msgid "Ya hemos enviado un enlace nuevo hace un momento. Espera un par de minutos antes de pedir otro."
 msgstr ""
 
-#: includes/Payment_Handler.php:1961
+#: includes/Payment_Handler.php:1970
 msgid "Generando nuevo enlace… Si no eres redirigido, haz clic aquí."
 msgstr ""
 
-#: includes/Payment_Handler.php:1961
+#: includes/Payment_Handler.php:1970
 msgid "Continuar"
 msgstr ""
 
-#: includes/Payment_Views.php:33
+#. translators: %s: site name (the data controller).
+#: includes/Payment_Views.php:40
+#, php-format
+msgid "Responsable: %s. Finalidad: gestionar tu pago y enviarte el justificante. Base jurídica: ejecución del contrato. Destinatarios: la pasarela de pago y la entidad bancaria. Puedes ejercer tus derechos de acceso, rectificación, supresión, limitación, portabilidad y oposición ante el responsable."
+msgstr ""
+
+#: includes/Payment_Views.php:51
+msgid "Información sobre tus datos"
+msgstr ""
+
+#: includes/Payment_Views.php:56
+msgid "Política de privacidad"
+msgstr ""
+
+#: includes/Payment_Views.php:72
 msgid "Formulario de donativo"
 msgstr ""
 
-#: includes/Payment_Views.php:73
+#: includes/Payment_Views.php:112
 msgid "Datos adicionales"
 msgstr ""
 
-#: includes/Payment_Views.php:133
+#: includes/Payment_Views.php:173
 msgid "Mínimo 0,50 €."
 msgstr ""
 
-#: includes/Payment_Views.php:144
+#: includes/Payment_Views.php:184
 msgid "Email para el recibo (opcional)"
 msgstr ""
 
-#: includes/Payment_Views.php:147
+#: includes/Payment_Views.php:187
 msgid "Si lo indicas, te enviamos el recibo de tu aportación."
 msgstr ""
 
@@ -1889,136 +1957,145 @@ msgstr ""
 msgid "Recibo de pago"
 msgstr ""
 
-#: includes/Receipt_View.php:221
+#: includes/Receipt_View.php:176
+#: includes/Receipt_View.php:229
+msgid "Recibo no disponible"
+msgstr ""
+
+#: includes/Receipt_View.php:231
+msgid "Volver a la web"
+msgstr ""
+
+#: includes/Receipt_View.php:236
 msgid "Imprimir / Guardar PDF"
 msgstr ""
 
-#: includes/Receipt_View.php:232
+#: includes/Receipt_View.php:247
 msgid "CIF/NIF"
 msgstr ""
 
-#: includes/Receipt_View.php:252
+#: includes/Receipt_View.php:267
 msgid "Pagador"
 msgstr ""
 
-#: includes/Receipt_View.php:281
+#: includes/Receipt_View.php:296
 msgid "Referencia del pago"
 msgstr ""
 
-#: includes/Receipt_View.php:285
+#: includes/Receipt_View.php:300
 msgid "Fecha de pago"
 msgstr ""
 
-#: includes/Receipt_View.php:296
+#: includes/Receipt_View.php:311
 msgid "Importe total"
 msgstr ""
 
-#: includes/Receipt_View.php:306
+#: includes/Receipt_View.php:321
 msgid "Emitido el"
 msgstr ""
 
-#: includes/Redsys_Client.php:585
+#: includes/Redsys_Client.php:601
 msgid "Transacción autorizada"
 msgstr ""
 
-#: includes/Redsys_Client.php:589
+#: includes/Redsys_Client.php:605
 msgid "Tarjeta caducada"
 msgstr ""
 
-#: includes/Redsys_Client.php:590
+#: includes/Redsys_Client.php:606
 msgid "Tarjeta en excepción transitoria o bajo sospecha de fraude"
 msgstr ""
 
-#: includes/Redsys_Client.php:591
+#: includes/Redsys_Client.php:607
 msgid "Intentos de PIN excedidos"
 msgstr ""
 
-#: includes/Redsys_Client.php:592
+#: includes/Redsys_Client.php:608
 msgid "Tarjeta no operativa"
 msgstr ""
 
-#: includes/Redsys_Client.php:593
+#: includes/Redsys_Client.php:609
 msgid "Código de seguridad (CVV2/CVC2) incorrecto"
 msgstr ""
 
-#: includes/Redsys_Client.php:594
+#: includes/Redsys_Client.php:610
 msgid "Tarjeta ajena al servicio"
 msgstr ""
 
-#: includes/Redsys_Client.php:595
+#: includes/Redsys_Client.php:611
 msgid "Error en la autenticación del titular"
 msgstr ""
 
-#: includes/Redsys_Client.php:596
+#: includes/Redsys_Client.php:612
 msgid "Denegación sin especificar motivo"
 msgstr ""
 
-#: includes/Redsys_Client.php:597
+#: includes/Redsys_Client.php:613
 msgid "Fecha de caducidad errónea"
 msgstr ""
 
-#: includes/Redsys_Client.php:598
+#: includes/Redsys_Client.php:614
 msgid "Tarjeta en excepción transitoria o bajo sospecha de fraude con retirada de tarjeta"
 msgstr ""
 
-#: includes/Redsys_Client.php:599
+#: includes/Redsys_Client.php:615
 msgid "Comercio no registrado en FUC"
 msgstr ""
 
-#: includes/Redsys_Client.php:600
+#: includes/Redsys_Client.php:616
 msgid "Error de sistema"
 msgstr ""
 
-#: includes/Redsys_Client.php:601
+#: includes/Redsys_Client.php:617
 msgid "Emisor no disponible"
 msgstr ""
 
-#: includes/Redsys_Client.php:602
+#: includes/Redsys_Client.php:618
 msgid "Pedido repetido"
 msgstr ""
 
-#: includes/Redsys_Client.php:603
+#: includes/Redsys_Client.php:619
 msgid "Sesión caducada"
 msgstr ""
 
-#: includes/Redsys_Client.php:604
+#: includes/Redsys_Client.php:620
 msgid "Operación de devolución no permitida"
 msgstr ""
 
-#: includes/Redsys_Client.php:605
+#: includes/Redsys_Client.php:621
 msgid "Emisor no disponible (9912)"
 msgstr ""
 
-#: includes/Redsys_Client.php:606
+#: includes/Redsys_Client.php:622
 msgid "Confirmación denegada"
 msgstr ""
 
-#: includes/Redsys_Client.php:607
+#: includes/Redsys_Client.php:623
 msgid "Usuario ha cancelado el pago"
 msgstr ""
 
-#: includes/Redsys_Client.php:608
+#: includes/Redsys_Client.php:624
 msgid "Anulación de autorización en curso"
 msgstr ""
 
-#: includes/Redsys_Client.php:609
+#: includes/Redsys_Client.php:625
 msgid "Anulación después de 15 minutos"
 msgstr ""
 
-#: includes/Redsys_Client.php:610
+#: includes/Redsys_Client.php:626
 msgid "Transacción simultánea en curso"
 msgstr ""
 
-#: includes/Redsys_Client.php:611
+#: includes/Redsys_Client.php:627
 msgid "Operación en proceso de solicitud de datos de tarjeta"
 msgstr ""
 
-#: includes/Redsys_Client.php:612
+#: includes/Redsys_Client.php:628
 msgid "Operación interrumpida o redirigida al emisor para autenticar"
 msgstr ""
 
 #. translators: %s: numeric Redsys response code.
-#: includes/Redsys_Client.php:616
+#: includes/Redsys_Client.php:632
 #, php-format
 msgid "Denegación o error desconocido (Código: %s)"
 msgstr ""
@@ -2035,8 +2112,4 @@ msgstr ""
 
 #: includes/Refunds.php:203
 msgid "Este pago no admite devolución."
-msgstr ""
-
-#: includes/Admin_Payments.php
-msgid "pagos pendientes de cobro"
 msgstr ""

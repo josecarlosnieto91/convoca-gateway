@@ -6,7 +6,7 @@
  * Version: 2.16.55
  * Requires at least: 6.4
  * Requires PHP:      8.2
- * Tested up to:      7.1.3
+ * Tested up to:      7.2
  * Author:            Jose Carlos Nieto Ramos
  * Author URI:        https://getconvoca.app
  * License:           GPL-2.0-or-later
@@ -147,6 +147,7 @@ register_deactivation_hook(
 	__FILE__,
 	function () {
 		Link_Expiry::unschedule();
+		Email_Notifications::unschedule_reminders();
 	}
 );
 
@@ -218,7 +219,7 @@ add_action(
 					// dejaban a Redsys recibiendo 429 en las notificaciones buenas (gateway#68).
 
 					// Límite de tamaño del payload.
-					if ( strlen( $request->get_body() ) > 16384 ) {
+					if ( strlen( (string) $request->get_body() ) > 16384 ) {
 						return new \WP_REST_Response(
 							array(
 								'code'    => 'payload_too_large',

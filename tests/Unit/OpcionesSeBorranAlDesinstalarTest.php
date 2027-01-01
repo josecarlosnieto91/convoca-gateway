@@ -66,6 +66,23 @@ class OpcionesSeBorranAlDesinstalarTest extends TestCase {
 					}
 				}
 			}
+
+			// Claves escritas con constante de la propia clase (`self::CACHE_KEY`): el escáner
+			// solo veía literales entre comillas y se le escapó la caché del diagnóstico (#97).
+			if ( preg_match_all( '/const\s+([A-Z0-9_]+)\s*=\s*\'([a-z0-9_]+)\'/i', $txt, $constantes, PREG_SET_ORDER ) ) {
+				$valores = array();
+				foreach ( $constantes as $constante ) {
+					$valores[ $constante[1] ] = $constante[2];
+				}
+				if ( preg_match_all( '/(?:update_option|add_option)\s*\(\s*(?:self::)?([A-Z0-9_]+)\s*,/i', $txt, $usadas ) ) {
+					foreach ( $usadas[1] as $nombre ) {
+						$clave = $valores[ $nombre ] ?? '';
+						if ( 0 === strpos( $clave, 'convoca_' ) ) {
+							$claves[ $clave ] = true;
+						}
+					}
+				}
+			}
 		}
 
 		return array_keys( $claves );

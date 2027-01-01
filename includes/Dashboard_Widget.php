@@ -56,6 +56,34 @@ class Dashboard_Widget {
 	public function render_widget(): void {
 		$data = $this->get_dashboard_data();
 
+		// Todos los métodos que pueden acabar en `_convoca_method` (incluida la transferencia,
+		// que era invisible en el widget aunque fuera el método más usado del sitio, #114).
+		$metodos         = array(
+			'tarjeta'       => array(
+				'icon'  => '💳',
+				'clase' => 'card',
+			),
+			'bizum'         => array(
+				'icon'  => '📱',
+				'clase' => 'bizum',
+			),
+			'transferencia' => array(
+				'icon'  => '🍀',
+				'clase' => 'transferencia',
+			),
+			'any'           => array(
+				'icon'  => '🔀',
+				'clase' => 'any',
+			),
+		);
+		$pct             = static fn( string $clave ): int => (int) ( $data['methods'][ $clave . '_pct' ] ?? 0 );
+		$hay_metodos_mes = 0;
+		foreach ( array_keys( $metodos ) as $clave ) {
+			$hay_metodos_mes += $pct( $clave );
+		}
+
+		$dias_con_pagos = array_sum( array_map( static fn( $d ) => (int) ( $d['count'] ?? 0 ), (array) ( $data['last_7_days'] ?? array() ) ) );
+
 		?>
 		<div class="conv-gateway-dashboard-widget">
 			<div class="conv-gateway-stats-grid">
@@ -74,21 +102,27 @@ class Dashboard_Widget {
 			</div>
 
 			<div class="conv-gateway-section">
-				<h4><?php esc_html_e( 'Uso de Métodos (Mes)', 'convoca-gateway' ); ?></h4>
-				<div class="conv-gateway-methods">
-					<div class="conv-gateway-method-bar">
-						<div class="conv-gateway-method-fill card" style="width: <?php echo esc_attr( $data['methods']['tarjeta_pct'] ); ?>%;"></div>
-						<div class="conv-gateway-method-fill bizum" style="width: <?php echo esc_attr( $data['methods']['bizum_pct'] ); ?>%;"></div>
+				<h3><?php esc_html_e( 'Uso de Métodos (Mes)', 'convoca-gateway' ); ?></h3>
+				<?php if ( $hay_metodos_mes <= 0 ) : ?>
+					<p class="conv-gateway-empty"><?php esc_html_e( 'Sin datos este mes', 'convoca-gateway' ); ?></p>
+				<?php else : ?>
+					<div class="conv-gateway-methods">
+						<div class="conv-gateway-method-bar">
+							<?php foreach ( $metodos as $clave => $metodo ) : ?>
+								<div class="conv-gateway-method-fill <?php echo esc_attr( $metodo['clase'] ); ?>" style="width: <?php echo esc_attr( (string) $pct( $clave ) ); ?>%;"></div>
+							<?php endforeach; ?>
+						</div>
+						<div class="conv-gateway-method-labels">
+							<?php foreach ( $metodos as $clave => $metodo ) : ?>
+								<span><?php echo esc_html( $metodo['icon'] . ' ' . $pct( $clave ) . '% ' . CPT_Pago::method_label( $clave ) ); ?></span>
+							<?php endforeach; ?>
+						</div>
 					</div>
-					<div class="conv-gateway-method-labels">
-						<span>💳 <?php echo esc_html( $data['methods']['tarjeta_pct'] ); ?>% <?php esc_html_e( 'Tarjeta', 'convoca-gateway' ); ?></span>
-						<span>📱 <?php echo esc_html( $data['methods']['bizum_pct'] ); ?>% <?php esc_html_e( 'Bizum', 'convoca-gateway' ); ?></span>
-					</div>
-				</div>
+				<?php endif; ?>
 			</div>
 
 			<div class="conv-gateway-section">
-				<h4><?php esc_html_e( 'Evolución (7 días)', 'convoca-gateway' ); ?></h4>
+				<h3><?php esc_html_e( 'Evolución (7 días)', 'convoca-gateway' ); ?></h3>
 				<div class="conv-gateway-mini-bars">
 					<?php
 					$max_total = 0;
@@ -105,22 +139,26 @@ class Dashboard_Widget {
 							</tr>
 						</thead>
 						<tbody>
-							<?php foreach ( $data['last_7_days'] as $day ) : ?>
-								<?php
-								$height = $max_total > 0 ? ( $day['total'] / $max_total ) * 100 : 0;
-								?>
-								<tr>
-									<td><?php echo esc_html( $day['extra_label'] ); ?></td>
-									<td>
-										<?php /* translators: 1: number of payments, 2: formatted total amount */ ?>
-										<div class="conv-gateway-bar-container" title="<?php echo esc_attr( sprintf( __( '%1$d pagos, %2$s', 'convoca-gateway' ), $day['count'], CPT_Pago::format_amount( $day['total'] ) ) ); ?>">
-											<div class="conv-gateway-bar-fill" style="width: <?php echo esc_attr( (string) $height ); ?>%"></div>
-											<span class="conv-gateway-bar-count"><?php echo esc_html( $day['count'] ); ?></span>
-										</div>
-									</td>
-									<td style="text-align: right;"><?php echo esc_html( CPT_Pago::format_amount( $day['total'] ) ); ?></td>
-								</tr>
-							<?php endforeach; ?>
+							<?php if ( $dias_con_pagos <= 0 ) : ?>
+								<tr><td colspan="3"><?php esc_html_e( 'Sin pagos en los últimos 7 días', 'convoca-gateway' ); ?></td></tr>
+							<?php else : ?>
+								<?php foreach ( $data['last_7_days'] as $day ) : ?>
+									<?php
+									$height = $max_total > 0 ? ( $day['total'] / $max_total ) * 100 : 0;
+									?>
+									<tr>
+										<td><?php echo esc_html( $day['extra_label'] ); ?></td>
+										<td>
+											<?php /* translators: 1: number of payments, 2: formatted total amount */ ?>
+											<div class="conv-gateway-bar-container" title="<?php echo esc_attr( sprintf( __( '%1$d pagos, %2$s', 'convoca-gateway' ), $day['count'], CPT_Pago::format_amount( $day['total'] ) ) ); ?>">
+												<div class="conv-gateway-bar-fill" style="width: <?php echo esc_attr( (string) $height ); ?>%"></div>
+												<span class="conv-gateway-bar-count"><?php echo esc_html( $day['count'] ); ?></span>
+											</div>
+										</td>
+										<td style="text-align: right;"><?php echo esc_html( CPT_Pago::format_amount( $day['total'] ) ); ?></td>
+									</tr>
+								<?php endforeach; ?>
+							<?php endif; ?>
 						</tbody>
 					</table>
 				</div>
@@ -137,11 +175,14 @@ class Dashboard_Widget {
 			.conv-gateway-stat { background: #f6f7f7; padding: 10px; border-radius: 4px; border-left: 4px solid #0073aa; }
 			.conv-gateway-stat-label { display: block; font-size: 11px; color: #646970; white-space: nowrap; overflow: hidden; }
 			.conv-gateway-stat-value { display: block; font-size: 16px; font-weight: 600; margin-top: 5px; }
-			.conv-gateway-section h4 { margin: 15px 0 10px; border-bottom: 1px solid #dcdcde; padding-bottom: 5px; font-size: 13px; }
+			.conv-gateway-section h3 { margin: 15px 0 10px; border-bottom: 1px solid #dcdcde; padding-bottom: 5px; font-size: 13px; }
 			.conv-gateway-method-bar { height: 12px; background: #dcdcde; border-radius: 6px; overflow: hidden; display: flex; margin-bottom: 5px; }
 			.conv-gateway-method-fill.card { background: #0073aa; }
 			.conv-gateway-method-fill.bizum { background: #46b450; }
-			.conv-gateway-method-labels { display: flex; justify-content: space-between; font-size: 11px; }
+			.conv-gateway-method-fill.transferencia { background: #8a6500; }
+			.conv-gateway-method-fill.any { background: #50575e; }
+			.conv-gateway-method-labels { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; }
+			.conv-gateway-empty { margin: 5px 0; font-size: 11px; color: #50575e; }
 			.conv-gateway-chart-table { width: 100%; border-collapse: collapse; font-size: 11px; }
 			.conv-gateway-chart-table th { text-align: left; padding: 5px; background: #f6f7f7; color: #646970; }
 			.conv-gateway-chart-table td { padding: 4px 5px; border-bottom: 1px solid #f0f0f1; vertical-align: middle; }
@@ -206,8 +247,10 @@ class Dashboard_Widget {
 				'count_today' => 0,
 				'count_month' => 0,
 				'methods'     => array(
-					'tarjeta_pct' => 0,
-					'bizum_pct'   => 0,
+					'tarjeta_pct'       => 0,
+					'bizum_pct'         => 0,
+					'transferencia_pct' => 0,
+					'any_pct'           => 0,
 				),
 				'last_7_days' => array(),
 			);
@@ -220,8 +263,10 @@ class Dashboard_Widget {
 		$total_month   = 0;
 		$count_today   = 0;
 		$methods_count = array(
-			'tarjeta' => 0,
-			'bizum'   => 0,
+			'tarjeta'       => 0,
+			'bizum'         => 0,
+			'transferencia' => 0,
+			'any'           => 0,
 		);
 
 		foreach ( $paid_posts as $pid ) {
@@ -241,10 +286,10 @@ class Dashboard_Widget {
 		}
 
 		$total_methods = array_sum( $methods_count );
-		$methods_pct   = array(
-			'tarjeta_pct' => $total_methods > 0 ? round( ( $methods_count['tarjeta'] / $total_methods ) * 100 ) : 0,
-			'bizum_pct'   => $total_methods > 0 ? round( ( $methods_count['bizum'] / $total_methods ) * 100 ) : 0,
-		);
+		$methods_pct   = array();
+		foreach ( array_keys( $methods_count ) as $metodo ) {
+			$methods_pct[ $metodo . '_pct' ] = $total_methods > 0 ? (int) round( ( $methods_count[ $metodo ] / $total_methods ) * 100 ) : 0;
+		}
 
 		// Los últimos siete días, por fecha de **cobro** y en la zona del sitio.
 		$inicio_semana = $inicio_dia->modify( '-6 days' );
