@@ -147,6 +147,7 @@ register_deactivation_hook(
 	__FILE__,
 	function () {
 		Link_Expiry::unschedule();
+		Email_Notifications::unschedule_reminders();
 	}
 );
 

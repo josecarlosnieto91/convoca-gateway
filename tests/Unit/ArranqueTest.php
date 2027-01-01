@@ -206,7 +206,7 @@ class ArranqueTest extends TestCase
     }
 
     /**
-     * Desactivar retira el cron de caducidad.
+     * Desactivar retira los dos cron del plugin, no solo el de caducidad (#98).
      */
     public function test_la_desactivacion_retira_el_cron(): void
     {
@@ -216,6 +216,11 @@ class ArranqueTest extends TestCase
             'convoca_gateway_expiry_notice',
             $GLOBALS['__gw_cron_limpiados'],
             'sin esto el aviso sigue programado sin plugin'
+        );
+        $this->assertContains(
+            'convoca_gateway_pending_reminder',
+            $GLOBALS['__gw_cron_limpiados'],
+            'el recordatorio de pagos a medias no puede quedar programado sin plugin'
         );
     }
 
