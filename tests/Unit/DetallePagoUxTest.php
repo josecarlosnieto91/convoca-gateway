@@ -22,6 +22,7 @@ final class DetallePagoUxTest extends TestCase {
 		$GLOBALS['__gw_filtros'] = array();
 		$GLOBALS['__gw_hooks']   = array();
 		$GLOBALS['__gw_die_title'] = '';
+		$GLOBALS['__gw_die_args']  = array();
 		Logger::$escritos         = array();
 		Logger::$logs             = array();
 		$_GET                     = array();
@@ -38,7 +39,8 @@ final class DetallePagoUxTest extends TestCase {
 			$GLOBALS['__gw_actions'],
 			$GLOBALS['__gw_filtros'],
 			$GLOBALS['__gw_hooks'],
-			$GLOBALS['__gw_die_title']
+			$GLOBALS['__gw_die_title'],
+			$GLOBALS['__gw_die_args']
 		);
 		$_GET     = array();
 		$_POST    = array();
@@ -64,7 +66,7 @@ final class DetallePagoUxTest extends TestCase {
 		return (string) ob_get_clean();
 	}
 
-	public function test_el_titulo_del_documento_lleva_el_nombre_del_pago(): void {
+	public function test_el_titulo_del_documento_se_engancha_antes_de_pintar(): void {
 		$this->pago(
 			40,
 			array(
@@ -76,29 +78,67 @@ final class DetallePagoUxTest extends TestCase {
 				'origin_id'    => 7,
 			)
 		);
+		$_GET = array(
+			'page' => 'conv-gateway-payments-detail',
+			'id'   => 40,
+		);
 
-		$this->ficha( 40 );
+		$pagos = new Admin_Payments();
 
+		// El título se prepara en admin_init (antes de wp-admin/admin-header.php): si se engancha
+		// dentro de render_detail(), WordPress ya ha impreso `<title>` (#116).
+		$enganches = array_filter(
+			$GLOBALS['__gw_hooks'],
+			static fn( $h ) => 'admin_init' === $h[0] && is_array( $h[1] ) && 'preparar_detalle' === $h[1][1]
+		);
+		$this->assertNotEmpty( $enganches, 'el detalle se prepara en admin_init' );
+		$this->assertFalse( has_filter( 'admin_title' ), 'el constructor solo engancha el hook, no el filtro todavía' );
+
+		$pagos->preparar_detalle();
+
+		$this->assertTrue( has_filter( 'admin_title' ), 'el filtro ya está enganchado antes de pintar la ficha' );
 		$titulo = apply_filters( 'admin_title', ' ‹ Convoca Dev — WordPress', '' );
 
 		$this->assertStringContainsString( 'Pago CV-260922-0060', $titulo, 'la pestaña del navegador nombra el pago' );
 		$this->assertStringContainsString( 'Entidad de prueba', $titulo, 'y conserva el nombre del sitio' );
+
+		ob_start();
+		$pagos->render_detail();
+		ob_get_clean();
 	}
 
-	public function test_el_404_tiene_titulo_propio(): void {
+	public function test_el_404_tiene_titulo_propio_y_estado_404_antes_de_pintar(): void {
 		$_GET = array(
 			'page' => 'conv-gateway-payments-detail',
 			'id'   => 0,
 		);
 
 		try {
-			( new Admin_Payments() )->render_detail();
-			$this->fail( 'sin pago tiene que morir con wp_die' );
+			( new Admin_Payments() )->preparar_detalle();
+			$this->fail( 'sin pago tiene que morir con wp_die antes de la cabecera' );
 		} catch ( \RuntimeException $e ) {
 			$this->assertStringContainsString( 'Pago no encontrado', $e->getMessage() );
 		}
 
 		$this->assertSame( 'Pago no encontrado', $GLOBALS['__gw_die_title'], 'la pestaña del 404 también se titula' );
+		$this->assertSame( 404, $GLOBALS['__gw_die_args']['response'] ?? null, 'el 404 sale con estado 404 real' );
+	}
+
+	public function test_un_cpt_que_no_es_pago_tambien_da_404_antes_de_pintar(): void {
+		$GLOBALS['__gw_posts'][30] = 'page';
+		$_GET                       = array(
+			'page' => 'conv-gateway-payments-detail',
+			'id'   => 30,
+		);
+
+		try {
+			( new Admin_Payments() )->preparar_detalle();
+			$this->fail( 'una página no es un pago' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertStringContainsString( 'Pago no encontrado', $e->getMessage() );
+		}
+
+		$this->assertSame( 404, $GLOBALS['__gw_die_args']['response'] ?? null );
 	}
 
 	public function test_la_plantilla_de_enlace_se_distingue_y_no_ofrece_acciones_de_cobro(): void {

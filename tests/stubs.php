@@ -474,6 +474,7 @@ namespace {
 	}
 	function wp_die( $msg, $title = '', $args = array() ) {
 		$GLOBALS['__gw_die_title'] = $title;
+		$GLOBALS['__gw_die_args']  = $args;
 		throw new RuntimeException( 'wp_die: ' . ( is_scalar( $msg ) ? $msg : '?' ) );
 	}
 

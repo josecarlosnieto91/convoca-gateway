@@ -119,7 +119,14 @@ class AdminPaymentsPantallaTest extends TestCase
         $this->assertContains('admin_init', $ganchos);
         $this->assertContains('admin_post_convoca_gateway_export_payments_pdf', $ganchos, 'el PDF se pide por admin-post');
         $this->assertContains('admin_post_convoca_gateway_refund', $ganchos, 'la devolución se pide por admin-post');
-        $this->assertSame(5, count($GLOBALS['__gw_hooks']), 'cinco ganchos, ni uno más');
+        $this->assertTrue(
+            (bool) array_filter(
+                $GLOBALS['__gw_hooks'],
+                static fn($h) => 'admin_init' === $h[0] && is_array($h[1]) && 'preparar_detalle' === $h[1][1]
+            ),
+            'el título y el 404 del detalle se preparan antes de la cabecera (#116)'
+        );
+        $this->assertSame(6, count($GLOBALS['__gw_hooks']), 'seis ganchos, ni uno más');
     }
 
     public function test_la_tabla_se_construye_con_su_slug(): void

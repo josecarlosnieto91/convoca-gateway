@@ -56,6 +56,7 @@ class Admin_Payments extends \WP_List_Table {
 		add_action( 'admin_post_convoca_gateway_export_payments_pdf', array( $this, 'handle_pdf_export_request' ) );
 		add_action( 'admin_post_convoca_gateway_refund', array( $this, 'handle_refund_request' ) );
 		add_action( 'admin_init', array( $this, 'init_list_table' ) );
+		add_action( 'admin_init', array( $this, 'preparar_detalle' ) );
 	}
 
 	/**
@@ -577,24 +578,12 @@ class Admin_Payments extends \WP_List_Table {
 		if ( ! $id || 'pago' !== get_post_type( $id ) ) {
 			wp_die(
 				esc_html__( 'Pago no encontrado.', 'convoca-gateway' ),
-				esc_html__( 'Pago no encontrado', 'convoca-gateway' )
+				esc_html__( 'Pago no encontrado', 'convoca-gateway' ),
+				array( 'response' => 404 )
 			);
 		}
 
 		$meta = CPT_Pago::get_meta( $id );
-
-		// La ficha es una subpágina oculta sin título propio: la pestaña salía vacía (#116).
-		$titulo_documento = sprintf( __( 'Pago %s', 'convoca-gateway' ), (string) ( $meta['order_id'] ?? '' ) );
-		add_filter(
-			'admin_title',
-			static function ( $admin_title, $title = '' ) use ( $titulo_documento ) {
-				$sitio = (string) get_bloginfo( 'name', 'display' );
-
-				return '' !== $sitio ? $titulo_documento . ' ‹ ' . $sitio : $titulo_documento;
-			},
-			10,
-			2
-		);
 
 		$logs = \Convoca\Core\Logger::get_logs(
 			array(
@@ -606,6 +595,60 @@ class Admin_Payments extends \WP_List_Table {
 		$this->handle_detail_actions( $id, $meta );
 
 		( new Admin_Payments_Detail() )->render( $id, $meta, $logs );
+	}
+
+	/**
+	 * Prepara el detalle antes de que WordPress imprima la cabecera (#116).
+	 *
+	 * `wp-admin/admin-header.php` ya ha impreso `<title>` cuando corre el callback de la
+	 * página: el filtro `admin_title` enganchado dentro de `render_detail()` llegaba tarde y
+	 * la pestaña salía con el título genérico. Aquí, en `admin_init`, el filtro se engancha a
+	 * tiempo y un id inválido se corta con `wp_die` y estado 404 real, con su título propio.
+	 *
+	 * @return void
+	 */
+	public function preparar_detalle(): void {
+		if ( ! $this->es_pantalla_de_detalle() ) {
+			return;
+		}
+
+		$id = (int) ( wp_unslash( $_GET['id'] ?? 0 ) );
+		if ( ! $id || 'pago' !== get_post_type( $id ) ) {
+			wp_die(
+				esc_html__( 'Pago no encontrado.', 'convoca-gateway' ),
+				esc_html__( 'Pago no encontrado', 'convoca-gateway' ),
+				array( 'response' => 404 )
+			);
+		}
+
+		$meta             = CPT_Pago::get_meta( $id );
+		$titulo_documento = sprintf( __( 'Pago %s', 'convoca-gateway' ), (string) ( $meta['order_id'] ?? '' ) );
+
+		add_filter(
+			'admin_title',
+			static function ( $admin_title, $title = '' ) use ( $titulo_documento ) {
+				$sitio = (string) get_bloginfo( 'name', 'display' );
+
+				return '' !== $sitio ? $titulo_documento . ' ‹ ' . $sitio : $titulo_documento;
+			},
+			10,
+			2
+		);
+	}
+
+	/**
+	 * ¿La petición actual es la ficha de un pago?
+	 *
+	 * @return bool
+	 */
+	private function es_pantalla_de_detalle(): bool {
+		$pagina = isset( $_GET['page'] ) ? (string) wp_unslash( $_GET['page'] ) : '';
+
+		if ( 'conv-gateway-payments-detail' === $pagina ) {
+			return true;
+		}
+
+		return 'conv-gateway-payments' === $pagina && isset( $_GET['action'] ) && 'view' === $_GET['action'];
 	}
 
 	/**
