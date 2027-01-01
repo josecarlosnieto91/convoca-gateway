@@ -82,12 +82,18 @@ class PDF_Exporter {
 	 *
 	 * Un pago `paid` ha cobrado su importe menos lo devuelto; uno `partially_refunded`, lo mismo. Un
 	 * `pending`, `failed` o `refunded` no ha dejado nada. Una plantilla de enlace no es un pago: su
-	 * estado es `pending` y nunca suma.
+	 * estado es `pending` y nunca suma. Un pago demo (`_ceg_demo=1` o método `demo`) es una prueba de
+	 * la pasarela: su fila sigue en el historial rotulada «Demo», pero no es dinero cobrado (#124, #126).
 	 *
-	 * @param array<string, mixed> $meta Meta del pago.
+	 * @param array<string, mixed> $meta    Meta del pago.
+	 * @param int                  $pago_id Pago, para reconocer la marca demo (`CPT_Pago::is_demo()`).
 	 * @return int Céntimos cobrados.
 	 */
-	public static function importe_cobrado( array $meta ): int {
+	public static function importe_cobrado( array $meta, int $pago_id = 0 ): int {
+		if ( CPT_Pago::is_demo( $pago_id ) || 'demo' === strtolower( (string) ( $meta['method'] ?? '' ) ) ) {
+			return 0;
+		}
+
 		$estado = (string) ( $meta['status'] ?? '' );
 
 		if ( ! in_array( $estado, array( 'paid', 'partially_refunded' ), true ) ) {
@@ -118,9 +124,10 @@ class PDF_Exporter {
 			$meta = CPT_Pago::get_meta( $post->ID );
 
 			// «Total» tiene que ser lo **cobrado**, no la suma de todo lo que hay en la tabla: ni las
-			// plantillas de enlace (que no son pagos) ni lo pendiente, fallido o devuelto son dinero
-			// que haya entrado. Se descuenta lo devuelto de los que sí cobraron (gateway#82).
-			$cobrado = self::importe_cobrado( $meta );
+			// plantillas de enlace (que no son pagos) ni lo pendiente, fallido, devuelto o demo son
+			// dinero que haya entrado. Se descuenta lo devuelto de los que sí cobraron (gateway#82);
+			// el pago demo se lista rotulado «Demo» pero no suma (#126).
+			$cobrado = self::importe_cobrado( $meta, (int) $post->ID );
 
 			if ( $cobrado > 0 ) {
 				$total += $cobrado;

@@ -200,6 +200,67 @@ class ExportadoresTest extends TestCase
     }
 
     /**
+     * El PDF es para contabilidad: un pago demo se lista rotulado «Demo», pero no suma (#126).
+     */
+    public function test_el_pdf_no_suma_un_pago_demo_en_cobrado_ni_en_cobrados(): void
+    {
+        $demo = $this->pago(40, [
+            'order_id' => 'PED-40',
+            'amount_cents' => 3000,
+            'method' => 'any',
+            'status' => 'paid',
+            'origin' => 'enroll',
+            'origin_id' => 40,
+            'created_at' => '2026-01-09 10:00:00',
+            'paid_at' => '2026-01-09 10:01:00',
+        ]);
+        $GLOBALS['__gw_meta'][40]['_ceg_demo'] = '1';
+
+        $real = $this->pago(41, [
+            'order_id' => 'PED-41',
+            'amount_cents' => 2500,
+            'method' => 'tarjeta',
+            'status' => 'paid',
+            'origin' => 'enroll',
+            'origin_id' => 41,
+            'created_at' => '2026-01-09 11:00:00',
+            'paid_at' => '2026-01-09 11:01:00',
+        ]);
+
+        $html = PDF_Exporter::build_document([$demo, $real]);
+
+        $this->assertStringContainsString('2 registros', $html, 'el historial sigue enseñando las dos filas');
+        $this->assertStringContainsString('1 cobrados', $html, 'el demo no cuenta como cobrado');
+        $this->assertStringContainsString('Cobrado: 25,00 €', $html, 'solo el pago real suma al cobrado');
+        $this->assertStringNotContainsString('55,00', $html, 'sumar el demo sería inventar dinero cobrado');
+        $this->assertStringContainsString('PED-40', $html, 'la fila del demo se queda listada');
+        $this->assertStringContainsString('Demo', $html, 'y rotulada como Demo');
+    }
+
+    /**
+     * Un pago con método `demo` tampoco suma, aunque no lleve `_ceg_demo`.
+     */
+    public function test_un_pago_con_metodo_demo_tampoco_suma_al_cobrado_del_pdf(): void
+    {
+        $demo = $this->pago(42, [
+            'order_id' => 'PED-42',
+            'amount_cents' => 1000,
+            'method' => 'demo',
+            'status' => 'paid',
+            'origin' => 'enroll',
+            'origin_id' => 42,
+            'created_at' => '2026-01-09 12:00:00',
+            'paid_at' => '2026-01-09 12:01:00',
+        ]);
+
+        $html = PDF_Exporter::build_document([$demo]);
+
+        $this->assertStringContainsString('0 cobrados', $html);
+        $this->assertStringContainsString('Cobrado: 0,00 €', $html, 'un historial con solo demos no ha cobrado nada');
+        $this->assertStringNotContainsString('Cobrado: 10,00', $html, 'el importe de la fila demo no se suma al cobrado');
+    }
+
+    /**
      * Un reembolso parcial descuenta lo devuelto en la fila y en el total (H-084).
      */
     public function test_el_pdf_descuenta_lo_devuelto_de_un_reembolso_parcial(): void

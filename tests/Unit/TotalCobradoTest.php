@@ -60,4 +60,51 @@ final class TotalCobradoTest extends TestCase {
 			)
 		);
 	}
+
+	/**
+	 * Un pago demo es una prueba de pasarela: no es dinero cobrado (#126).
+	 */
+	public function test_un_pago_demo_no_suma(): void {
+		// Señal por método demo en la meta.
+		$this->assertSame(
+			0,
+			PDF_Exporter::importe_cobrado(
+				array(
+					'status'       => 'paid',
+					'method'       => 'demo',
+					'amount_cents' => 3000,
+				)
+			),
+			'el método demo no suma aunque el estado sea paid'
+		);
+
+		// Señal por marca _ceg_demo=1 con el método leído como any: manda el ID del pago.
+		$GLOBALS['__gw_meta'][900]['_ceg_demo'] = '1';
+		$this->assertSame(
+			0,
+			PDF_Exporter::importe_cobrado(
+				array(
+					'status'       => 'paid',
+					'method'       => 'any',
+					'amount_cents' => 3000,
+				),
+				900
+			),
+			'un pago con _ceg_demo=1 no suma'
+		);
+		unset( $GLOBALS['__gw_meta'][900] );
+
+		// El mismo pago sin la marca sí suma: la guarda es la del demo, no un apagado general.
+		$this->assertSame(
+			3000,
+			PDF_Exporter::importe_cobrado(
+				array(
+					'status'       => 'paid',
+					'method'       => 'any',
+					'amount_cents' => 3000,
+				),
+				901
+			)
+		);
+	}
 }
