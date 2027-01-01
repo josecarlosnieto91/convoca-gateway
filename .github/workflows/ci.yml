@@ -35,6 +35,8 @@ jobs:
           composer-options: '--ignore-platform-req=ext-iconv'
       - name: README coherente con la cabecera
         run: bash bin/comprobar-readme.sh
+      - name: Verificación de listados y acciones (composer verify)
+        run: composer verify
       - run: vendor/bin/phpcs --standard=.phpcs.xml.dist
 
   phpstan:
