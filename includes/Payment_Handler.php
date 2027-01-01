@@ -542,7 +542,7 @@ class Payment_Handler {
 	 */
 	private function render_method_picker( string $base_url, string $heading, array $args = array(), string $suggested = '', bool $enviar_formulario = false ): string {
 		return $this->compact_html(
-			'<h4 class="conv-methods-heading">' . esc_html( $heading ) . '</h4>' .
+			'<h3 class="conv-methods-heading">' . esc_html( $heading ) . '</h3>' .
 			$this->render_method_cards( $base_url, $args, $suggested, $enviar_formulario )
 		);
 	}
@@ -887,8 +887,11 @@ class Payment_Handler {
 
 	/**
 	 * Render a manual payment form when no link is provided.
+	 *
+	 * @param string               $error   Mensaje de error, si lo hay.
+	 * @param array<string, string> $valores Lo tecleado, para no borrarlo al fallar.
 	 */
-	private function render_manual_form( string $error = '' ): string {
+	private function render_manual_form( string $error = '', array $valores = array() ): string {
 		// Sin esto la pantalla de pago salía sin ninguna hoja de estilos del plugin: los campos heredaban
 		// los del tema y quedaban amontonados y con anchos distintos.
 		wp_enqueue_style( 'convoca-gateway' );
@@ -899,16 +902,19 @@ class Payment_Handler {
 			return '<div class="convoca-alert convoca-alert--info">' . esc_html( License_Gate::aviso_publico() ) . '</div>';
 		}
 
-		$method  = $this->requested_method();
-		$methods = $this->enabled_methods();
-		$base    = (string) ( get_permalink() ?: self::get_payment_page_url() );
+		$method   = $this->requested_method();
+		$methods  = $this->enabled_methods();
+		$base     = (string) ( get_permalink() ?: self::get_payment_page_url() );
+		$importe  = (string) ( $valores['amount'] ?? '' );
+		$concepto = (string) ( $valores['description'] ?? '' );
+		$email    = (string) ( $valores['email'] ?? '' );
 
 		ob_start();
 		?>
-		<div class="conv-payment-wrapper convoca-form convoca-card card-glass">
+		<div class="conv-payment-wrapper convoca-form">
 			<div class="conv-payment-summary">
-				<h3 class="text-gradient"><?php esc_html_e( 'Emitir Pago Nuevo', 'convoca-gateway' ); ?></h3>
-				<p><?php esc_html_e( 'Introduce los datos para realizar un pago seguro.', 'convoca-gateway' ); ?></p>
+				<h2><?php esc_html_e( 'Pagar', 'convoca-gateway' ); ?></h2>
+				<p><?php esc_html_e( 'Introduce los datos para completar el pago.', 'convoca-gateway' ); ?></p>
 			</div>
 
 			<?php if ( $error ) : ?>
@@ -930,18 +936,20 @@ class Payment_Handler {
 
 					<div class="form-group">
 						<label for="amount"><?php esc_html_e( 'Importe (€)', 'convoca-gateway' ); ?></label>
-						<input type="number" name="amount" id="amount" step="0.01" min="0.50" placeholder="0,00" inputmode="decimal" required>
+						<input type="number" name="amount" id="amount" step="0.01" min="0.50" placeholder="0,00" inputmode="decimal" required value="<?php echo esc_attr( $importe ); ?>">
 					</div>
 
 					<div class="form-group">
-						<label for="description"><?php esc_html_e( 'Concepto o Actividad', 'convoca-gateway' ); ?></label>
-						<input type="text" name="description" id="description" placeholder="<?php esc_attr_e( 'Ej: Inscripción Taller Aves', 'convoca-gateway' ); ?>" required>
+						<label for="description"><?php esc_html_e( 'Concepto', 'convoca-gateway' ); ?></label>
+						<input type="text" name="description" id="description" placeholder="<?php esc_attr_e( 'Ej: Inscripción Taller Aves', 'convoca-gateway' ); ?>" required value="<?php echo esc_attr( $concepto ); ?>">
 					</div>
 
 					<div class="form-group">
 						<label for="email"><?php esc_html_e( 'Email para el recibo', 'convoca-gateway' ); ?></label>
-						<input type="email" name="email" id="email" placeholder="tu@email.com" required>
+						<input type="email" name="email" id="email" placeholder="tu@email.com" required value="<?php echo esc_attr( $email ); ?>">
 					</div>
+
+					<?php echo $this->privacy_notice(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Marcado propio, ya escapado. ?>
 
 					<div class="form-actions">
 						<button type="submit" class="wp-block-button__link">
@@ -955,9 +963,7 @@ class Payment_Handler {
 							&rarr;
 						</button>
 					</div>
-
-					<?php echo $this->privacy_notice(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Marcado propio, ya escapado. ?>
-				</form>
+					</form>
 			<?php endif; ?>
 
 			<p class="conv-security-note">
@@ -1000,17 +1006,23 @@ class Payment_Handler {
 		$desc   = sanitize_text_field( wp_unslash( $_POST['description'] ?? '' ) );
 		$email  = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
 		$method = $this->requested_method();
+		// Lo tecleado se conserva si hay que repintar por un error (#113).
+		$valores = array(
+			'amount'      => (string) wp_unslash( $_POST['amount'] ?? '' ),
+			'description' => $desc,
+			'email'       => $email,
+		);
 
 		if ( '' === $method ) {
-			return $this->render_manual_form( __( 'Elige un método de pago.', 'convoca-gateway' ) );
+			return $this->render_manual_form( __( 'Elige un método de pago.', 'convoca-gateway' ), $valores );
 		}
 
 		if ( $amount < 0.50 ) {
-			return $this->render_manual_form( 'El importe mínimo es de 0,50€.' );
+			return $this->render_manual_form( __( 'El importe mínimo es de 0,50 €.', 'convoca-gateway' ), $valores );
 		}
 
 		if ( empty( $desc ) || empty( $email ) ) {
-			return $this->render_manual_form( 'Todos los campos son obligatorios.' );
+			return $this->render_manual_form( __( 'Todos los campos son obligatorios.', 'convoca-gateway' ), $valores );
 		}
 
 		$pago_id = CPT_Pago::create_link_payment(
@@ -1028,7 +1040,7 @@ class Payment_Handler {
 		);
 
 		if ( is_wp_error( $pago_id ) ) {
-			return $this->render_manual_form( $pago_id->get_error_message() );
+			return $this->render_manual_form( $pago_id->get_error_message(), $valores );
 		}
 
 		// El correo lo ha escrito quien rellenó el formulario, no se ha verificado.
