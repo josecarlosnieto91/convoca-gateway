@@ -422,3 +422,19 @@ button.conv-method-card {
 	background: var(--conv-card-bg-hover);
 	box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
+
+/* ── Copiar datos de la transferencia (#110) ─────────────────────── */
+.conv-copy-btn {
+	margin-left: 0.5rem;
+	padding: 0.25rem 0.6rem;
+	border: 1px solid var(--conv-border);
+	border-radius: 6px;
+	background: var(--conv-surface);
+	color: var(--conv-fg);
+	cursor: pointer;
+	font-size: 0.85rem;
+}
+.conv-copy-btn:focus-visible {
+	outline: 2px solid var(--conv-accent-strong);
+	outline-offset: 2px;
+}

@@ -64,7 +64,7 @@ final class Payment_Forms {
 	private function transferencia_sin_iban(): string {
 		return '<div class="convoca-form convoca-card" style="max-width:500px; margin: 2rem auto; text-align:center;">
                 <div class="convoca-alert convoca-alert--danger">
-                    <h4 style="margin-top:0">⚠️ Método no disponible</h4>
+                    <h3 style="margin-top:0">⚠️ Método no disponible</h3>
                     <p>Lo sentimos, el pago por transferencia no está configurado correctamente en este momento (falta el IBAN de destino).</p>
                     <div style="margin-top:1.5rem">
                         <a href="' . esc_url( remove_query_arg( 'convoca_gateway_method' ) ) . '" class="wp-block-button__link">Volver a elegir método</a>
@@ -95,7 +95,8 @@ final class Payment_Forms {
 			</div>
 			<div class="conv-detail-row">
 				<span class="conv-detail-label">IBAN:</span>
-				<span class="conv-detail-value conv-copyable" id="conv-iban"><?php echo esc_html( $datos['iban'] ); ?></span>
+				<span class="conv-detail-value" id="conv-iban"><?php echo esc_html( $datos['iban'] ); ?></span>
+				<button type="button" class="conv-copy-btn" data-copy-target="conv-iban" aria-label="Copiar IBAN">Copiar</button>
 			</div>
 			<div class="conv-detail-row">
 				<span class="conv-detail-label">Beneficiario:</span>
@@ -103,8 +104,10 @@ final class Payment_Forms {
 			</div>
 			<div class="conv-detail-row">
 				<span class="conv-detail-label">Concepto (MUY IMPORTANTE):</span>
-				<span class="conv-detail-value conv-highlight conv-copyable" id="conv-concept"><?php echo esc_html( $datos['pedido'] ); ?></span>
+				<span class="conv-detail-value conv-highlight" id="conv-concept"><?php echo esc_html( $datos['pedido'] ); ?></span>
+				<button type="button" class="conv-copy-btn" data-copy-target="conv-concept" aria-label="Copiar concepto">Copiar</button>
 			</div>
+			<span class="screen-reader-text" id="conv-copy-status" aria-live="polite"></span>
 		</div>
 
 		<?php if ( '' !== $datos['instrucciones'] ) : ?>
@@ -115,7 +118,7 @@ final class Payment_Forms {
 		<?php endif; ?>
 
 		<div class="convoca-alert convoca-alert--info">
-			<p>Tu inscripción quedará como <strong>pendiente</strong> hasta que verifiquemos el ingreso (suele tardar 24-48h hábiles).</p>
+			<p>Este pago quedará como <strong>pendiente</strong> hasta que verifiquemos el ingreso (suele tardar 24-48h hábiles).</p>
 		</div>
 		<?php
 
@@ -155,7 +158,8 @@ final class Payment_Forms {
 					<?php wp_nonce_field( 'convoca_gateway_proof_upload_action', 'convoca_gateway_proof_nonce' ); ?>
 					<input type="hidden" name="convoca_gateway_upload_proof" value="1">
 					<div class="form-group">
-						<input type="file" name="convoca_gateway_proof_file" accept=".pdf,image/*" required>
+						<label for="convoca_proof_file">Justificante (PDF o imagen)</label>
+						<input type="file" name="convoca_gateway_proof_file" id="convoca_proof_file" accept=".pdf,image/*" required>
 						<button type="submit" class="wp-block-button__link">Enviar justificante</button>
 					</div>
 				</form>
@@ -190,14 +194,25 @@ final class Payment_Forms {
 	private function transferencia_script(): string {
 		return <<<'HTML'
 		<script>
-			document.querySelectorAll('.conv-copyable').forEach(el => {
-				el.addEventListener('click', () => {
-					const text = el.innerText;
-					navigator.clipboard.writeText(text).then(() => {
-						const originalText = el.innerText;
-						el.innerText = '¡Copiado!';
-						setTimeout(() => el.innerText = originalText, 1000);
-					});
+			document.querySelectorAll('.conv-copy-btn').forEach(btn => {
+				btn.addEventListener('click', () => {
+					const target = document.getElementById(btn.dataset.copyTarget);
+					if (!target) { return; }
+					const text = target.innerText;
+					const anunciar = () => {
+						const estado = document.getElementById('conv-copy-status');
+						if (estado) { estado.textContent = 'Copiado: ' + text; }
+					};
+					if (navigator.clipboard && navigator.clipboard.writeText) {
+						navigator.clipboard.writeText(text).then(anunciar);
+					} else {
+						const rango = document.createRange();
+						rango.selectNodeContents(target);
+						const seleccion = window.getSelection();
+						seleccion.removeAllRanges();
+						seleccion.addRange(rango);
+						anunciar();
+					}
 				});
 			});
 		</script>
