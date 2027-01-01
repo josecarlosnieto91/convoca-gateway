@@ -170,7 +170,7 @@ class Admin_Generador {
 							</th>
 							<td>
 								<select name="convoca_gateway_method" id="convoca_gateway_method"<?php echo $autofocus( 'convoca_gateway_method' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- atributo fijo. ?>>
-									<option value="any" <?php selected( $metodo_actual, 'any' ); ?>><?php esc_html_e( 'Cualquiera (usuario elige)', 'convoca-gateway' ); ?></option>
+									<option value="any" <?php selected( $metodo_actual, 'any' ); ?>><?php esc_html_e( 'Cualquier método (lo elige quien paga)', 'convoca-gateway' ); ?></option>
 									<option value="tarjeta" <?php selected( $metodo_actual, 'tarjeta' ); ?>><?php esc_html_e( 'Tarjeta', 'convoca-gateway' ); ?></option>
 									<option value="bizum" <?php selected( $metodo_actual, 'bizum' ); ?>><?php esc_html_e( 'Bizum', 'convoca-gateway' ); ?></option>
 									<?php if ( ! empty( $offline_methods ) ) : ?>

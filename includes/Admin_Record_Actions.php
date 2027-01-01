@@ -224,8 +224,8 @@ class Admin_Record_Actions {
 					<p>
 						<?php
 						printf(
-							/* translators: %d: número de pagos. */
-							esc_html( _n( 'Las %d aportaciones hechas con estos enlaces se conservan: son pagos independientes.', 'Las %d aportaciones hechas con estos enlaces se conservan: son pagos independientes.', $hijos, 'convoca-gateway' ) ),
+							/* translators: %d: número de cobros. */
+							esc_html( _n( 'El %d cobro hecho con estos enlaces se conserva: es un pago independiente.', 'Los %d cobros hechos con estos enlaces se conservan: son pagos independientes.', (int) $hijos, 'convoca-gateway' ) ),
 							(int) $hijos
 						);
 						?>

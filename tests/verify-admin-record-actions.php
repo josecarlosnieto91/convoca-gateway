@@ -131,7 +131,7 @@ registro( 90, array( 'order_id' => '260910LINK01', 'open_amount' => '1', 'amount
 $GLOBALS['__hijos'] = array( 101, 102 );
 $html = capturar( static fn() => $A::render_confirm( 'enlace', array( 90 ) ) );
 check( 'un enlace de donativo se identifica como importe libre', str_contains( $html, 'Importe libre' ) );
-check( 'y avisa de que las aportaciones se conservan', str_contains( $html, 'se conservan' ) );
+check( 'y avisa de que los cobros se conservan', str_contains( $html, 'cobros' ) && str_contains( $html, 'se conservan' ) && ! str_contains( $html, 'aportaciones' ) );
 
 $GLOBALS['__hijos'] = array();
 $html = capturar( static fn() => $A::render_confirm( 'pago', array() ) );
