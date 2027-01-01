@@ -122,4 +122,29 @@ class DesinstalarTest extends TestCase
         $this->assertNotEmpty($GLOBALS['__gw_sql'], 'los transients del plugin se limpian');
         $this->assertStringContainsString('_transient_convoca_gateway_%', $GLOBALS['__gw_sql'][0]);
     }
+
+    /**
+     * La caché del diagnóstico se borra al nivel del fichero, no dentro de un bucle (#97).
+     */
+    public function test_la_cache_del_diagnostico_se_borra(): void
+    {
+        $this->sembrarOpciones();
+        $GLOBALS['__gw_options']['convoca_gateway_diagnostic_cache'] = ['timestamp' => 1];
+
+        $this->desinstalar();
+
+        $this->assertArrayNotHasKey('convoca_gateway_diagnostic_cache', $GLOBALS['__gw_options']);
+    }
+
+    /**
+     * El LIKE de transients cubre también el límite de firmas inválidas (`convoca_notify_rt_%`).
+     */
+    public function test_el_like_de_transients_cubre_el_limite_de_firmas(): void
+    {
+        $this->desinstalar();
+
+        $this->assertNotEmpty($GLOBALS['__gw_sql']);
+        $this->assertStringContainsString('_transient_convoca_notify_rt_%', $GLOBALS['__gw_sql'][0]);
+        $this->assertStringContainsString('_transient_timeout_convoca_notify_rt_%', $GLOBALS['__gw_sql'][0]);
+    }
 }
