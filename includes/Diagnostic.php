@@ -251,7 +251,7 @@ class Diagnostic {
 				'Código de comercio (FUC)',
 				"FUC de pruebas $merchant_code — la clave no es la de pruebas",
 				self::SEVERITY_WARNING,
-				'Con el comercio de pruebas, la clave ha de ser la de pruebas (' . Redsys_Client::CLAVE_PRUEBAS . '). Si es la de producción, la firma no valida.'
+				'Con el comercio de pruebas, la clave ha de ser la clave pública de pruebas del sandbox. Si es la de producción, la firma no valida.'
 			);
 		}
 

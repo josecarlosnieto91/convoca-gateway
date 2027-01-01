@@ -139,7 +139,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			'merchant_code'  => array(
 				'label' => 'FUC (Código comercio)',
 				'type'  => 'text',
-				'desc'  => __( 'En Producción, el FUC y la clave que te dio tu banco. En Prueba, un comercio habilitado en el sandbox: el público es 999008881 con terminal 1 y su clave de pruebas. Un FUC de producción en modo Prueba acaba en «Pantalla de excepción» (gateway#93).', 'convoca-gateway' ),
+				'desc'  => __( 'En Producción, el FUC y la clave que te dio tu banco. En Prueba, un comercio habilitado en el sandbox: el público es 999008881 con terminal 1 y su clave de pruebas. Un FUC de producción en modo Prueba acaba en «Pantalla de excepción».', 'convoca-gateway' ),
 			),
 			'terminal'       => array(
 				'label' => 'Terminal',
@@ -417,20 +417,6 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 				'convoca_gateway_receipts'
 			);
 		}
-
-		// Recurring payments section (PRO).
-		add_settings_section(
-			'convoca_gateway_recurring',
-			__( '💳 Pagos Recurrentes', 'convoca-gateway' ),
-			function () {
-				if ( \Convoca\Core\License_Manager::has_pro( 'gateway' ) ) {
-					print '<p>' . esc_html__( 'Configura suscripciones y pagos periódicos con tarjeta o domiciliación.', 'convoca-gateway' ) . '</p>';
-				} else {
-					print '<div class="convoca-alert convoca-alert--info" style="display:block;margin-bottom:20px;padding:12px 16px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;"><p style="margin:0;">🔒 <strong>' . esc_html__( 'Pagos Recurrentes', 'convoca-gateway' ) . '</strong> ' . esc_html__( 'es una funcionalidad PRO.', 'convoca-gateway' ) . ' <a href="' . esc_url( admin_url( 'admin.php?page=convoca-license' ) ) . '" style="font-weight:600;">' . esc_html__( 'Activa tu licencia', 'convoca-gateway' ) . '</a> ' . esc_html__( 'para desbloquear suscripciones y pagos periódicos.', 'convoca-gateway' ) . '</p></div>';
-				}
-			},
-			'conv-gateway-settings'
-		);
 
 		$page_fields = array(
 			'payment_page_id' => __( 'Página de pago ([convoca_pago])', 'convoca-gateway' ),
@@ -792,22 +778,21 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			// hace nada» sin decir por qué (#106).
 			settings_errors();
 			?>
-			<div class="conv-gateway-admin-header" style="display: flex; align-items: center; gap: 20px; margin-bottom: 20px;">
-				<img src="<?php echo esc_url( CONVOCA_IMAGES_URL . 'logo.png' ); ?>" alt="Convoca Gateway" style="width: 80px; height: 80px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+			<div class="conv-gateway-admin-header" style="margin-bottom: 20px;">
 				<div>
 					<h1 style="margin: 0; padding: 0;"><?php esc_html_e( 'Pasarela de pago — Redsys', 'convoca-gateway' ); ?></h1>
-					<p style="margin: 5px 0 0; color: #666; font-size: 1.1em;"><?php esc_html_e( 'Configuración y estado de transacciones', 'convoca-gateway' ); ?></p>
+					<p style="margin: 5px 0 0; color: #50575e; font-size: 1.1em;"><?php esc_html_e( 'Configuración y estado de transacciones', 'convoca-gateway' ); ?></p>
 				</div>
 			</div>
 
-			<nav class="nav-tab-wrapper">
-				<a href="?page=conv-gateway-settings&tab=general" class="nav-tab <?php echo $active_tab === 'general' ? 'nav-tab-active' : ''; ?>">
+			<nav class="nav-tab-wrapper" aria-label="<?php esc_attr_e( 'Secciones de los ajustes del TPV', 'convoca-gateway' ); ?>">
+				<a href="?page=conv-gateway-settings&tab=general" class="nav-tab <?php echo $active_tab === 'general' ? 'nav-tab-active' : ''; ?>"<?php echo $active_tab === 'general' ? ' aria-current="page"' : ''; ?>>
 					<?php esc_html_e( 'General', 'convoca-gateway' ); ?>
 				</a>
-				<a href="?page=conv-gateway-settings&tab=emails" class="nav-tab <?php echo $active_tab === 'emails' ? 'nav-tab-active' : ''; ?>">
+				<a href="?page=conv-gateway-settings&tab=emails" class="nav-tab <?php echo $active_tab === 'emails' ? 'nav-tab-active' : ''; ?>"<?php echo $active_tab === 'emails' ? ' aria-current="page"' : ''; ?>>
 					<?php esc_html_e( 'Correos', 'convoca-gateway' ); ?>
 				</a>
-				<a href="?page=conv-gateway-settings&tab=status" class="nav-tab <?php echo $active_tab === 'status' ? 'nav-tab-active' : ''; ?>">
+				<a href="?page=conv-gateway-settings&tab=status" class="nav-tab <?php echo $active_tab === 'status' ? 'nav-tab-active' : ''; ?>"<?php echo $active_tab === 'status' ? ' aria-current="page"' : ''; ?>>
 					<?php esc_html_e( 'Estado', 'convoca-gateway' ); ?>
 					<?php
 					$badge = Diagnostic::get_menu_badge();
@@ -981,7 +966,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		.conv-gateway-diagnostic-children { margin-left: 20px; border-left: 2px solid #e0e0e0; padding-left: 10px; margin-top: 8px; }
 		.conv-gateway-summary { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; }
 		.conv-gateway-summary-icon { font-size: 2em; }
-		.conv-gateway-summary-text h3 { margin: 0; }
+		.conv-gateway-summary-text h2 { margin: 0; font-size: 1.3em; }
 		.conv-gateway-summary-text p { margin: 5px 0 0 0; color: #666; }
 		</style>
 		<?php
@@ -1015,7 +1000,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 					<?php echo esc_html( $summary_icon ); ?>
 				</div>
 				<div class="conv-gateway-summary-text">
-					<h3><?php echo esc_html( $summary_title ); ?></h3>
+					<h2><?php echo esc_html( $summary_title ); ?></h2>
 					<p><?php echo esc_html( $summary_text ); ?></p>
 				</div>
 				<button type="button" id="conv-gateway-run-diagnostic" class="button button-primary" style="margin-left: auto;">
