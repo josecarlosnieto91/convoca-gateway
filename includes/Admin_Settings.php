@@ -47,6 +47,7 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			'admin_init'                             => 'register_settings',
 			'wp_ajax_convoca_diagnostic_run'         => 'ajax_diagnostic_run',
 			'wp_ajax_convoca_gateway_diagnostic_fix' => 'ajax_diagnostic_fix',
+			'wp_ajax_convoca_gateway_preview_email'  => 'ajax_preview_email',
 			'admin_notices'                          => 'secret_key_warning',
 		);
 	}
@@ -295,7 +296,9 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 		add_settings_section(
 			'convoca_gateway_email_templates',
 			__( 'Personalización de Plantillas', 'convoca-gateway' ),
-			fn() => print '<p>' . esc_html__( 'Usa variables: {importe}, {metodo}, {fecha}, {producto}, {enlace_inscripcion}', 'convoca-gateway' ) . '</p>',
+			static function () {
+				print '<p>' . esc_html__( 'Usa variables: {importe} (12,50 €), {metodo} (Tarjeta), {fecha} (01/01/2027 10:00), {producto} (Taller de prueba), {enlace_inscripcion} (https://…/inscripcion/123), {enlace_pago} (https://…/pago), {recibo_url} (https://…/recibo/123) y {motivo} (Tu banco rechazó la operación). La previsualización las sustituye por valores de ejemplo.', 'convoca-gateway' ) . '</p>';
+			},
 			'conv-gateway-settings-emails'
 		);
 
@@ -873,11 +876,24 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 					const subjectInput = type === 'success' ? document.querySelector('input[name="convoca_gateway_settings[email_success_subject]"]') : document.querySelector('input[name="convoca_gateway_settings[email_failed_subject]"]');
 					const bodyInput = type === 'success' ? document.querySelector('textarea[name="convoca_gateway_settings[email_success_body]"]') : document.querySelector('textarea[name="convoca_gateway_settings[email_failed_body]"]');
 
-					const previewWindow = window.open('', '_blank', 'width=600,height=400');
-					if (previewWindow) {
-						previewWindow.document.write('<h3>' + (subjectInput ? subjectInput.value : '') + '</h3><hr>' + (bodyInput ? bodyInput.value.replace(/\\n/g, '<br>') : ''));
-						previewWindow.document.close();
-					}
+					const previewWindow = window.open('', '_blank', 'width=680,height=640');
+					const fdPreview = new FormData();
+					fdPreview.append('action', 'convoca_gateway_preview_email');
+					fdPreview.append('nonce', '<?php echo esc_js( wp_create_nonce( 'convoca_gateway_preview_nonce' ) ); ?>');
+					fdPreview.append('subject', subjectInput ? subjectInput.value : '');
+					fdPreview.append('body', bodyInput ? bodyInput.value : '');
+					fetch(ajaxurl, { method: 'POST', body: fdPreview })
+						.then(r => r.json())
+						.then(response => {
+							if ( ! previewWindow ) { return; }
+							const doc = (response && response.success && response.data.html) ? response.data.html : '<p>No se pudo generar la previsualización.</p>';
+							previewWindow.document.open();
+							previewWindow.document.write(doc);
+							previewWindow.document.close();
+						})
+						.catch(() => {
+							if (previewWindow) { previewWindow.close(); }
+						});
 				});
 			});
 
@@ -1060,6 +1076,69 @@ class Admin_Settings extends \Convoca\Core\Admin\Pantalla_Admin {
 			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Valores de ejemplo para previsualizar las plantillas de correo (#118).
+	 *
+	 * Es la misma lista que sustituye el motor en `Email_Notifications::get_template_vars()`,
+	 * con un valor legible para cada marcador.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function preview_samples(): array {
+		return array(
+			'{importe}'            => '12,50 €',
+			'{metodo}'             => __( 'Tarjeta', 'convoca-gateway' ),
+			'{fecha}'              => '01/01/2027 10:00',
+			'{producto}'           => __( 'Taller de prueba', 'convoca-gateway' ),
+			'{enlace_inscripcion}' => 'https://ejemplo.org/inscripcion/123',
+			'{enlace_pago}'        => 'https://ejemplo.org/pago/?convoca_gateway_pago=123',
+			'{motivo}'             => __( 'Tu banco rechazó la operación.', 'convoca-gateway' ),
+			'{recibo_url}'         => 'https://ejemplo.org/recibo/123',
+		);
+	}
+
+	/**
+	 * HTML completo del correo tal cual se envía, con las variables ya sustituidas (#118).
+	 *
+	 * @param string $subject Asunto del formulario.
+	 * @param string $body    Cuerpo HTML del formulario.
+	 * @return string Documento HTML.
+	 */
+	public static function preview_email_html( string $subject, string $body ): string {
+		$muestras = self::preview_samples();
+		$asunto   = str_replace( array_keys( $muestras ), array_values( $muestras ), $subject );
+		$cuerpo   = str_replace( array_keys( $muestras ), array_values( $muestras ), $body );
+
+		if ( class_exists( '\Convoca\Core\Email_Layout' ) ) {
+			return (string) \Convoca\Core\Email_Layout::render( $cuerpo, $asunto );
+		}
+
+		// Sin el núcleo cargado (pruebas sueltas): el mismo documento con los estilos del correo.
+		$asunto_escapado = esc_html( $asunto );
+		return '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>' . $asunto_escapado . '</title>'
+			. '<style>body{margin:0;padding:0;background:#f4f0ed;font-family:Helvetica,Arial,sans-serif}'
+			. '.email-wrapper{max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(50,0,40,0.08)}'
+			. '.email-body{padding:36px 32px;color:#1e293b;font-size:16px;line-height:1.7}'
+			. '.email-body h2{font-size:20px;margin:24px 0 12px}.email-body a{color:#135e96;font-weight:600;text-decoration:underline}</style>'
+			. '</head><body><div class="email-wrapper"><div class="email-body"><h2>' . $asunto_escapado . '</h2>' . $cuerpo . '</div></div></body></html>';
+	}
+
+	/**
+	 * Previsualización por AJAX de la plantilla de correo (Éxito o Fallo) (#118).
+	 */
+	public function ajax_preview_email(): void {
+		check_ajax_referer( 'convoca_gateway_preview_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Sin permisos', 'convoca-gateway' ) ) );
+		}
+
+		$subject = sanitize_text_field( wp_unslash( $_POST['subject'] ?? '' ) );
+		$body    = wp_kses_post( wp_unslash( $_POST['body'] ?? '' ) );
+
+		wp_send_json_success( array( 'html' => self::preview_email_html( $subject, $body ) ) );
 	}
 
 	public function ajax_diagnostic_run(): void {
