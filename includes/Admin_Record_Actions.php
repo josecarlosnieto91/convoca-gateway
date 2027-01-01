@@ -312,9 +312,9 @@ class Admin_Record_Actions {
 					$emitidos
 				);
 			}
-			if ( post_type_exists( 'enroll' ) ) {
-				$avisos[] = __( 'Si el enlace está publicado en una web o un email, dejará de funcionar.', 'convoca-gateway' );
-			}
+			// El aviso se refiere al enlace publicado, no a un CPT: dependía de `post_type_exists('enroll')`,
+			// que ningún plugin registra, y no salía nunca (#105).
+			$avisos[] = __( 'Si el enlace está publicado en una web o un email, dejará de funcionar.', 'convoca-gateway' );
 		} else {
 			if ( 'paid' === ( $meta['status'] ?? '' ) ) {
 				$avisos[] = __( 'Está marcado como PAGADO: cuenta en los informes de ingresos.', 'convoca-gateway' );

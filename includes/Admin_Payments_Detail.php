@@ -314,13 +314,15 @@ final class Admin_Payments_Detail {
 				<p class="description"><?php esc_html_e( 'Úsalo para confirmar transferencias recibidas.', 'convoca-gateway' ); ?></p>
 			</form>
 			<?php
-		} else {
+		} elseif ( Refunds::disponible( $id ) ) {
+			// Solo se ofrece devolución si queda saldo y el estado lo admite: en un pago `refunded`
+			// pintaba «Devolver 0,00 €» y el manejador siempre lo rechazaba (#105).
 			?>
 			<hr>
 			<?php $pendiente = CPT_Pago::format_amount( Refunds::pendiente( $id ) ); ?>
-			<form method="post" onsubmit="return confirm('<?php echo esc_js( sprintf( /* translators: %s: importe */ __( '¿Devolver %s € por el TPV? No se puede deshacer.', 'convoca-gateway' ), $pendiente ) ); ?>');">
+			<form method="post" onsubmit="return confirm('<?php echo esc_js( sprintf( /* translators: %s: importe */ __( '¿Devolver %s por el TPV? No se puede deshacer.', 'convoca-gateway' ), $pendiente ) ); ?>');">
 				<?php wp_nonce_field( 'convoca_gateway_refund_' . $id ); ?>
-				<button type="submit" name="convoca_gateway_refund_payment" class="button button-link-delete" style="color: #d63638;"><?php echo esc_html( sprintf( /* translators: %s: importe */ __( 'Devolver %s € por el TPV', 'convoca-gateway' ), $pendiente ) ); ?></button>
+				<button type="submit" name="convoca_gateway_refund_payment" class="button button-link-delete" style="color: #d63638;"><?php echo esc_html( sprintf( /* translators: %s: importe */ __( 'Devolver %s por el TPV', 'convoca-gateway' ), $pendiente ) ); ?></button>
 			</form>
 			<?php
 		}

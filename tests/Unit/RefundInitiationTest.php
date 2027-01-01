@@ -33,8 +33,8 @@ namespace Convoca\Gateway\Tests {
 
 		public function test_el_detalle_dice_devolver_por_el_tpv_y_el_importe(): void {
 			$src = (string) file_get_contents( dirname( __DIR__, 2 ) . '/includes/Admin_Payments_Detail.php' );
-			$this->assertStringContainsString( "Devolver %s € por el TPV", $src );
-			$this->assertStringContainsString( "¿Devolver %s € por el TPV? No se puede deshacer.", $src );
+			$this->assertStringContainsString( "Devolver %s por el TPV", $src );
+			$this->assertStringContainsString( "¿Devolver %s por el TPV? No se puede deshacer.", $src );
 			$this->assertStringNotContainsString( 'Marcar como Reembolsado', $src );
 		}
 
